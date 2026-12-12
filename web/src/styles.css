@@ -9,6 +9,8 @@
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
+/* 2本指の拡大とダブルタップの拡大をさせない。時計の上は拡大もスクロールもしない */
+html { touch-action: manipulation; }
 body {
   font-family: var(--jp); color: var(--digit); overflow: hidden;
   background: var(--bg) var(--bg-image) center / cover no-repeat;
@@ -16,7 +18,7 @@ body {
 }
 body::before { content: ""; position: fixed; inset: 0; background: #000; opacity: var(--bg-dim); pointer-events: none; }
 #app { position: relative; height: 100dvh; display: flex; }
-.stage { position: relative; flex: 1; min-width: 0; height: 100%; }
+.stage { position: relative; flex: 1; min-width: 0; height: 100%; touch-action: none; }
 button { font: inherit; color: inherit; }
 
 /* 時計 */
