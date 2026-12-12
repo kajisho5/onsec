@@ -6,8 +6,8 @@ import { handAngles } from '../clock/analogFaces';
 import { HAND_SHADOW } from '../clock/analog';
 import { type JstParts, timeLabel } from '../clock/format';
 
-/** 小窓の大きさ。上の正方形に文字盤、下に同期の状態の1行 */
-export const ANALOG_FRAME = { width: 480, height: 560 } as const;
+/** 小窓の大きさ。文字盤だけの正方形（同期の状態の文は出さない） */
+export const ANALOG_FRAME = { width: 480, height: 480 } as const;
 
 export type AnalogImages = {
   dial: HTMLImageElement;
