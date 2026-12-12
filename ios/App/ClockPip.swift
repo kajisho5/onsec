@@ -17,11 +17,16 @@ final class ClockPip: NSObject {
 
     /// 先に積む秒数。アプリが止められたとき、最大この秒数で「更新が止まりました」に変わる
     private static let horizon = 3
-    private static let size = CGSize(width: 600, height: 200)
+    /// 小窓の絵の大きさ。デジタルは横長、アナログは上に正方形の文字盤・下に同期の状態の1行
+    /// （アナログは web/src/float/analogFrame.ts の ANALOG_FRAME と同じ）
+    private static let digitalSize = CGSize(width: 600, height: 200)
+    private static let analogSize = CGSize(width: 480, height: 560)
 
     let displayLayer = AVSampleBufferDisplayLayer()
     private var controller: AVPictureInPictureController?
     private var params: Params?
+    /// アナログの部品の画像（Web が見た目の変わったときだけ送ってくる）
+    private var layers: AnalogLayers?
     /// params を受け取った時点（端末が眠っている間も進む時計, ns）
     private var receivedAt: UInt64 = 0
     private var timer: Timer?
@@ -51,6 +56,10 @@ final class ClockPip: NSObject {
 
     func update(_ p: Params) {
         params = p
+        if let l = p.analog {
+            layers = l
+            debugLog("layers \(l.secondStyle) \(Int(l.dial.size.width))px")
+        }
         receivedAt = clock_gettime_nsec_np(CLOCK_MONOTONIC)
         if isActive { refill() }
     }
@@ -106,7 +115,7 @@ final class ClockPip: NSObject {
         refills += 1
         if refills % 10 == 0 {
             let state = UIApplication.shared.applicationState == .active ? "active" : "background"
-            debugLog("refill \(refills) \(state) \(Face.hms(correctedNowMs()))")
+            debugLog("refill \(refills) \(state) \(params?.display ?? "-") \(Face.hms(correctedNowMs()))")
         }
         #endif
         guard let timebase = displayLayer.controlTimebase else { return }
@@ -116,15 +125,18 @@ final class ClockPip: NSObject {
         let currentSecond = floor(nowMs / 1000)
         // flush は積んである絵だけを捨て、いま出ている絵は残す（ちらつかない）
         renderer.flush()
+        // アナログは、送られてきた部品の画像が今の見た目の物であるときだけ描く（違う文字盤を出さない）
+        var analog: AnalogLayers?
+        if let params, params.display == "analog", let l = layers, l.key == params.analogKey { analog = l }
         // 今の秒の絵はすぐに出す
-        enqueue(render(Face.clock(at: currentSecond * 1000, p: params, ageExtraMs: elapsedMs())), at: hostNow)
+        enqueue(render(Face.clock(at: currentSecond * 1000, p: params, ageExtraMs: elapsedMs()), analog: analog), at: hostNow)
         for i in 1...Self.horizon {
             let secondMs = (currentSecond + Double(i)) * 1000
             let when = hostNow + (secondMs - nowMs) / 1000
-            enqueue(render(Face.clock(at: secondMs, p: params, ageExtraMs: elapsedMs() + (secondMs - nowMs))), at: when)
+            enqueue(render(Face.clock(at: secondMs, p: params, ageExtraMs: elapsedMs() + (secondMs - nowMs)), analog: analog), at: when)
         }
         let stopMs = (currentSecond + Double(Self.horizon + 1)) * 1000
-        enqueue(render(Face.stopped(p: params)), at: hostNow + (stopMs - nowMs) / 1000)
+        enqueue(render(Face.stopped(p: params), analog: analog), at: hostNow + (stopMs - nowMs) / 1000)
     }
 
     private func elapsedMs() -> Double {
@@ -138,7 +150,8 @@ final class ClockPip: NSObject {
 
     private func enqueue(_ buffer: CVPixelBuffer?, at seconds: Double) {
         guard let buffer else { return }
-        if formatDescription == nil {
+        // デジタルとアナログで絵の大きさが変わるので、合わなくなったら作り直す
+        if formatDescription.map({ !CMVideoFormatDescriptionMatchesImageBuffer($0, imageBuffer: buffer) }) ?? true {
             formatDescription = try? CMVideoFormatDescription(imageBuffer: buffer)
         }
         guard let formatDescription else { return }
@@ -150,8 +163,9 @@ final class ClockPip: NSObject {
 
     // MARK: 絵を描く
 
-    private func render(_ face: Face) -> CVPixelBuffer? {
-        let w = Int(Self.size.width), h = Int(Self.size.height)
+    private func render(_ face: Face, analog: AnalogLayers?) -> CVPixelBuffer? {
+        let size = analog == nil ? Self.digitalSize : Self.analogSize
+        let w = Int(size.width), h = Int(size.height)
         var pb: CVPixelBuffer?
         let attrs: [CFString: Any] = [kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary, kCVPixelBufferCGImageCompatibilityKey: true]
         guard CVPixelBufferCreate(nil, w, h, kCVPixelFormatType_32BGRA, attrs as CFDictionary, &pb) == kCVReturnSuccess, let pb else { return nil }
@@ -167,7 +181,8 @@ final class ClockPip: NSObject {
         ctx.scaleBy(x: 1, y: -1)
         UIGraphicsPushContext(ctx)
         defer { UIGraphicsPopContext() }
-        face.draw(in: CGRect(origin: .zero, size: Self.size))
+        let rect = CGRect(origin: .zero, size: size)
+        if let analog { face.drawAnalog(in: rect, layers: analog) } else { face.draw(in: rect) }
         return pb
     }
 }
@@ -205,6 +220,14 @@ extension ClockPip {
         var stop: UIColor
         var bg: UIColor
         var weight: Int
+        /// "digital" / "analog"
+        var display: String
+        /// "h24" / "h12en" / "h12ja"（web/src/clock/format.ts の HourFormat）
+        var hourFormat: String
+        /// アナログのとき、どの部品の画像で描くか
+        var analogKey: String
+        /// 部品の画像（見た目が変わったときだけ届く）
+        var analog: AnalogLayers?
 
         init(_ body: [String: Any]) throws {
             func num(_ k: String) throws -> Double {
@@ -231,51 +254,123 @@ extension ClockPip {
             stop = try color("stop")
             bg = try color("bg")
             weight = Int(try num("weight"))
+            func choice(_ k: String, _ allowed: Set<String>) throws -> String {
+                guard let v = body[k] as? String, allowed.contains(v) else { throw PipError.failed("値が正しくありません（\(k)）") }
+                return v
+            }
+            display = try choice("display", ["digital", "analog"])
+            hourFormat = try choice("hourFormat", ["h24", "h12en", "h12ja"])
+            guard let key = body["analogKey"] as? String else { throw PipError.failed("値が正しくありません（analogKey）") }
+            analogKey = key
+            if let raw = body["analog"] {
+                guard let dict = raw as? [String: Any] else { throw PipError.failed("値が正しくありません（analog）") }
+                analog = try AnalogLayers(dict)
+            }
+        }
+    }
+
+    /// アナログ時計の部品（web/src/clock/analogLayers.ts の AnalogLayers）。
+    /// 画像はどれも 300×300 の座標の正方形で、針は12時を向いている。回して重ねるだけで文字盤ができる
+    struct AnalogLayers {
+        var key: String
+        var dial: UIImage
+        var hour: UIImage
+        var minute: UIImage
+        var second: UIImage
+        var cap: UIImage
+        /// "hand"（秒針）/ "dots"（外周の点が満ちる）/ "dot"（外周を点が回る）/ "sector"（扇形が広がる）
+        var secondStyle: String
+        var h24: Bool
+        var digitalY: Double?
+        var digitalSize: Double?
+
+        init(_ body: [String: Any]) throws {
+            func image(_ k: String) throws -> UIImage {
+                let prefix = "data:image/png;base64,"
+                guard let s = body[k] as? String, s.hasPrefix(prefix),
+                      let data = Data(base64Encoded: String(s.dropFirst(prefix.count))), let img = UIImage(data: data)
+                else { throw PipError.failed("文字盤の画像が正しくありません（\(k)）") }
+                return img
+            }
+            guard let key = body["key"] as? String else { throw PipError.failed("値が正しくありません（analog.key）") }
+            guard let style = body["secondStyle"] as? String, ["hand", "dots", "dot", "sector"].contains(style) else {
+                throw PipError.failed("値が正しくありません（secondStyle）")
+            }
+            guard let h24 = body["h24"] as? Bool else { throw PipError.failed("値が正しくありません（h24）") }
+            self.key = key
+            dial = try image("dial")
+            hour = try image("hour")
+            minute = try image("minute")
+            second = try image("second")
+            cap = try image("cap")
+            secondStyle = style
+            self.h24 = h24
+            digitalY = (body["digitalY"] as? NSNumber)?.doubleValue
+            digitalSize = (body["digitalSize"] as? NSNumber)?.doubleValue
         }
     }
 
     /// 小窓の1枚の絵
     struct Face {
         enum Mark { case none, warn, stop }
-        var digits: String
+        /// 出す時刻（UNIX ms）。nil は「更新が止まりました」の絵
+        var unixMs: Double?
         var mark: Mark
         var status: String
         var p: Params?
 
+        /// 秒を信用してよいか。未同期のときは秒を出さない（画面の時計と同じ決まり）
+        var trustSeconds: Bool { unixMs != nil && !(mark == .stop) }
+
         /// 同期の状態の決まりは web/src/sync/timeSync.ts の statusOf と同じ
         static func clock(at unixMs: Double, p: Params?, ageExtraMs: Double) -> Face {
-            let digits = hms(unixMs)
-            guard let p else { return Face(digits: digits, mark: .stop, status: "未同期（端末の時計）", p: nil) }
+            guard let p else { return Face(unixMs: unixMs, mark: .stop, status: "未同期（端末の時計）", p: nil) }
             if !p.synced {
                 return p.attempted
-                    ? Face(digits: digits, mark: .stop, status: "未同期（端末の時計）", p: p)
-                    : Face(digits: digits, mark: .none, status: "時刻サーバーに問い合わせ中", p: p)
+                    ? Face(unixMs: unixMs, mark: .stop, status: "未同期（端末の時計）", p: p)
+                    : Face(unixMs: unixMs, mark: .none, status: "時刻サーバーに問い合わせ中", p: p)
             }
             let age = p.syncAgeMs + ageExtraMs
             let err = p.errorMs + age * 50e-6
-            if age > 5 * 60_000 { return Face(digits: digits, mark: .warn, status: "同期が\(sinceLabel(age))止まっています", p: p) }
-            if err > 50 { return Face(digits: digits, mark: .warn, status: "誤差 \(errorLabel(err))（回線が遅い）", p: p) }
-            return Face(digits: digits, mark: .none, status: "同期済み \(errorLabel(err))", p: p)
+            if age > 5 * 60_000 { return Face(unixMs: unixMs, mark: .warn, status: "同期が\(sinceLabel(age))止まっています", p: p) }
+            if err > 50 { return Face(unixMs: unixMs, mark: .warn, status: "誤差 \(errorLabel(err))（回線が遅い）", p: p) }
+            return Face(unixMs: unixMs, mark: .none, status: "同期済み \(errorLabel(err))", p: p)
         }
 
         static func stopped(p: Params?) -> Face {
-            Face(digits: "--:--:--", mark: .stop, status: "更新が止まりました。アプリを開いてください", p: p)
+            Face(unixMs: nil, mark: .stop, status: "更新が止まりました。アプリを開いてください", p: p)
         }
 
+        private var background: UIColor { p?.bg ?? UIColor(red: 0.043, green: 0.047, blue: 0.051, alpha: 1) }
+
         func draw(in rect: CGRect) {
-            let bg = p?.bg ?? UIColor(red: 0.043, green: 0.047, blue: 0.051, alpha: 1)
-            let digitColor = mark == .stop && digits.hasPrefix("-") ? (p?.stop ?? .systemRed) : (p?.digit ?? .white)
-            let sepColor = mark == .stop && digits.hasPrefix("-") ? digitColor : (p?.separator ?? .gray)
-            bg.setFill()
+            let stopped = unixMs == nil
+            let format = p?.hourFormat ?? "h24"
+            let parts = unixMs.map { Jst($0) }
+            let hp = parts.map { Face.hourParts($0.h, format) }
+            let digits = parts.map { "\(hp!.hour):" + String(format: "%02d:%02d", $0.mi, $0.s) } ?? "--:--:--"
+            let period = hp?.period ?? ""
+            let digitColor = stopped ? (p?.stop ?? .systemRed) : (p?.digit ?? .white)
+            let sepColor = stopped ? digitColor : (p?.separator ?? .gray)
+            background.setFill()
             UIRectFill(rect)
 
             // 時:分:秒。数字の幅がそろう字形で、小窓の幅いっぱいに出す
+            // AM/PM・午前/午後は数字の 0.3 倍の大きさで、時の左に置く（画面の時計と同じ）
             let weight = Face.fontWeight(p?.weight ?? 600)
             let probe = UIFont.monospacedDigitSystemFont(ofSize: 100, weight: weight)
+            let periodProbe = UIFont.systemFont(ofSize: 30, weight: .semibold)
             let probeWidth = (digits as NSString).size(withAttributes: [.font: probe]).width
+                + (period.isEmpty ? 0 : (period as NSString).size(withAttributes: [.font: periodProbe]).width + 8)
             let size = min(100 * rect.width * 0.88 / max(probeWidth, 1), rect.height * 0.52)
             let font = UIFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
             let text = NSMutableAttributedString()
+            if !period.isEmpty {
+                text.append(NSAttributedString(string: period + " ", attributes: [
+                    .font: UIFont.systemFont(ofSize: size * 0.3, weight: .semibold), .foregroundColor: p?.sub ?? .gray,
+                    .baselineOffset: size * 0.42,
+                ]))
+            }
             for ch in digits {
                 text.append(NSAttributedString(string: String(ch), attributes: [
                     .font: font, .foregroundColor: ch == ":" ? sepColor : digitColor,
@@ -284,18 +379,92 @@ extension ClockPip {
             let ts = text.size()
             text.draw(at: CGPoint(x: (rect.width - ts.width) / 2, y: rect.height * 0.40 - ts.height / 2))
 
-            // 同期の状態の1行。正常は補足の色だけ、手を出す必要があるときだけ形と色を付ける
+            drawStatus(in: rect, fontSize: rect.height * 0.12, centerY: rect.height * 0.78)
+        }
+
+        /// 同期の状態の1行。正常は補足の色だけ、手を出す必要があるときだけ形と色を付ける
+        private func drawStatus(in rect: CGRect, fontSize: CGFloat, centerY: CGFloat) {
             let lineColor: UIColor = switch mark {
             case .none: p?.sub ?? .gray
             case .warn: p?.warn ?? .systemYellow
             case .stop: p?.stop ?? .systemRed
             }
             let prefix = switch mark { case .none: ""; case .warn: "▲ "; case .stop: "■ " }
-            let small = UIFont.systemFont(ofSize: rect.height * 0.12, weight: .medium)
+            let small = UIFont.systemFont(ofSize: fontSize, weight: .medium)
             let line = NSAttributedString(string: prefix + status, attributes: [.font: small, .foregroundColor: lineColor])
             let ls = line.size()
             let x = max(8, (rect.width - ls.width) / 2)
-            line.draw(in: CGRect(x: x, y: rect.height * 0.78 - ls.height / 2, width: rect.width - x * 2, height: ls.height))
+            line.draw(in: CGRect(x: x, y: centerY - ls.height / 2, width: rect.width - x * 2, height: ls.height))
+        }
+
+        /// アナログ（web/src/float/analogFrame.ts の drawAnalogDial と同じ並べ方）。
+        /// 上の正方形に文字盤、下に同期の状態の1行。「更新が止まりました」の絵は針を出さない
+        func drawAnalog(in rect: CGRect, layers l: AnalogLayers) {
+            background.setFill()
+            UIRectFill(rect)
+            guard let ctx = UIGraphicsGetCurrentContext() else { return }
+            let side = rect.width
+            let k = side / 300
+            let center = CGPoint(x: side / 2, y: side / 2)
+            l.dial.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+            let trust = trustSeconds
+            let parts = unixMs.map { Jst($0) }
+            let digit = p?.digit ?? .white
+            let sub = p?.sub ?? .gray
+
+            func at(_ deg: Double, _ r: Double) -> CGPoint {
+                let a = deg * .pi / 180
+                return CGPoint(x: center.x + r * k * sin(a), y: center.y - r * k * cos(a))
+            }
+            if l.secondStyle == "dots" {
+                for i in 0..<60 {
+                    let on = trust && parts.map { i <= $0.s } == true
+                    (on ? digit : sub.withAlphaComponent(0.35)).setFill()
+                    let r = (i % 5 == 0 ? 5 : 3.4) * k
+                    let c = at(Double(i) * 6, 136)
+                    UIBezierPath(ovalIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)).fill()
+                }
+            }
+            if l.secondStyle == "sector", trust, let parts, parts.s > 0 {
+                let path = UIBezierPath()
+                path.move(to: center)
+                path.addArc(withCenter: center, radius: 132 * k, startAngle: -.pi / 2,
+                            endAngle: -.pi / 2 + Double(parts.s) * 6 * .pi / 180, clockwise: true)
+                path.close()
+                digit.withAlphaComponent(0.16).setFill()
+                path.fill()
+            }
+            if let parts, let y = l.digitalY, let size = l.digitalSize {
+                var t = Face.timeLabel(parts, p?.hourFormat ?? "h24")
+                if !trust, let r = t.range(of: #":\d\d(?=$| )"#, options: .regularExpression) { t.replaceSubrange(r, with: ":--") }
+                drawCentered(t, font: .monospacedDigitSystemFont(ofSize: size * k, weight: .medium), color: sub, centerX: center.x, baselineY: center.y + y * k)
+            }
+            if !trust, unixMs != nil {
+                drawCentered("-- 秒", font: .systemFont(ofSize: 20 * k, weight: .semibold), color: p?.stop ?? .systemRed,
+                             centerX: center.x, baselineY: center.y + (l.digitalY != nil ? 92 : 58) * k)
+            }
+            if let parts {
+                let a = Face.handAngles(parts, h24: l.h24)
+                func hand(_ img: UIImage, _ deg: Double) {
+                    ctx.saveGState()
+                    ctx.translateBy(x: center.x, y: center.y)
+                    ctx.rotate(by: deg * .pi / 180)
+                    img.draw(in: CGRect(x: -side / 2, y: -side / 2, width: side, height: side))
+                    ctx.restoreGState()
+                }
+                hand(l.hour, a.hour)
+                hand(l.minute, a.minute)
+                if trust, l.secondStyle == "hand" || l.secondStyle == "dot" { hand(l.second, a.second) }
+                l.cap.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+            }
+            drawStatus(in: rect, fontSize: 22, centerY: side + (rect.height - side) / 2)
+        }
+
+        /// 文字の下の線（ベースライン）を baselineY に合わせ、左右の真ん中に置く
+        private func drawCentered(_ s: String, font: UIFont, color: UIColor, centerX: CGFloat, baselineY: CGFloat) {
+            let text = NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: color])
+            let w = text.size().width
+            text.draw(at: CGPoint(x: centerX - w / 2, y: baselineY - font.ascender))
         }
 
         static func fontWeight(_ w: Int) -> UIFont.Weight {
@@ -312,11 +481,47 @@ extension ClockPip {
             }
         }
 
-        /// 日本時間（UTC+9、夏時間なし）の 時:分:秒（web/src/clock/format.ts の toJst・hms と同じ）
+        /// 日本時間（UTC+9、夏時間なし）の時・分・秒（web/src/clock/format.ts の toJst と同じ）
+        struct Jst {
+            var h: Int, mi: Int, s: Int
+            init(_ unixMs: Double) {
+                let sec = Int(floor((unixMs + 9 * 3_600_000) / 1000))
+                let day = ((sec % 86_400) + 86_400) % 86_400
+                h = day / 3600
+                mi = (day / 60) % 60
+                s = day % 60
+            }
+        }
+
+        /// 24時間の 時:分:秒（開発用の記録に使う）
         static func hms(_ unixMs: Double) -> String {
-            let s = Int((unixMs + 9 * 3_600_000) / 1000)
-            let day = ((s % 86_400) + 86_400) % 86_400
-            return String(format: "%02d:%02d:%02d", day / 3600, (day / 60) % 60, day % 60)
+            let j = Jst(unixMs)
+            return String(format: "%02d:%02d:%02d", j.h, j.mi, j.s)
+        }
+
+        /// web/src/clock/format.ts の hourParts と同じ。AM/PM は正午 12 PM・午前0時 12 AM、午前/午後は正午 午後0・午前0時 午前0
+        static func hourParts(_ h: Int, _ f: String) -> (hour: String, period: String) {
+            switch f {
+            case "h12en": return (String(h % 12 == 0 ? 12 : h % 12), h >= 12 ? "PM" : "AM")
+            case "h12ja": return (String(h % 12), h >= 12 ? "午後" : "午前")
+            default: return (String(format: "%02d", h), "")
+            }
+        }
+
+        /// web/src/clock/format.ts の timeLabel と同じ
+        static func timeLabel(_ j: Jst, _ f: String) -> String {
+            let hp = hourParts(j.h, f)
+            let t = "\(hp.hour):" + String(format: "%02d:%02d", j.mi, j.s)
+            if hp.period.isEmpty { return t }
+            return f == "h12ja" ? hp.period + t : t + " " + hp.period
+        }
+
+        /// web/src/clock/analogFaces.ts の handAngles（1秒ごと）と同じ。12時が 0 度で時計回り
+        static func handAngles(_ j: Jst, h24: Bool) -> (hour: Double, minute: Double, second: Double) {
+            let sec = Double(j.s)
+            let min = Double(j.mi) + sec / 60
+            let hour = h24 ? (Double(j.h) + min / 60) * 15 : (Double(j.h % 12) + min / 60) * 30
+            return (hour, min * 6, sec * 6)
         }
 
         /// web/src/clock/format.ts の errorLabel と同じ

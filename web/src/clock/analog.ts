@@ -2,6 +2,7 @@
 // 「1秒ごと」の秒針は、正しい秒が変わった瞬間に1目盛り進む（それ以外の時は角度を変えない）。
 import type { AnalogFaceId, HourFormat, SecondMotion } from '../appearance/appearance';
 import { type FaceDef, analogFace, handAngles } from './analogFaces';
+import { SECOND_DOT } from './analogLayers';
 import { type JstParts, timeLabel } from './format';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -79,7 +80,7 @@ export class AnalogClock {
     this.second = g(f.second, 'hand-s');
     this.svg.append(this.hour, this.minute);
     if (f.secondStyle === 'dot') {
-      this.second.innerHTML = `<circle cx="0" cy="-140" r="6" fill="var(--digit)"/>`;
+      this.second.innerHTML = SECOND_DOT;
     }
     this.svg.append(this.second, g(f.cap, 'cap'));
   }

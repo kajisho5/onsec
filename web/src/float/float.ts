@@ -7,6 +7,8 @@ import { applyAppearance, imageUrl } from '../appearance/apply';
 import { ClockView } from '../clock/clockView';
 import { errorLabel, hourParts, pad2, sinceLabel, toJst } from '../clock/format';
 import { EffectHost } from '../effects/host';
+import { type AnalogLayers, analogLayers } from '../clock/analogLayers';
+import { ANALOG_FRAME, type AnalogImages, drawAnalogDial, loadAnalogImages } from './analogFrame';
 import type { TimeService } from '../time';
 
 type DocPip = { requestWindow(o?: { width?: number; height?: number }): Promise<Window>; window: Window | null };
@@ -66,7 +68,8 @@ export class FloatController {
   }
 
   private async openDocPip(dp: DocPip): Promise<void> {
-    const win = await dp.requestWindow({ width: 360, height: 140 });
+    // アナログは縦長の窓（文字盤＋同期の状態の1行）、デジタルは横長の窓
+    const win = await dp.requestWindow(this.appearance.display === 'analog' ? { width: 300, height: 350 } : { width: 360, height: 140 });
     // 画面の決まり（CSS・同梱書体）を小窓にも写す
     for (const node of document.querySelectorAll('link[rel="stylesheet"], style')) win.document.head.append(node.cloneNode(true));
     win.document.title = 'onsec';
@@ -114,6 +117,17 @@ class VideoPip {
   setAppearance(a: Appearance): void {
     this.a = a;
     void this.loadBg();
+    this.loadAnalog().catch((e) => console.warn('小窓のアナログ時計を用意できませんでした:', e));
+  }
+
+  /** アナログのときの部品の画像。見た目が変わったら作り直す */
+  private analog: { layers: AnalogLayers; images: AnalogImages } | null = null;
+  private async loadAnalog(): Promise<void> {
+    if (this.a.display !== 'analog') return void (this.analog = null);
+    const layers = await analogLayers(document, this.a);
+    if (this.analog?.layers.key === layers.key) return;
+    this.analog = { layers, images: await loadAnalogImages(layers) };
+    this.lastKey = '';
   }
   private async loadBg(): Promise<void> {
     const bg = this.a.background;
@@ -130,6 +144,7 @@ class VideoPip {
   async open(): Promise<void> {
     await document.fonts.load(`${this.a.weight} 100px ${fontFamily(this.a.font)}`, '0123456789:');
     await this.loadBg();
+    await this.loadAnalog();
     this.draw();
     this.videoEl.srcObject = this.canvas.captureStream(30);
     await this.videoEl.play();
@@ -177,9 +192,15 @@ class VideoPip {
       ((text = st.reason === 'old' ? `同期が${sinceLabel(st.sinceMs)}止まっています` : `誤差 ${errorLabel(st.errorMs)}（回線が遅い）`),
         (color = this.a.warn),
         (mark = 'warn'));
-    const key = `${period}${t}|${text}|${JSON.stringify(this.a)}`;
+    const analog = this.a.display === 'analog' ? this.analog : null;
+    const key = `${period}${t}|${text}|${JSON.stringify(this.a)}|${analog?.layers.key ?? ''}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
+    const frame = analog ? ANALOG_FRAME : { width: 720, height: 270 };
+    if (this.canvas.width !== frame.width || this.canvas.height !== frame.height) {
+      this.canvas.width = frame.width;
+      this.canvas.height = frame.height;
+    }
     const c = this.canvas.getContext('2d');
     if (!c) return;
     const W = this.canvas.width;
@@ -194,6 +215,14 @@ class VideoPip {
       c.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
       c.fillStyle = `rgba(0,0,0,${this.a.background.dim})`;
       c.fillRect(0, 0, W, H);
+    }
+    if (analog) {
+      drawAnalogDial(c, W, analog.layers, analog.images, p, this.a.hourFormat, st.kind !== 'unsynced', this.a);
+      const fs = 22;
+      c.font = `400 ${fs}px "Hiragino Sans", "Noto Sans JP Variable", sans-serif`;
+      const tw = c.measureText(text).width + fs * 1.2;
+      drawStatus(c, (W - tw) / 2, W + (H - W) / 2 + fs * 0.35, fs, mark, color, text);
+      return;
     }
     // 数字（幅をそろえて描く）
     const fam = fontFamily(this.a.font);
@@ -229,24 +258,36 @@ class VideoPip {
     }
     // 同期の状態（形＋文＋色）
     const fs = Math.round(H * 0.085);
-    const by = H * 0.88;
-    const left = (W - total * k) / 2;
-    c.fillStyle = color;
-    c.strokeStyle = color;
-    c.lineWidth = 2;
-    if (mark === 'ok') {
-      c.beginPath();
-      c.arc(left + fs * 0.4, by - fs * 0.35, fs * 0.3, 0, Math.PI * 2);
-      c.stroke();
-    } else if (mark === 'warn') {
-      c.beginPath();
-      c.moveTo(left + fs * 0.4, by - fs * 0.8);
-      c.lineTo(left + fs * 0.85, by);
-      c.lineTo(left - fs * 0.05, by);
-      c.fill();
-    } else c.fillRect(left + fs * 0.05, by - fs * 0.75, fs * 0.7, fs * 0.7);
-    c.font = `400 ${fs}px "Hiragino Sans", "Noto Sans JP Variable", sans-serif`;
-    c.textAlign = 'left';
-    c.fillText(text, left + fs * 1.2, by);
+    drawStatus(c, (W - total * k) / 2, H * 0.88, fs, mark, color, text);
   }
+}
+
+/** 同期の状態の1行（形＋文＋色）。left は形の左端、by は文字の下端 */
+function drawStatus(
+  c: CanvasRenderingContext2D,
+  left: number,
+  by: number,
+  fs: number,
+  mark: 'ok' | 'warn' | 'stop',
+  color: string,
+  text: string,
+): void {
+  c.fillStyle = color;
+  c.strokeStyle = color;
+  c.lineWidth = 2;
+  if (mark === 'ok') {
+    c.beginPath();
+    c.arc(left + fs * 0.4, by - fs * 0.35, fs * 0.3, 0, Math.PI * 2);
+    c.stroke();
+  } else if (mark === 'warn') {
+    c.beginPath();
+    c.moveTo(left + fs * 0.4, by - fs * 0.8);
+    c.lineTo(left + fs * 0.85, by);
+    c.lineTo(left - fs * 0.05, by);
+    c.fill();
+  } else c.fillRect(left + fs * 0.05, by - fs * 0.75, fs * 0.7, fs * 0.7);
+  c.font = `400 ${fs}px "Hiragino Sans", "Noto Sans JP Variable", sans-serif`;
+  c.textAlign = 'left';
+  c.textBaseline = 'alphabetic';
+  c.fillText(text, left + fs * 1.2, by);
 }

@@ -21,7 +21,17 @@ describe('nativeFloat', () => {
     const sent: unknown[] = [];
     const win = { webkit: { messageHandlers: { onsecFloat: { postMessage: async (m: unknown) => (sent.push(m), 'closed') } } } };
     const nf = NativeFloat.find(win as unknown as Window)!;
-    await expect(nf.toggle(nativeFloatParams(snap, TEMPLATES[0]!.value))).resolves.toBe('closed');
-    expect(sent[0]).toMatchObject({ action: 'toggle', params: { nowMs: snap.nowMs } });
+    await expect(nf.toggle(() => snap, TEMPLATES[0]!.value)).resolves.toBe('closed');
+    expect(sent[0]).toMatchObject({ action: 'toggle', params: { nowMs: snap.nowMs, display: 'digital', analogKey: '' } });
+    expect((sent[0] as { params: object }).params).not.toHaveProperty('analog');
+  });
+
+  it('アナログのときは、どの部品で描くかの印と、時刻の表し方を渡す', () => {
+    const a = { ...TEMPLATES[0]!.value, display: 'analog' as const, analogFace: 'station' as const, hourFormat: 'h12ja' as const };
+    const p = nativeFloatParams(snap, a);
+    expect(p.display).toBe('analog');
+    expect(p.hourFormat).toBe('h12ja');
+    expect(p.analogKey).toContain('station');
+    expect(nativeFloatParams(snap, { ...a, digit: '#FF0000' }).analogKey).not.toBe(p.analogKey);
   });
 });

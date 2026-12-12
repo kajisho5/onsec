@@ -11,7 +11,7 @@ import { SLOT_COUNT, collectGarbage, loadAppearance, loadSlot, saveAppearance } 
 import { ClockView } from './clock/clockView';
 import { EffectHost, webgl2Supported } from './effects/host';
 import { FloatController, floatSupported } from './float/float';
-import { NativeFloat, nativeFloatParams } from './float/nativeFloat';
+import { NativeFloat } from './float/nativeFloat';
 import { inApp, timeUrl } from './env';
 import { NativeOrientation, orientationLabel } from './orientation';
 import { TimeService } from './time';
@@ -64,7 +64,7 @@ const nativeFloat = NativeFloat.find(window);
 const touchOnly = window.matchMedia('(pointer: coarse)').matches;
 if (nativeFloat || (floatSupported() && !touchOnly)) tools.append(floatBtn);
 const sendNativeFloat = () => {
-  nativeFloat?.update(nativeFloatParams(time.floatSnapshot(), appearance)).catch((e) => console.warn('小窓に時刻を渡せませんでした:', e));
+  nativeFloat?.update(() => time.floatSnapshot(), appearance).catch((e) => console.warn('小窓に時刻を渡せませんでした:', e));
 };
 tools.append(lookBtn);
 stage.append(tools);
@@ -161,7 +161,7 @@ floatBtn.addEventListener('click', () => {
   if (nativeFloat) {
     floatBtn.disabled = true;
     nativeFloat
-      .toggle(nativeFloatParams(time.floatSnapshot(), appearance))
+      .toggle(() => time.floatSnapshot(), appearance)
       .catch((e) => {
         console.warn(e);
         alert(`フロート表示を開けませんでした（${e instanceof Error ? e.message : String(e)}）`);
