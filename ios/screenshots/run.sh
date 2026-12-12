@@ -5,7 +5,9 @@ set -euo pipefail
 app="$1"; out="$2"
 here="$(cd "$(dirname "$0")" && pwd)"
 bundle_id="com.seventhwell.onsec"
-mkdir -p "$out/logs" "$out/shots"
+mkdir -p "$out/logs" "$out/shots" "$out/crash"
+# 途中で止まったら、アプリが落ちた記録を残す
+trap 'cp ~/Library/Logs/DiagnosticReports/OnSec* "$out/crash/" 2>/dev/null || true' EXIT
 
 # 使える端末から、iPhone の Pro Max（6.9 インチ）と iPad Pro 13 インチを選ぶ
 devices_json="$(xcrun simctl list devices available -j)"
