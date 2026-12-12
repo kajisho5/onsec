@@ -1,7 +1,7 @@
 # onsec 詳細設計書（案）
 
 現場オペレーター向けに、ネットで合わせた正確な日本時間を秒まで大きく出す時計。
-ステータス：**Step 2（デザイン確定待ち）**。実装はまだしない。
+ステータス：**実装済み**（2026-12-12 承認。メイン画面は案A、React なしの TypeScript で実装）。
 
 ## 0. 置き場所の提案（1行）
 TOOL POCKET は今のセッションから見つけられなかった（未確認）ため、時刻を返す小さなサーバー（Cloudflare Workers）と全画面表示が要るこのツールは、作成済みの別リポ `onsec` で作るのがよい。
@@ -52,7 +52,8 @@ TOOL POCKET は今のセッションから見つけられなかった（未確�
 | Hono | 5.0.1 | https://www.npmjs.com/package/hono |
 | Wrangler | 4.173.1 | https://www.npmjs.com/package/wrangler |
 
-※ React を使うかは要検討：画面が1枚で部品も少ないため、フレームワークなしの TypeScript でも十分軽く作れる。承認時に「React なし」でよければそちらにする（配布サイズ約 1/10）。
+※ 画面が1枚で部品も少ないため、React と Tailwind CSS は使わず、フレームワークなしの TypeScript と素の CSS で作った（承認時の判断）。
+※ テストは Vitest 5.1.2（https://www.npmjs.com/package/vitest）。同梱書体は @fontsource-variable/inter・jetbrains-mono 5.3.1、noto-sans-jp 5.3.2、dseg 0.46.0。
 ※ 公開・トークン・DNS は `kajisho5/tower` の共通基盤に合わせる（実装時に tower を読む）。
 
 ## 4. 時刻合わせの仕組み

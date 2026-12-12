@@ -1,0 +1,7 @@
+/* 7セグ風書体 DSEG7（SIL Open Font License 1.1。ライセンス文は public/licenses/DSEG-LICENSE.txt） */
+@font-face { font-family: "DSEG7 Classic"; font-weight: 100 349; font-display: swap;
+  src: url("../../node_modules/dseg/fonts/DSEG7-Classic/DSEG7Classic-Light.woff2") format("woff2"); }
+@font-face { font-family: "DSEG7 Classic"; font-weight: 350 549; font-display: swap;
+  src: url("../../node_modules/dseg/fonts/DSEG7-Classic/DSEG7Classic-Regular.woff2") format("woff2"); }
+@font-face { font-family: "DSEG7 Classic"; font-weight: 550 900; font-display: swap;
+  src: url("../../node_modules/dseg/fonts/DSEG7-Classic/DSEG7Classic-Bold.woff2") format("woff2"); }

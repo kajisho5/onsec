@@ -1,0 +1,42 @@
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig({
+  root: 'web',
+  build: { outDir: '../dist', emptyOutDir: true, target: 'es2022' },
+  server: { proxy: { '/api': 'http://localhost:8787' } },
+  plugins: [
+    VitePWA({
+      registerType: 'autoUpdate',
+      manifest: {
+        name: 'onsec',
+        short_name: 'onsec',
+        description: '現場オペレーター向けの、ネットで合わせた正確な日本時間の時計',
+        lang: 'ja',
+        start_url: '/',
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#0B0C0D',
+        theme_color: '#0B0C0D',
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // 時刻の問い合わせは絶対に保存しない
+        navigateFallbackDenylist: [/^\/api\//],
+        globPatterns: ['**/*.{js,css,html,svg,png,txt}', 'assets/inter-*.woff2', 'assets/jetbrains-mono-*.woff2', 'assets/DSEG7*.woff2'],
+        // 日本語書体は文字の範囲ごとに分かれて数が多いので、使った分だけ保存する
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/assets/') && url.pathname.endsWith('.woff2'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'fonts', expiration: { maxEntries: 300 } },
+          },
+        ],
+      },
+    }),
+  ],
+});
