@@ -4,6 +4,7 @@
 import type { Appearance, DisplayMode, HourFormat } from '../appearance/appearance';
 import { type AnalogLayers, analogLayers, layersKey } from '../clock/analogLayers';
 import type { FloatSnapshot } from '../time';
+import { type GlyphSet, digitGlyphs, glyphsKey } from './glyphs';
 
 type ReplyHandler = { postMessage(message: unknown): Promise<unknown> };
 
@@ -21,6 +22,9 @@ export type NativeFloatParams = FloatSnapshot & {
   /** アナログのとき、どの部品の画像で描くか。画像そのもの（analog）は変わったときだけ送る */
   analogKey: string;
   analog?: AnalogLayers;
+  /** デジタルのとき、どの字の画像で描くか。画像そのもの（glyphs）は変わったときだけ送る */
+  glyphsKey: string;
+  glyphs?: GlyphSet;
 };
 
 export const nativeFloatParams = (snap: FloatSnapshot, a: Appearance): NativeFloatParams => ({
@@ -35,6 +39,7 @@ export const nativeFloatParams = (snap: FloatSnapshot, a: Appearance): NativeFlo
   display: a.display,
   hourFormat: a.hourFormat,
   analogKey: a.display === 'analog' ? layersKey(a) : '',
+  glyphsKey: a.display === 'digital' ? glyphsKey(a) : '',
 });
 
 export function parseFloatState(value: unknown): 'open' | 'closed' {
@@ -45,17 +50,20 @@ export function parseFloatState(value: unknown): 'open' | 'closed' {
 export class NativeFloat {
   /** アプリに送り済みの部品の画像（同じ物は送り直さない） */
   private sentKey = '';
+  /** アプリに送り済みの字の画像 */
+  private sentGlyphsKey = '';
 
   private constructor(
     private readonly handler: ReplyHandler,
     private readonly doc: Document,
+    private readonly makeGlyphs: (doc: Document, a: Appearance) => Promise<GlyphSet>,
   ) {}
 
   /** アプリの中で、この端末が小窓に対応しているときだけ返す。ブラウザでは null */
-  static find(win: Window): NativeFloat | null {
+  static find(win: Window, makeGlyphs = digitGlyphs): NativeFloat | null {
     const handler = (win as Window & { webkit?: { messageHandlers?: { onsecFloat?: ReplyHandler } } }).webkit?.messageHandlers
       ?.onsecFloat;
-    return handler ? new NativeFloat(handler, win.document) : null;
+    return handler ? new NativeFloat(handler, win.document, makeGlyphs) : null;
   }
 
   /**
@@ -75,10 +83,16 @@ export class NativeFloat {
 
   private async build(snapshot: () => FloatSnapshot, a: Appearance, always: boolean): Promise<NativeFloatParams> {
     const layers = a.display === 'analog' ? await analogLayers(this.doc, a) : null;
+    const wantGlyphs = a.display === 'digital' && (always || glyphsKey(a) !== this.sentGlyphsKey);
+    const glyphs = wantGlyphs ? await this.makeGlyphs(this.doc, a) : null;
     const p = nativeFloatParams(snapshot(), a);
     if (layers && (always || layers.key !== this.sentKey)) {
       p.analog = layers;
       this.sentKey = layers.key;
+    }
+    if (glyphs) {
+      p.glyphs = glyphs;
+      this.sentGlyphsKey = glyphs.key;
     }
     return p;
   }
