@@ -6,6 +6,8 @@ app="$1"; out="$2"
 here="$(cd "$(dirname "$0")" && pwd)"
 bundle_id="com.seventhwell.onsec"
 mkdir -p "$out/logs" "$out/shots" "$out/crash"
+# 記録の書き出し先（simctl launch --stderr）は絶対パスで渡す（相対パスだと、起動が「No such process」で失敗する疑いがあるため）
+out="$(cd "$out" && pwd)"
 # 途中で止まったら、アプリが落ちた記録を残す
 trap 'cp ~/Library/Logs/DiagnosticReports/OnSec* "$out/crash/" 2>/dev/null || true' EXIT
 
