@@ -10,6 +10,9 @@ app.get('/api/time', (c) => {
   return c.json({ t }, 200, {
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
+    // iPhone アプリは画面のファイルを同梱して onsec://app/ から開くため、別の住所からの問い合わせを許す。
+    // 返すのは今の時刻だけで、Cookie なども使わないので、どこからでもよい
+    'Access-Control-Allow-Origin': '*',
   });
 });
 
