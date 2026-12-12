@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#2b2d30;color:#E8E6E1;font-family:"Noto Sans CJK JP";padding:24px 28px;width:1500px}
+h2{font-size:24px;margin:0 0 4px}p.s{font-size:15px;color:#a5a8ab;margin-bottom:16px}
+.row{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.lab{width:190px;font-size:16px}.lab small{display:block;font-size:13px;color:#a5a8ab;margin-top:2px}
+.f{width:200px;height:150px;background:#0B0C0D;border-radius:6px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.f .ms{position:absolute;left:8px;top:6px;font-size:12px;color:#8A8D90;font-family:Inter}
+.d{font-family:Inter;font-feature-settings:"tnum" 1;font-weight:600;font-size:110px;line-height:1;letter-spacing:-0.02em;display:flex}
+.cell{position:relative;width:.62em;height:1em;overflow:hidden;text-align:center}
+.cell span{position:absolute;left:0;right:0;top:0}
+.hd{display:flex;gap:14px;margin-left:204px;font-size:13px;color:#a5a8ab;margin-bottom:6px}.hd span{width:200px;text-align:center}
+</style></head><body>
+<h2>数字の切り替わり方（秒が 06 → 07 になる瞬間を 40ミリ秒ごとに並べたもの）</h2>
+<p class="s">どの方式も、正しい秒の切り替わりの瞬間（0ミリ秒）に動き始め、120ミリ秒で新しい数字が読める状態で止まる。変わった桁だけが動く。</p>
+<div class="hd"><span>−40ミリ秒</span><span>0（切り替わり）</span><span>40</span><span>80</span><span>120</span><span>160</span></div>
+<div id="rows"></div>
+<script>
+const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+const styles=[
+ ['瞬時','今と同じ。いちばん正確に見える',(k,o,n)=>k<0?[o]:[n]],
+ ['クロスフェード','古い数字が消えながら新しい数字が出る',(k)=>null],
+ ['スライド','下から押し上げる',(k)=>null],
+ ['ロール','回転して入れ替わる（駅の案内板風）',(k)=>null],
+ ['ぼかし','ぼけた状態からくっきりする',(k)=>null],
+];
+const times=[-40,0,40,80,120,160];
+const rows=document.getElementById('rows');
+styles.forEach(([name,desc],si)=>{
+ const r=document.createElement('div');r.className='row';
+ r.innerHTML=`<div class="lab">${name}<small>${desc}</small></div>`;
+ for(const ms of times){
+  const p=ms<0?0:ease(ms/120);const before=ms<0;
+  const f=document.createElement('div');f.className='f';
+  let cell2='';
+  const o='6',n='7';
+  if(si===0) cell2=`<span>${before?o:n}</span>`;
+  if(si===1) cell2=before?`<span>${o}</span>`:`<span style="opacity:${1-p}">${o}</span><span style="opacity:${p}">${n}</span>`;
+  if(si===2) cell2=before?`<span>${o}</span>`:`<span style="transform:translateY(${-p*100}%);opacity:${1-p*.8}">${o}</span><span style="transform:translateY(${(1-p)*100}%)">${n}</span>`;
+  if(si===3) cell2=before?`<span>${o}</span>`:(p<.5?`<span style="transform:scaleY(${1-p*2})">${o}</span>`:`<span style="transform:scaleY(${(p-.5)*2})">${n}</span>`);
+  if(si===4) cell2=before?`<span>${o}</span>`:`<span style="filter:blur(${(1-p)*10}px);opacity:${.3+.7*p}">${n}</span>`;
+  f.innerHTML=`<span class="ms">${ms<0?'−40':ms}</span><div class="d"><div class="cell"><span>0</span></div><div class="cell">${cell2}</div></div>`;
+  r.appendChild(f);}
+ rows.appendChild(r);});
+</script></body></html>
