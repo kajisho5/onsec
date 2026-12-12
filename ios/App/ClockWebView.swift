@@ -34,6 +34,10 @@ struct ClockWebView: UIViewRepresentable {
         config.allowsPictureInPictureMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.websiteDataStore = .default()
+        // 時計の画面の「縦にする／横にする」ボタンから向きを変える窓口（iPhone だけ。iPad では出さない）
+        if OrientationLock.shared.isAvailable {
+            config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "onsecOrientation")
+        }
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.isOpaque = false
@@ -56,7 +60,7 @@ struct ClockWebView: UIViewRepresentable {
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 
     @MainActor
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
         let model: WebModel
         init(model: WebModel) { self.model = model }
 
@@ -80,6 +84,26 @@ struct ClockWebView: UIViewRepresentable {
             if url.host() == clockURL.host() || url.scheme == "about" || url.scheme == "blob" { return .allow }
             await UIApplication.shared.open(url)
             return .cancel
+        }
+
+        /// 画面の向き。{action: "get"} で今の向き、{action: "set", value: "portrait" | "landscape"} で変えた後の向きを返す
+        func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+            guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.host() == clockURL.host(),
+                  let body = message.body as? [String: Any], let action = body["action"] as? String
+            else { return (nil, "受け付けない呼び出しです") }
+            let lock = OrientationLock.shared
+            switch action {
+            case "get":
+                return (lock.current.rawValue, nil)
+            case "set":
+                guard let value = body["value"] as? String, let next = ScreenOrientation(rawValue: value) else {
+                    return (nil, "向きの値が正しくありません")
+                }
+                lock.set(next)
+                return (lock.current.rawValue, nil)
+            default:
+                return (nil, "受け付けない呼び出しです")
+            }
         }
 
         /// WebView の中身が落ちたら開き直す（メモリ不足など）

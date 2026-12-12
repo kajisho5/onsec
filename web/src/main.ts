@@ -11,6 +11,7 @@ import { SLOT_COUNT, collectGarbage, loadAppearance, loadSlot, saveAppearance } 
 import { ClockView } from './clock/clockView';
 import { EffectHost, webgl2Supported } from './effects/host';
 import { FloatController, floatSupported } from './float/float';
+import { NativeOrientation, orientationLabel } from './orientation';
 import { TimeService } from './time';
 import { keepScreenOn } from './wakeLock';
 
@@ -60,6 +61,33 @@ const touchOnly = window.matchMedia('(pointer: coarse)').matches;
 if (floatSupported() && !touchOnly) tools.append(floatBtn);
 tools.append(lookBtn);
 stage.append(tools);
+
+// 画面の向き（iPhone アプリの中だけ）。「見た目」の横に「縦にする／横にする」を出す
+const orientation = NativeOrientation.find(window);
+if (orientation) {
+  const orientBtn = btn('', 'orient-btn');
+  orientation
+    .get()
+    .then((now) => {
+      orientBtn.textContent = orientationLabel(now);
+      orientBtn.dataset.now = now;
+      tools.insertBefore(orientBtn, lookBtn);
+    })
+    .catch((e) => console.warn('画面の向きを読めませんでした。向きのボタンは出しません:', e));
+  orientBtn.addEventListener('click', async () => {
+    orientBtn.disabled = true;
+    try {
+      const now = await orientation.set(orientBtn.dataset.now === 'portrait' ? 'landscape' : 'portrait');
+      orientBtn.textContent = orientationLabel(now);
+      orientBtn.dataset.now = now;
+    } catch (e) {
+      console.warn(e);
+      showNote('画面の向きを変えられませんでした');
+    } finally {
+      orientBtn.disabled = false;
+    }
+  });
+}
 
 let idle: ReturnType<typeof setTimeout> | undefined;
 const hideSoon = () => {
