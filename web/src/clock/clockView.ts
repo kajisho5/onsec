@@ -3,6 +3,7 @@
 // 元のタブが裏に回ってもフロート表示の小窓は止まらない。
 import type { AnalogFaceId, DisplayMode, HourFormat, SecondMotion, Transition } from '../appearance/appearance';
 import type { TimeService } from '../time';
+import { type BatteryReading, isLow, percent } from '../battery';
 import { AnalogClock } from './analog';
 import { dateLabel, errorLabel, hourParts, pad2, sinceLabel, timeLabel, toJst } from './format';
 import { animateDigit } from './transition';
@@ -29,9 +30,30 @@ function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, cls: s
   return e;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/** 電池の絵。中の棒の長さが残量。充電中は稲妻を重ねる */
+function batteryIcon(doc: Document, r: BatteryReading): SVGSVGElement {
+  const svg = doc.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 26 13');
+  svg.setAttribute('class', 'batt-icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const add = (tag: string, attrs: Record<string, string | number>) => {
+    const e = doc.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    svg.append(e);
+  };
+  add('rect', { x: 0.75, y: 0.75, width: 21.5, height: 11.5, rx: 3, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, opacity: 0.6 });
+  add('rect', { x: 23.5, y: 4, width: 2, height: 5, rx: 1, fill: 'currentColor', opacity: 0.6 });
+  add('rect', { x: 2.5, y: 2.5, width: Math.max(1.5, 18 * r.level).toFixed(2), height: 8, rx: 1.5, fill: 'currentColor' });
+  if (r.charging) add('path', { d: 'M12.6 1.6 8.4 7h3l-1 4.4L14.6 6h-3z', fill: 'var(--bg)', stroke: 'currentColor', 'stroke-width': 0.8 });
+  return svg;
+}
+
 export class ClockView {
   readonly root: HTMLElement;
   private readonly date: HTMLElement;
+  private readonly batt: HTMLElement;
+  private readonly battLow: HTMLElement;
   private readonly face: HTMLElement;
   private readonly hm: HTMLElement;
   private readonly period: HTMLElement;
@@ -63,7 +85,13 @@ export class ClockView {
     this.root = el(doc, 'div', `clock${opt.compact ? ' compact' : ''}`);
     const top = el(doc, 'div', 'clock-top');
     this.date = el(doc, 'span', 'clock-date');
-    top.append(this.date, el(doc, 'span', 'clock-tz', '日本時間'));
+    this.batt = el(doc, 'span', 'batt');
+    this.batt.hidden = true;
+    top.append(this.date, el(doc, 'span', 'clock-tz', '日本時間'), this.batt);
+    // 電池が少ないときは、タップしなくても右上に出す
+    this.battLow = el(doc, 'div', 'batt-low');
+    this.battLow.setAttribute('role', 'status');
+    this.battLow.hidden = true;
     this.face = el(doc, 'div', 'clock-face');
     this.face.setAttribute('role', 'timer');
     this.face.setAttribute('aria-live', 'off');
@@ -103,7 +131,7 @@ export class ClockView {
     this.resync.type = 'button';
     this.resync.addEventListener('click', () => void this.time.sync());
     st.append(this.mark, this.text, el(doc, 'span', 'st-sp'), this.right, this.resync);
-    this.root.append(top, this.face, st);
+    this.root.append(top, this.face, st, this.battLow);
     parent.append(this.root);
     this.ro = new (win as Window & typeof globalThis).ResizeObserver(() => this.fit());
     this.ro.observe(this.root);
@@ -111,6 +139,19 @@ export class ClockView {
   }
 
   /** デジタル／アナログ、文字盤、秒針の動き、時刻の表し方 */
+  /** 電池の残量を出す。null なら出さない */
+  setBattery(r: BatteryReading | null): void {
+    this.batt.hidden = r === null;
+    const low = r !== null && isLow(r);
+    this.battLow.hidden = !low;
+    if (!r) return;
+    const pct = percent(r);
+    this.batt.classList.toggle('low', low);
+    this.batt.replaceChildren(batteryIcon(this.batt.ownerDocument, r), `${pct}%`);
+    this.batt.setAttribute('aria-label', `電池 ${pct}%${r.charging ? '、充電中' : ''}`);
+    if (low) this.battLow.replaceChildren(el(this.batt.ownerDocument, 'span', 'mk', '▲'), batteryIcon(this.batt.ownerDocument, r), `電池 ${pct}%`);
+  }
+
   setLook(look: ClockLook): void {
     this.look = look;
     this.root.dataset.display = look.display;
