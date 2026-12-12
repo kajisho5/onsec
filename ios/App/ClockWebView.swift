@@ -49,6 +49,10 @@ struct ClockWebView: UIViewRepresentable {
             config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "onsecFloat")
         }
 
+        // 電池の残量を読む窓口（iPhone の Safari には残量を読む機能がないため、アプリが答える）
+        config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "onsecBattery")
+        UIDevice.current.isBatteryMonitoringEnabled = true
+
         let web = WKWebView(frame: .zero, configuration: config)
         web.isOpaque = false
         web.backgroundColor = UIColor(named: "LaunchBackground")
@@ -103,12 +107,16 @@ struct ClockWebView: UIViewRepresentable {
             return .cancel
         }
 
-        /// 画面の向き（onsecOrientation）とフロート表示（onsecFloat）の窓口
+        /// 画面の向き（onsecOrientation）、フロート表示（onsecFloat）、電池の残量（onsecBattery）の窓口
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
             guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.scheme == BundledWebHandler.scheme,
                   let body = message.body as? [String: Any], let action = body["action"] as? String
             else { return (nil, "受け付けない呼び出しです") }
             if message.name == "onsecFloat" { return await floatMessage(action: action, body: body) }
+            if message.name == "onsecBattery" {
+                guard action == "get" else { return (nil, "受け付けない呼び出しです") }
+                return (Self.battery(), nil)
+            }
             return orientationMessage(action: action, body: body)
         }
 
@@ -146,6 +154,22 @@ struct ClockWebView: UIViewRepresentable {
             default:
                 return (nil, "受け付けない呼び出しです")
             }
+        }
+
+        /// 電池の残量。{level: 0〜1, state: "charging" | "full" | "unplugged"}。分からないとき（シミュレーターなど）は NSNull
+        static func battery() -> Any {
+            let device = UIDevice.current
+            let level = device.batteryLevel
+            let state: String
+            switch device.batteryState {
+            case .charging: state = "charging"
+            case .full: state = "full"
+            case .unplugged: state = "unplugged"
+            case .unknown: return NSNull()
+            @unknown default: return NSNull()
+            }
+            guard level >= 0 else { return NSNull() }
+            return ["level": Double(level), "state": state] as [String: Any]
         }
 
         /// WebView の中身が落ちたら開き直す（メモリ不足など）

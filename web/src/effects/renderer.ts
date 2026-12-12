@@ -15,6 +15,9 @@ export type RenderParams = {
 type Program = { prog: WebGLProgram; loc: Record<string, WebGLUniformLocation | null>; points: boolean };
 const UNIFORMS = ['u_res', 'u_t', 'u_sec', 'u_min', 'u_n', 'u_fg', 'u_int'] as const;
 
+/** 文脈が失われていたことを、準備の途中から知らせる印 */
+const LOST = Symbol('webgl-context-lost');
+
 export class EffectRenderer {
   private gl: WebGL2RenderingContext | null = null;
   private programs = new Map<EffectId, Program>();
@@ -57,7 +60,8 @@ export class EffectRenderer {
     this.params = p;
   }
 
-  private program(id: EffectId): Program {
+  /** 描画の準備。GPU の文脈が失われているとき（復帰の知らせを待つ間）は null を返す */
+  private program(id: EffectId): Program | null {
     const hit = this.programs.get(id);
     if (hit) return hit;
     const gl = this.gl!;
@@ -67,14 +71,27 @@ export class EffectRenderer {
       const sh = gl.createShader(type)!;
       gl.shaderSource(sh, src);
       gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(`シェーダーの準備に失敗しました（${id}）: ${gl.getShaderInfoLog(sh)}`);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        // 文脈が失われると、どのシェーダーも準備に失敗する（理由は null）。これは描けない端末ではないので止めない
+        if (gl.isContextLost()) throw LOST;
+        throw new Error(`シェーダーの準備に失敗しました（${id}）: ${gl.getShaderInfoLog(sh)}`);
+      }
       return sh;
     };
-    const prog = gl.createProgram()!;
-    gl.attachShader(prog, compile(gl.VERTEX_SHADER, points ? POINTS_VERT(def.vert) : FULLSCREEN_VERT));
-    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, points ? POINTS_FRAG : def.frag));
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(`シェーダーの準備に失敗しました（${id}）: ${gl.getProgramInfoLog(prog)}`);
+    let prog: WebGLProgram;
+    try {
+      prog = gl.createProgram()!;
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, points ? POINTS_VERT(def.vert) : FULLSCREEN_VERT));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, points ? POINTS_FRAG : def.frag));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        if (gl.isContextLost()) throw LOST;
+        throw new Error(`シェーダーの準備に失敗しました（${id}）: ${gl.getProgramInfoLog(prog)}`);
+      }
+    } catch (err) {
+      if (err === LOST) return null;
+      throw err;
+    }
     const loc: Program['loc'] = {};
     for (const u of UNIFORMS) loc[u] = gl.getUniformLocation(prog, u);
     const p = { prog, loc, points };
@@ -92,13 +109,15 @@ export class EffectRenderer {
     const p = this.params;
     const dt = this.lastNow === null ? 0 : Math.min(0.1, (now - this.lastNow) / 1000);
     this.lastNow = now;
-    if (!gl || !p) return;
+    // 文脈が失われた知らせ（webglcontextlost）は後から届くので、ここでも確かめる
+    if (!gl || !p || gl.isContextLost()) return;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (p.id === 'none' || p.strength <= 0) return;
     this.t += dt * p.speed;
     const pr = this.program(p.id);
+    if (!pr) return;
     gl.useProgram(pr.prog);
     const ms = ((epochMs % 60000) + 60000) % 60000;
     const sec = p.syncToSecond ? (ms % 1000) / 1000 : this.t % 1;
