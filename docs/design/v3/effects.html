@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#0B0C0D;font-family:"Noto Sans CJK JP";color:#E8E6E1}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.num{font-family:Inter;font-feature-settings:"tnum" 1;letter-spacing:-0.02em;font-weight:600;line-height:1}
+.c{color:#8A8D90;font-weight:400}
+#clock{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:20vw;text-shadow:0 0 24px rgba(11,12,13,.6)}
+.top{position:fixed;left:6%;top:6%;font-size:13px;color:#8A8D90}
+.st{position:fixed;left:6%;bottom:6%;font-size:13px;color:#8A8D90;display:flex;gap:8px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;border:1.5px solid #8A8D90}
+.tag{position:fixed;right:6%;top:6%;font-size:13px;color:#E8E6E1}
+</style></head><body><canvas id="cv"></canvas>
+<div class="top">2026年12月12日（土）日本時間</div><div class="tag" id="tag"></div>
+<div id="clock" class="num">16<span class="c">:</span>49<span class="c">:</span>07</div>
+<div class="st"><span class="dot"></span>同期済み　誤差 ±12ミリ秒</div>
+<script type="module">
+import {EFFECTS,PVERT,PFRAG,QVERT} from './effects.js';
+const q=new URLSearchParams(location.search);const fx=EFFECTS[+q.get('fx')||0];
+document.getElementById('tag').textContent=`${(+q.get('fx')||0)+1}. ${fx.name}`;
+const cv=document.getElementById('cv');const dpr=2;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;
+const gl=cv.getContext('webgl2',{antialias:true,premultipliedAlpha:true});
+function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(fx.id+': '+gl.getShaderInfoLog(s));return s;}
+function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p;}
+const p=fx.points?prog(PVERT(fx.vert),PFRAG):prog(QVERT,fx.frag);
+gl.bindVertexArray(gl.createVertexArray());gl.useProgram(p);
+const u=n=>gl.getUniformLocation(p,n);
+const bg=[11/255,12/255,13/255],fg=(q.get('fg')||'e8e6e1').match(/../g).map(h=>parseInt(h,16)/255);
+const t0=+(q.get('t')||37.3);
+function frame(t){gl.viewport(0,0,cv.width,cv.height);gl.clearColor(...bg,1);gl.clear(gl.COLOR_BUFFER_BIT);
+ gl.uniform2f(u('u_res'),cv.width,cv.height);gl.uniform1f(u('u_t'),t);gl.uniform1f(u('u_sec'),t%1);gl.uniform1f(u('u_min'),(t%60)/60);
+ gl.uniform3f(u('u_bg'),...bg);gl.uniform3f(u('u_fg'),...fg);gl.uniform1f(u('u_int'),+(q.get('int')||1));
+ if(fx.points){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.POINTS,0,fx.points);}else gl.drawArrays(gl.TRIANGLES,0,3);}
+if(q.get('anim')){const st=performance.now();let n=0;const loop=()=>{frame(t0+(performance.now()-st)/1000);n++;window.__frames=n;requestAnimationFrame(loop)};loop();}
+else{frame(t0);window.__done=true;}
+</script></body></html>
