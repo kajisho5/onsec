@@ -21,6 +21,10 @@ const app = document.getElementById('app')!;
 const stage = document.createElement('main');
 stage.className = 'stage';
 app.append(stage);
+// iPhone の Safari は viewport の user-scalable を無視するため、2本指の拡大（gesture 系イベント）をここで止める
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+}
 const view = new ClockView(window, stage, time, { compact: false });
 
 // 背景エフェクト。重くて軽くしたときなどは、画面の下に短く知らせる

@@ -42,6 +42,10 @@ struct ClockWebView: UIViewRepresentable {
         web.scrollView.isScrollEnabled = false
         web.scrollView.bounces = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
+        // 2本指で拡大させない（時計の画面に拡大は不要）
+        web.scrollView.minimumZoomScale = 1
+        web.scrollView.maximumZoomScale = 1
+        web.scrollView.pinchGestureRecognizer?.isEnabled = false
         web.allowsBackForwardNavigationGestures = false
         web.navigationDelegate = context.coordinator
         model.webView = web
@@ -57,6 +61,8 @@ struct ClockWebView: UIViewRepresentable {
         init(model: WebModel) { self.model = model }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            // ページを読むたびに WebKit が拡大の設定を戻すため、読み込み後にも止める
+            webView.scrollView.pinchGestureRecognizer?.isEnabled = false
             model.state = .loaded
         }
 
