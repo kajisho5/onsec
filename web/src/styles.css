@@ -25,7 +25,7 @@ button { font: inherit; color: inherit; }
 .clock-top { display: flex; gap: 0.6em; font-size: 15px; color: var(--sub); min-height: 40px; align-items: flex-start; }
 .clock-face { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
   font-family: var(--font); font-weight: var(--weight); line-height: 1; white-space: nowrap;
-  font-feature-settings: "tnum" 1; color: var(--digit); font-size: 120px; }
+  font-feature-settings: "tnum" 1, "lnum" 1; color: var(--digit); font-size: 120px; }
 .clock-face .hm, .clock-face .ss { display: inline-flex; align-items: center; }
 .clock-face .dg { position: relative; display: inline-block; width: var(--digit-w, 0.62em); height: 1em; text-align: center; }
 .clock-face .dg .cur { display: block; }
@@ -97,6 +97,28 @@ body.idle { cursor: none; }
 .tile-btn.empty { background: transparent; color: var(--ui-sub); font-size: 12px; font-family: var(--jp); border-style: dashed; }
 .tile-label { font-size: 11px; color: var(--ui-sub); }
 .note { font-size: 12px; color: var(--ui-sub); padding: 2px 0 8px; }
+/* テンプレートと書体の一覧 */
+.sec { font-size: 12px; color: var(--ui-sub); margin: 12px 0 8px; }
+.tpl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tpl { position: relative; height: 72px; border: 1px solid var(--ui-line); border-radius: 8px; cursor: pointer; padding: 0 0 18px;
+  display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.tpl.on { outline: 2px solid var(--ui-tx); outline-offset: 1px; }
+.tpl:focus-visible { outline: 2px solid var(--ui-tx); outline-offset: 2px; }
+.tpl-num { font-size: 28px; line-height: 1; font-feature-settings: "tnum" 1, "lnum" 1; }
+.tpl-label { position: absolute; left: 4px; right: 4px; bottom: 4px; font: 10.5px/1.4 var(--jp); color: #E8E6E1; background: rgba(0, 0, 0, .55);
+  border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.back { text-decoration: none; font-size: 14px; color: var(--ui-tx); margin: 4px 0 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 4px; }
+.chip { padding: 5px 11px; border: 1px solid var(--ui-btn); border-radius: 999px; background: none; color: var(--ui-sub); font: 12.5px var(--jp); cursor: pointer; }
+.chip.on { background: var(--ui-tx); border-color: var(--ui-tx); color: #0B0C0D; }
+.font-list { display: flex; flex-direction: column; }
+.font-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; border: 0; border-bottom: 1px solid var(--ui-line);
+  background: none; color: var(--ui-tx); cursor: pointer; text-align: left; width: 100%; }
+.font-smp { flex: none; width: 168px; font-size: 24px; line-height: 1.15; white-space: nowrap; overflow: hidden; font-feature-settings: "tnum" 1, "lnum" 1; }
+.font-name { flex: 1; min-width: 0; font: 12.5px var(--jp); color: var(--ui-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.font-row.on .font-name { color: var(--ui-tx); }
+.font-check { flex: none; font: 14px var(--jp); }
+.font-cur { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--ui-line); min-height: 48px; }
 .row.sub-row { border-top: 0; padding-top: 0; padding-left: 124px; flex-wrap: wrap; gap: 8px; min-height: 0; }
 .row .k { width: 114px; flex: none; color: var(--ui-sub); }

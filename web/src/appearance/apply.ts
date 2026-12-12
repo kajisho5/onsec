@@ -1,5 +1,6 @@
 // 見た目の設定を document に反映する（メイン画面とフロート表示の小窓の両方で使う）
 import { type Appearance, fontFamily } from './appearance';
+import { ensureBundledFont } from './fontLoader';
 import { getFile } from './store';
 
 /** 背景画像の blob URL（id ごとに1つだけ作る） */
@@ -51,8 +52,10 @@ export async function applyAppearance(win: Window, a: Appearance): Promise<void>
     s.setProperty('--bg-dim', String(a.background.dim));
   }
   try {
-    await ensureFileFont(win, a);
+    if (a.font.kind === 'bundled') await ensureBundledFont(win, a.font.name);
+    else await ensureFileFont(win, a);
   } catch (e) {
+    // 読めないあいだは予備の書体（Inter）で表示が続く。理由は開発者向けに残す
     console.warn(e);
   }
 }

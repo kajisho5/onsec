@@ -25,7 +25,7 @@ main に反映されると GitHub Actions が Cloudflare Workers へ公開しま
 
 ## ライセンス
 
-同梱の書体 DSEG7 は SIL Open Font License 1.1 です（`web/public/licenses/DSEG-LICENSE.txt`）。
+同梱の書体（47種）はすべて SIL Open Font License 1.1 です（DSEG は `web/public/licenses/DSEG-LICENSE.txt`、ほかは `web/public/licenses/fonts-OFL.txt`）。
 
 ## iPhone アプリ（TestFlight）
 

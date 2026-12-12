@@ -27,6 +27,8 @@ export default defineConfig({
       workbox: {
         // 時刻の問い合わせは絶対に保存しない
         navigateFallbackDenylist: [/^\/api\//],
+        // 書体の使用許可の文（約200KB）は電波のない所で読む必要がないので、端末に先に保存しない
+        globIgnores: ['licenses/**'],
         globPatterns: ['**/*.{js,css,html,svg,png,txt}', 'assets/inter-*.woff2', 'assets/jetbrains-mono-*.woff2', 'assets/DSEG7*.woff2'],
         // 日本語書体は文字の範囲ごとに分かれて数が多いので、使った分だけ保存する
         runtimeCaching: [
