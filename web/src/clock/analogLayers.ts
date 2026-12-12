@@ -2,7 +2,7 @@
 // 小窓の絵は、画面の処理が止まっても描き続けられるよう、アプリ側（ios/App/ClockPip.swift）や canvas が描く。
 // 12種の文字盤をそれぞれ描き直さずに済むよう、文字盤と針を1枚ずつ画像にして渡し、受け取った側は回して重ねるだけにする。
 import type { Appearance } from '../appearance/appearance';
-import { type FaceDef, type SecondStyle, analogFace } from './analogFaces';
+import { type FaceDef, type SecondStyle, analogFace, photoUrl } from './analogFaces';
 
 /** 外周を1つの点が回る秒（analog.ts と同じ形） */
 export const SECOND_DOT = `<circle cx="0" cy="-140" r="6" fill="var(--digit)"/>`;
@@ -14,7 +14,15 @@ export const layerBg = (a: Appearance): string => (a.background.kind === 'color'
 const colorsOf = (a: Appearance): LayerColors => ({ digit: a.digit, separator: a.separator, sub: a.sub, bg: layerBg(a) });
 
 /** 画像にした部品。どれも 300×300 の座標（中心が真ん中）で、針は12時を向いている */
-export type AnalogLayerImages = { dial: string; hour: string; minute: string; second: string; cap: string };
+export type AnalogLayerImages = {
+  dial: string;
+  hour: string;
+  minute: string;
+  second: string;
+  cap: string;
+  /** 点・目盛りがすべて光った文字盤（secondStyle が lit のときだけ） */
+  dialOn?: string;
+};
 
 /** 部品の画像と、受け取った側が自分で描く物の決まり */
 export type AnalogLayers = AnalogLayerImages & {
@@ -24,6 +32,8 @@ export type AnalogLayers = AnalogLayerImages & {
   /** 文字盤の下のデジタルの時刻（y 座標と文字の大きさ。300×300 の座標） */
   digitalY: number | null;
   digitalSize: number | null;
+  /** 針に影を付ける（実物風の文字盤） */
+  handShadow: boolean;
 };
 
 /** 画像の中の文字（数字の目盛り）の書体。画像にした SVG は画面の書体を読めないため、端末の書体にする */
@@ -55,9 +65,16 @@ export function layerSources(face: FaceDef, c: LayerColors): AnalogLayerImages {
 }
 
 /** SVG を、1辺 px の PNG（data: URL）にする */
-async function rasterize(doc: Document, svg: string, px: number): Promise<string> {
+const rasterize = (doc: Document, svg: string, px: number): Promise<string> =>
+  toPng(doc, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, px);
+
+/**
+ * 画像を、1辺 px の PNG（data: URL）にする。
+ * 実物風の文字盤の画像も、受け取る側（iPhone アプリ）が PNG だけを読むので PNG にそろえる
+ */
+async function toPng(doc: Document, src: string, px: number): Promise<string> {
   const img = new Image();
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  img.src = src;
   await img.decode();
   const canvas = doc.createElement('canvas');
   canvas.width = px;
@@ -75,22 +92,40 @@ export async function analogLayers(doc: Document, a: Appearance, px = 480): Prom
   const key = layersKey(a);
   if (cache && cache.key === key && cache.px === px) return cache.layers;
   const face = analogFace(a.analogFace);
-  const src = layerSources(face, colorsOf(a));
-  const [dial, hour, minute, second, cap] = await Promise.all(
-    [src.dial, src.hour, src.minute, src.second, src.cap].map((s) => rasterize(doc, s, px)),
-  );
+  const images = face.photo ? await photoLayers(doc, face.photo, face.secondStyle, px) : await svgLayers(doc, face, colorsOf(a), px);
   const layers: AnalogLayers = {
     key,
-    dial: dial!,
-    hour: hour!,
-    minute: minute!,
-    second: second!,
-    cap: cap!,
+    ...images,
     secondStyle: face.secondStyle,
     h24: face.h24 ?? false,
     digitalY: face.digital?.y ?? null,
     digitalSize: face.digital?.size ?? null,
+    handShadow: face.photo !== undefined,
   };
   cache = { key, px, layers };
   return layers;
+}
+
+async function svgLayers(doc: Document, face: FaceDef, c: LayerColors, px: number): Promise<AnalogLayerImages> {
+  const src = layerSources(face, c);
+  const [dial, hour, minute, second, cap] = await Promise.all(
+    [src.dial, src.hour, src.minute, src.second, src.cap].map((s) => rasterize(doc, s, px)),
+  );
+  return { dial: dial!, hour: hour!, minute: minute!, second: second!, cap: cap! };
+}
+
+/** 透明な 1 枚（秒針のない実物風の文字盤の second に入れる） */
+const EMPTY_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" width="1" height="1"/>`;
+
+async function photoLayers(
+  doc: Document,
+  photo: NonNullable<FaceDef['photo']>,
+  secondStyle: SecondStyle,
+  px: number,
+): Promise<AnalogLayerImages> {
+  const load = (part: string) => toPng(doc, photoUrl(photo.dir, part), px);
+  const [dial, hour, minute, cap] = await Promise.all(['dial', 'hour', 'minute', 'cap'].map(load));
+  const second = secondStyle === 'hand' ? await load('second') : await rasterize(doc, EMPTY_SVG, px);
+  const dialOn = photo.dialOn ? await load('dial-on') : undefined;
+  return { dial: dial!, hour: hour!, minute: minute!, second, cap: cap!, ...(dialOn ? { dialOn } : {}) };
 }

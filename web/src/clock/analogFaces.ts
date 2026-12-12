@@ -7,7 +7,8 @@ export type SecondStyle =
   | 'hand' // 秒針
   | 'dots' // 外周の60個の点が満ちていく
   | 'dot' // 外周を1つの点が回る
-  | 'sector'; // 12時から今の秒まで扇形が広がる
+  | 'sector' // 12時から今の秒まで扇形が広がる
+  | 'lit'; // 文字盤の点・目盛りが、12時から今の秒まで光る（実物風。光った文字盤の画像 dialOn を重ねる）
 
 export type FaceDef = {
   id: AnalogFaceId;
@@ -24,7 +25,32 @@ export type FaceDef = {
   digital?: { y: number; size: number };
   /** 中心の丸 */
   cap: string;
+  /**
+   * 実物風（Blender で描いた画像の文字盤。scripts/blender/faces.py）。画像は web/public/faces/<dir>/ に置く。
+   * 色の設定は効かない。針の影はアプリ側で付ける
+   */
+  photo?: { dir: string; dialOn: boolean };
 };
+
+/** 実物風の文字盤の画像の住所 */
+export const photoUrl = (dir: string, part: string): string => `/faces/${dir}/${part}.webp`;
+const photoImage = (dir: string, part: string) =>
+  `<image href="${photoUrl(dir, part)}" x="-150" y="-150" width="300" height="300"/>`;
+
+/** 実物風の文字盤。文字盤・針・中心の軸を1枚ずつの画像にして、針だけを回す */
+function photoFace(id: AnalogFaceId, label: string, dir: string, second: 'hand' | 'lit'): FaceDef {
+  return {
+    id,
+    label,
+    dial: photoImage(dir, 'dial'),
+    hour: photoImage(dir, 'hour'),
+    minute: photoImage(dir, 'minute'),
+    second: second === 'hand' ? photoImage(dir, 'second') : '',
+    secondStyle: second,
+    cap: photoImage(dir, 'cap'),
+    photo: { dir, dialOn: second === 'lit' },
+  };
+}
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 const at = (deg: number, r: number) => ({ x: +(r * Math.sin(rad(deg))).toFixed(2), y: +(-r * Math.cos(rad(deg))).toFixed(2) });
@@ -197,6 +223,10 @@ export const ANALOG_FACES: readonly FaceDef[] = [
     secondStyle: 'hand',
     cap: `<circle r="6" fill="var(--bg)" stroke="var(--digit)" stroke-width="2"/>`,
   },
+  // 実物風（Blender で描いた画像）
+  photoFace('photo-studio', 'スタジオ', 'studio', 'lit'),
+  photoFace('photo-steel', '金属', 'steel', 'hand'),
+  photoFace('photo-glass', 'ガラスと光', 'glass', 'lit'),
 ];
 
 export const analogFace = (id: AnalogFaceId): FaceDef => ANALOG_FACES.find((f) => f.id === id) ?? ANALOG_FACES[0]!;
