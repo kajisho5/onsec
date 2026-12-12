@@ -120,6 +120,7 @@ tools.addEventListener('pointerdown', hideSoon, { passive: true });
 const apply = async (a: Appearance) => {
   await applyAppearance(window, a);
   view.setTransition(a.transition);
+  view.setLook(a);
   fx?.set(a, true);
   await view.remeasure(fontFamily(a.font), a.weight);
   await float.setAppearance(a);

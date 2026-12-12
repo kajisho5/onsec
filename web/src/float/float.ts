@@ -5,7 +5,7 @@ import type { Appearance } from '../appearance/appearance';
 import { fontFamily } from '../appearance/appearance';
 import { applyAppearance, imageUrl } from '../appearance/apply';
 import { ClockView } from '../clock/clockView';
-import { errorLabel, hms, sinceLabel, toJst } from '../clock/format';
+import { errorLabel, hourParts, pad2, sinceLabel, toJst } from '../clock/format';
 import { EffectHost } from '../effects/host';
 import type { TimeService } from '../time';
 
@@ -54,6 +54,7 @@ export class FloatController {
     if (this.pipWin && this.view) {
       await applyAppearance(this.pipWin, a);
       this.view.setTransition(a.transition);
+      this.view.setLook(a);
       this.fx?.set(a, a.effect.inFloat);
       await this.view.remeasure(fontFamily(a.font), a.weight);
     }
@@ -74,6 +75,7 @@ export class FloatController {
     this.pipWin = win;
     this.view = new ClockView(win, win.document.body, this.time, { compact: true });
     this.view.setTransition(this.appearance.transition);
+    this.view.setLook(this.appearance);
     // 小窓のエフェクトは初期値オフ（設定の「フロート表示にも出す」でオン）
     this.fx = new EffectHost(win, win.document.body, this.time, (t) => console.warn(t));
     this.fx.set(this.appearance, this.appearance.effect.inFloat);
@@ -162,7 +164,9 @@ class VideoPip {
   private draw(): void {
     const now = this.time.now();
     const st = this.time.status();
-    const t = hms(toJst(now));
+    const p = toJst(now);
+    const { hour, period } = hourParts(p.h, this.a.hourFormat);
+    const t = `${hour}:${pad2(p.mi)}:${pad2(p.s)}`;
     let color = this.a.sub;
     let text = '';
     let mark: 'ok' | 'warn' | 'stop' = 'ok';
@@ -173,7 +177,7 @@ class VideoPip {
       ((text = st.reason === 'old' ? `同期が${sinceLabel(st.sinceMs)}止まっています` : `誤差 ${errorLabel(st.errorMs)}（回線が遅い）`),
         (color = this.a.warn),
         (mark = 'warn'));
-    const key = `${t}|${text}|${JSON.stringify(this.a)}`;
+    const key = `${period}${t}|${text}|${JSON.stringify(this.a)}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
     const c = this.canvas.getContext('2d');
@@ -197,14 +201,26 @@ class VideoPip {
     let dw = 0;
     for (const ch of '0123456789') dw = Math.max(dw, c.measureText(ch).width);
     const sw = Math.max(c.measureText(':').width, 20);
-    const total = dw * 6 + sw * 2;
+    // AM/PM・午前/午後は数字の 0.3 倍の大きさで、時の左に置く
+    const pFont = (sz: number) => `600 ${sz}px "Inter Variable", "Noto Sans JP Variable", sans-serif`;
+    c.font = pFont(30);
+    const pw = period ? c.measureText(period).width + 8 : 0;
+    const digitsW = (t.length - 2) * dw + sw * 2;
+    const total = digitsW + pw;
     const size = Math.min(((W * 0.92) / total) * 100, H * 0.62);
     const k = size / 100;
-    c.font = `${this.a.weight} ${size}px ${fam}`;
     c.textBaseline = 'alphabetic';
-    c.textAlign = 'center';
     let x = (W - total * k) / 2;
     const y = H * 0.66;
+    if (period) {
+      c.font = pFont(size * 0.3);
+      c.fillStyle = this.a.sub;
+      c.textAlign = 'left';
+      c.fillText(period, x, y - size * 0.42);
+      x += pw * k;
+    }
+    c.font = `${this.a.weight} ${size}px ${fam}`;
+    c.textAlign = 'center';
     for (const ch of t) {
       const w = ch === ':' ? sw * k : dw * k;
       c.fillStyle = ch === ':' ? this.a.separator : this.a.digit;

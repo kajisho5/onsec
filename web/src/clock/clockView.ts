@@ -1,12 +1,19 @@
 // 時計の画面（メイン画面とフロート表示で共通）。
 // 表示する window ごとに自分の requestAnimationFrame で回すので、
 // 元のタブが裏に回ってもフロート表示の小窓は止まらない。
-import type { Transition } from '../appearance/appearance';
+import type { AnalogFaceId, DisplayMode, HourFormat, SecondMotion, Transition } from '../appearance/appearance';
 import type { TimeService } from '../time';
-import { dateLabel, errorLabel, hms, pad2, sinceLabel, toJst } from './format';
+import { AnalogClock } from './analog';
+import { dateLabel, errorLabel, hourParts, pad2, sinceLabel, timeLabel, toJst } from './format';
 import { animateDigit } from './transition';
 
 export type ClockViewOptions = { compact: boolean };
+
+/** 表示の形（デジタル／アナログ）と時刻の表し方 */
+export type ClockLook = { display: DisplayMode; analogFace: AnalogFaceId; secondMotion: SecondMotion; hourFormat: HourFormat };
+
+/** AM/PM・午前/午後の幅（数字の大きさに対する割合。文字は 0.3em で、数字との間を少しあける） */
+const PERIOD_EM = { h24: 0, h12en: 0.66, h12ja: 0.86 } as const;
 
 /** 縦長の画面（高さが幅の 1.15倍より大きい）では、時:分を上に小さく、秒を下に大きく出す */
 const PORTRAIT_RATIO = 1.15;
@@ -27,6 +34,11 @@ export class ClockView {
   private readonly date: HTMLElement;
   private readonly face: HTMLElement;
   private readonly hm: HTMLElement;
+  private readonly period: HTMLElement;
+  private readonly analog: AnalogClock;
+  private look: ClockLook = { display: 'digital', analogFace: 'countdown', secondMotion: 'tick', hourFormat: 'h24' };
+  /** 時の桁数（12時間表示で 1〜9 時のときは1桁） */
+  private hourDigits = 2;
   private readonly digits: DigitCell[] = [];
   private transition: Transition = 'instant';
   private readonly reduceMotion: MediaQueryList;
@@ -57,6 +69,8 @@ export class ClockView {
     this.face.setAttribute('aria-live', 'off');
     // 時:分 と 秒 を分けておく（縦長の画面では2段にする）
     this.hm = el(doc, 'span', 'hm');
+    this.period = el(doc, 'span', 'period');
+    this.hm.append(this.period);
     const ss = el(doc, 'span', 'ss');
     const digit = (parent: HTMLElement) => {
       const cell = el(doc, 'span', 'dg');
@@ -75,6 +89,10 @@ export class ClockView {
     digit(ss);
     digit(ss);
     this.face.append(this.hm, el(doc, 'span', 'sep sep-s', ':'), ss);
+    this.analog = new AnalogClock(doc);
+    this.analog.setFace(this.look.analogFace);
+    this.face.append(this.analog.svg);
+    this.root.dataset.display = this.look.display;
     this.reduceMotion = win.matchMedia('(prefers-reduced-motion: reduce)');
     const st = el(doc, 'div', 'clock-status');
     this.mark = el(doc, 'span', 'mark');
@@ -90,6 +108,16 @@ export class ClockView {
     this.ro = new (win as Window & typeof globalThis).ResizeObserver(() => this.fit());
     this.ro.observe(this.root);
     this.loop();
+  }
+
+  /** デジタル／アナログ、文字盤、秒針の動き、時刻の表し方 */
+  setLook(look: ClockLook): void {
+    this.look = look;
+    this.root.dataset.display = look.display;
+    this.analog.setFace(look.analogFace);
+    this.lastText = '';
+    this.render();
+    this.fit();
   }
 
   /** 数字の切り替わり方。端末で「視差効果を減らす」がオンなら、常に瞬時にする */
@@ -131,6 +159,8 @@ export class ClockView {
     const faceBox = this.face.getBoundingClientRect();
     const rootBox = this.root.getBoundingClientRect();
     const { digitEm: d, sepEm: s } = this.metrics;
+    const pe = PERIOD_EM[this.look.hourFormat];
+    const hd = this.hourDigits;
     const portrait = rootBox.height > rootBox.width * PORTRAIT_RATIO;
     this.root.dataset.layout = portrait ? 'portrait' : 'landscape';
     const availH = faceBox.height;
@@ -138,7 +168,7 @@ export class ClockView {
       const availW = rootBox.width * 0.94;
       if (availW <= 0 || availH <= 0) return;
       let sec = availW / (2 * d);
-      let hm = Math.min(availW / (4 * d + s), sec * HM_TO_SEC);
+      let hm = Math.min(availW / ((2 + hd) * d + s + pe), sec * HM_TO_SEC);
       const gap = sec * 0.04;
       const total = hm + gap + sec;
       if (total > availH * 0.98) {
@@ -152,7 +182,7 @@ export class ClockView {
     } else {
       const availW = rootBox.width * (this.opt.compact ? 0.92 : 0.9);
       if (availW <= 0 || availH <= 0) return;
-      const size = Math.min(availW / (d * 6 + s * 2), availH / 1.05);
+      const size = Math.min(availW / (d * (4 + hd) + s * 2 + pe), availH / 1.05);
       this.face.style.fontSize = `${Math.max(8, Math.floor(size))}px`;
       this.hm.style.fontSize = '';
       this.face.style.gap = '';
@@ -168,11 +198,25 @@ export class ClockView {
   private render(): void {
     const now = this.time.now();
     const p = toJst(now);
-    const t = hms(p);
+    if (this.look.display === 'analog') {
+      const ms = ((Math.floor(now) % 1000) + 1000) % 1000;
+      this.analog.update(p, ms, this.look.secondMotion, this.look.hourFormat, this.time.status().kind !== 'unsynced');
+    }
+    const t = timeLabel(p, this.look.hourFormat);
     if (t !== this.lastText) {
-      const s = `${pad2(p.h)}${pad2(p.mi)}${pad2(p.s)}`;
+      const { hour, period } = hourParts(p.h, this.look.hourFormat);
+      const s = `${hour.padStart(2, ' ')}${pad2(p.mi)}${pad2(p.s)}`;
       const tr = this.reduceMotion.matches ? 'instant' : this.transition;
       const first = this.lastText === '';
+      // 12時間表示で時が1桁のときは、先頭の桁を詰める（幅が変わるので大きさを合わせ直す）
+      const hd = hour.length;
+      this.digits[0]!.cell.hidden = hd === 1;
+      this.period.textContent = period;
+      this.period.hidden = period === '';
+      if (hd !== this.hourDigits) {
+        this.hourDigits = hd;
+        this.fit();
+      }
       for (let i = 0; i < 6; i++) {
         const dc = this.digits[i]!;
         const next = s[i]!;
@@ -181,7 +225,8 @@ export class ClockView {
         dc.cur.textContent = next;
         if (!first) animateDigit(dc, prev, tr);
       }
-      this.face.setAttribute('aria-label', `日本時間 ${p.h}時${p.mi}分${p.s}秒`);
+      const spoken = this.look.hourFormat === 'h24' ? `${p.h}時` : `${p.h >= 12 ? '午後' : '午前'}${Number(hour)}時`;
+      this.face.setAttribute('aria-label', `日本時間 ${spoken}${p.mi}分${p.s}秒`);
       this.lastText = t;
       this.date.textContent = dateLabel(p);
       this.renderStatus();
@@ -208,7 +253,7 @@ export class ClockView {
         kind = 'ok';
         text = c ? `同期済み ${errorLabel(st.errorMs)}` : `時刻サーバーと同期済み　誤差 ${errorLabel(st.errorMs)}`;
         const at = this.time.lastSyncAt();
-        if (at !== null) right = `${hms(toJst(at))} に同期`;
+        if (at !== null) right = `${timeLabel(toJst(at), this.look.hourFormat)} に同期`;
         break;
       }
       case 'stale':
