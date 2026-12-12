@@ -278,8 +278,13 @@ extension ClockPip {
         var minute: UIImage
         var second: UIImage
         var cap: UIImage
+        /// 点・目盛りがすべて光った文字盤（secondStyle が "lit" のときだけ）
+        var dialOn: UIImage?
         /// "hand"（秒針）/ "dots"（外周の点が満ちる）/ "dot"（外周を点が回る）/ "sector"（扇形が広がる）
+        /// / "lit"（文字盤の点が 12 時から今の秒まで光る。実物風の文字盤）
         var secondStyle: String
+        /// 針に影を付ける（実物風の文字盤）
+        var handShadow: Bool
         var h24: Bool
         var digitalY: Double?
         var digitalSize: Double?
@@ -293,7 +298,7 @@ extension ClockPip {
                 return img
             }
             guard let key = body["key"] as? String else { throw PipError.failed("値が正しくありません（analog.key）") }
-            guard let style = body["secondStyle"] as? String, ["hand", "dots", "dot", "sector"].contains(style) else {
+            guard let style = body["secondStyle"] as? String, ["hand", "dots", "dot", "sector", "lit"].contains(style) else {
                 throw PipError.failed("値が正しくありません（secondStyle）")
             }
             guard let h24 = body["h24"] as? Bool else { throw PipError.failed("値が正しくありません（h24）") }
@@ -303,7 +308,10 @@ extension ClockPip {
             minute = try image("minute")
             second = try image("second")
             cap = try image("cap")
+            if body["dialOn"] != nil { dialOn = try image("dialOn") } else { dialOn = nil }
+            if style == "lit", dialOn == nil { throw PipError.failed("値が正しくありません（dialOn）") }
             secondStyle = style
+            handShadow = (body["handShadow"] as? Bool) ?? false
             self.h24 = h24
             digitalY = (body["digitalY"] as? NSNumber)?.doubleValue
             digitalSize = (body["digitalSize"] as? NSNumber)?.doubleValue
@@ -425,6 +433,20 @@ extension ClockPip {
                     UIBezierPath(ovalIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)).fill()
                 }
             }
+            if l.secondStyle == "lit", trust, let parts, let on = l.dialOn {
+                // 光った文字盤を、12 時の点から今の秒の点まで（点と点の間で切る。Web の analog.ts の litPath と同じ）
+                ctx.saveGState()
+                if parts.s < 59 {
+                    let clip = UIBezierPath()
+                    clip.move(to: center)
+                    clip.addArc(withCenter: center, radius: side, startAngle: -.pi / 2 - 3 * .pi / 180,
+                                endAngle: -.pi / 2 + Double(parts.s * 6 + 3) * .pi / 180, clockwise: true)
+                    clip.close()
+                    clip.addClip()
+                }
+                on.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+                ctx.restoreGState()
+            }
             if l.secondStyle == "sector", trust, let parts, parts.s > 0 {
                 let path = UIBezierPath()
                 path.move(to: center)
@@ -447,6 +469,11 @@ extension ClockPip {
                 let a = Face.handAngles(parts, h24: l.h24)
                 func hand(_ img: UIImage, _ deg: Double) {
                     ctx.saveGState()
+                    if l.handShadow {
+                        // 影は回す前に決める（Core Graphics の影は回転の影響を受けないので、いつも右下へ落ちる。Web の HAND_SHADOW と同じ値）
+                        ctx.setShadow(offset: CGSize(width: 1.6 * k, height: 2.4 * k), blur: 4.4 * k,
+                                      color: UIColor.black.withAlphaComponent(0.5).cgColor)
+                    }
                     ctx.translateBy(x: center.x, y: center.y)
                     ctx.rotate(by: deg * .pi / 180)
                     img.draw(in: CGRect(x: -side / 2, y: -side / 2, width: side, height: side))

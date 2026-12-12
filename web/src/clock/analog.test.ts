@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANALOG_FACE_IDS, DEFAULT, sanitize } from '../appearance/appearance';
-import { sectorPath } from './analog';
+import { litPath, sectorPath } from './analog';
 import { ANALOG_FACES, handAngles } from './analogFaces';
 
 describe('アナログの針', () => {
@@ -43,5 +43,17 @@ describe('表示の設定の読み戻し', () => {
   it('正しい値はそのまま', () => {
     const a = sanitize({ display: 'analog', analogFace: 'roman', secondMotion: 'sweep', hourFormat: 'h12ja' });
     expect([a.display, a.analogFace, a.secondMotion, a.hourFormat]).toEqual(['analog', 'roman', 'sweep', 'h12ja']);
+  });
+});
+
+describe('litPath（実物風の文字盤の光る範囲）', () => {
+  it('0 秒は 12 時の点だけ（前後 3 度）', () => {
+    expect(litPath(0)).toBe('M 0 0 L -11.25 -214.71 A 215 215 0 0 1 11.25 -214.71 Z');
+  });
+  it('30 秒は半分より 3 度ずつ広い（大きい弧）', () => {
+    expect(litPath(30)).toMatch(/ A 215 215 0 1 1 /);
+  });
+  it('59 秒は全部（円）', () => {
+    expect(litPath(59)).toBe('M 0 -215 A 215 215 0 1 1 0 215 A 215 215 0 1 1 0 -215 Z');
   });
 });

@@ -3,12 +3,20 @@
 import type { HourFormat } from '../appearance/appearance';
 import type { AnalogLayers } from '../clock/analogLayers';
 import { handAngles } from '../clock/analogFaces';
+import { HAND_SHADOW } from '../clock/analog';
 import { type JstParts, timeLabel } from '../clock/format';
 
 /** 小窓の大きさ。上の正方形に文字盤、下に同期の状態の1行 */
 export const ANALOG_FRAME = { width: 480, height: 560 } as const;
 
-export type AnalogImages = { dial: HTMLImageElement; hour: HTMLImageElement; minute: HTMLImageElement; second: HTMLImageElement; cap: HTMLImageElement };
+export type AnalogImages = {
+  dial: HTMLImageElement;
+  hour: HTMLImageElement;
+  minute: HTMLImageElement;
+  second: HTMLImageElement;
+  cap: HTMLImageElement;
+  dialOn: HTMLImageElement | null;
+};
 
 export async function loadAnalogImages(l: AnalogLayers): Promise<AnalogImages> {
   const load = async (src: string) => {
@@ -18,7 +26,8 @@ export async function loadAnalogImages(l: AnalogLayers): Promise<AnalogImages> {
     return img;
   };
   const [dial, hour, minute, second, cap] = await Promise.all([l.dial, l.hour, l.minute, l.second, l.cap].map(load));
-  return { dial: dial!, hour: hour!, minute: minute!, second: second!, cap: cap! };
+  const dialOn = l.dialOn ? await load(l.dialOn) : null;
+  return { dial: dial!, hour: hour!, minute: minute!, second: second!, cap: cap!, dialOn };
 }
 
 export type AnalogFrameColors = { digit: string; sub: string; stop: string };
@@ -54,6 +63,20 @@ export function drawAnalogDial(
     }
     c.globalAlpha = 1;
   }
+  if (l.secondStyle === 'lit' && trustSeconds && img.dialOn) {
+    // 光った文字盤を、12時の点から今の秒の点まで（点と点の間で切る。analog.ts の litPath と同じ）
+    c.save();
+    c.beginPath();
+    if (p.s >= 59) c.rect(-side / 2, -side / 2, side, side);
+    else {
+      c.moveTo(0, 0);
+      c.arc(0, 0, side, -Math.PI / 2 - (3 * Math.PI) / 180, -Math.PI / 2 + ((p.s * 6 + 3) * Math.PI) / 180);
+      c.closePath();
+    }
+    c.clip();
+    c.drawImage(img.dialOn, -side / 2, -side / 2, side, side);
+    c.restore();
+  }
   if (l.secondStyle === 'sector' && trustSeconds && a.second > 0) {
     c.globalAlpha = 0.16;
     c.fillStyle = col.digit;
@@ -80,6 +103,13 @@ export function drawAnalogDial(
   }
   const hand = (im: HTMLImageElement, deg: number) => {
     c.save();
+    if (l.handShadow) {
+      // 影は回す前に決める（canvas の影は回転の影響を受けないので、いつも右下へ落ちる）
+      c.shadowColor = `rgba(0,0,0,${HAND_SHADOW.opacity})`;
+      c.shadowOffsetX = HAND_SHADOW.dx * k;
+      c.shadowOffsetY = HAND_SHADOW.dy * k;
+      c.shadowBlur = HAND_SHADOW.blur * 2 * k;
+    }
     c.rotate((deg * Math.PI) / 180);
     c.drawImage(im, -side / 2, -side / 2, side, side);
     c.restore();
