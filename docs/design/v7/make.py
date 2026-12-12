@@ -119,13 +119,13 @@ ub = font(NM + "unbounded/files/unbounded-latin-wght-normal.woff2", 600)
 it = font(NM + "inter/files/inter-latin-wght-normal.woff2", 700)
 
 # A：記号 + onsec（Space Grotesk）
-d, w = text_path(sg, "onsec", 200, 300, 330, tracking=-0.02)
+d, w = text_path(sg, "onsec", 200, 345, 330, tracking=-0.02)
 save("a-wordmark", svg(f'<rect width="1400" height="480" fill="{PAPER}"/>' + mark_a(170, 240, 120) + f'<path d="{d}" fill="{INK}"/>', 1400, 480))
 # B：o を記号に置き換える（Unbounded）
 d, w = text_path(ub, "nsec", 190, 300, 320, tracking=-0.01)
 save("b-wordmark", svg(bg_b.replace('width="1024" height="1024"', 'width="1400" height="480"') + mark_b(222, 265, 60, inner=0.46) + f'<path d="{d}" fill="{WHITE}"/>', 1400, 480))
 # C：on:sec のコロンを記号にする（Inter）
 d1, w1 = text_path(it, "on", 210, 160, 320, tracking=-0.03)
-d2, w2 = text_path(it, "sec", 210, 160 + w1 + 150, 320, tracking=-0.03)
-save("c-wordmark", svg(f'<rect width="1400" height="480" fill="{ORANGE}"/>' + f'<path d="{d1} {d2}" fill="{DEEP}"/>' + mark_c(160 + w1 + 75, 262, 52, top="#FFF4EC", bottom=DEEP), 1400, 480))
+d2, w2 = text_path(it, "sec", 210, 160 + w1 + 96, 320, tracking=-0.03)
+save("c-wordmark", svg(f'<rect width="1400" height="480" fill="{ORANGE}"/>' + f'<path d="{d1} {d2}" fill="{DEEP}"/>' + mark_c(160 + w1 + 48, 268, 40, top="#FFF4EC", bottom=DEEP), 1400, 480))
 print("ok")
