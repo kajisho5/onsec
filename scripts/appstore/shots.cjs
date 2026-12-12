@@ -10,13 +10,17 @@ const DEV = {
   iphone: { portrait: { width: 440, height: 956 }, scale: 3 },
   ipad: { portrait: { width: 1032, height: 1376 }, scale: 2 },
 };
-// 写真に写す時刻（日本時間 2026-12-12 19:46:03 ごろ）
-const TARGET = Date.parse('2026-12-12T10:46:01.300Z');
-async function shot(b, { dev, orient, look, tap, panel, out, wait = 4500, battery = 0.82 }) {
+// 言語ごとの写真。どちらも現地の 19:46:01 ごろを写す（日本語は日本時間、英語はニューヨーク時間）
+const LANGS = {
+  ja: { locale: 'ja-JP', timezoneId: 'Asia/Tokyo', target: Date.parse('2026-12-12T10:46:01.300Z'), look: '見た目' },
+  en: { locale: 'en-US', timezoneId: 'America/New_York', target: Date.parse('2026-12-13T00:46:01.300Z'), look: 'Appearance' },
+};
+async function shot(b, { dev, orient, look, tap, panel, out, lang = 'ja', wait = 4500, battery = 0.82 }) {
+  const L = LANGS[lang];
   const d = DEV[dev];
   const vp = orient === 'portrait' ? d.portrait : { width: d.portrait.height, height: d.portrait.width };
-  const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: d.scale, isMobile: true, hasTouch: true, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' });
-  const offset = TARGET - Date.now();
+  const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: d.scale, isMobile: true, hasTouch: true, locale: L.locale, timezoneId: L.timezoneId });
+  const offset = L.target - Date.now();
   // 回線の行き来を 24 ミリ秒にする（現実に近い誤差 ±12 ミリ秒が出る）。時刻は行き来の真ん中で決める
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await ctx.route('**/api/time**', async (r) => {
@@ -42,7 +46,7 @@ async function shot(b, { dev, orient, look, tap, panel, out, wait = 4500, batter
   await p.goto('http://127.0.0.1:8787/');
   await p.waitForTimeout(wait);
   if (tap || panel) { await p.mouse.click(vp.width / 2, vp.height / 2); await p.waitForTimeout(500); }
-  if (panel) { await p.getByRole('button', { name: '見た目' }).click(); await p.waitForTimeout(1200); }
+  if (panel) { await p.getByRole('button', { name: L.look }).click(); await p.waitForTimeout(1200); }
   // 撮影用の機械は描画が遅く、「動きが重いため…」のお知らせが出ることがある。端末では出ないので、写真からは外す
   await p.evaluate(() => document.querySelectorAll('.fx-note').forEach((n) => (n.hidden = true)));
   await p.screenshot({ path: out });
@@ -54,7 +58,9 @@ module.exports = { shot, looks };
 if (require.main === module) {
   (async () => {
     const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-    const plan = JSON.parse(process.argv[2]);
+    // 引数は撮る物の一覧（JSON）か、その JSON ファイルの場所
+    const arg = process.argv[2];
+    const plan = JSON.parse(arg.trim().startsWith('[') ? arg : fs.readFileSync(arg, 'utf8'));
     for (const s of plan) {
       const look = typeof s.look === 'string' ? looks[s.look] : { ...looks[s.look.base], ...s.look.patch };
       console.log(JSON.stringify(await shot(b, { ...s, look })));

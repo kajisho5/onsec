@@ -1,3 +1,4 @@
+import { L } from '../i18n';
 // 同梱する書体の一覧（docs/design/v4/fonts.json から作った。すべて SIL Open Font License 1.1）
 // 数字と記号だけを表示するので、各書体の latin の部分だけを使う。preloaded 以外は選んだときにだけ読み込む。
 import f0 from '@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url';
@@ -72,6 +73,14 @@ import f68 from '@fontsource/major-mono-display/files/major-mono-display-latin-4
 
 export const FONT_CATS = ['標準', '細長い', '近未来', '等幅', '明朝・セリフ', '丸い', 'ドット・7セグ'] as const;
 export type FontCat = (typeof FONT_CATS)[number];
+const CAT_EN: Record<FontCat, string> = {
+  標準: 'Standard', 細長い: 'Condensed', 近未来: 'Futuristic', 等幅: 'Monospace',
+  '明朝・セリフ': 'Serif', 丸い: 'Rounded', 'ドット・7セグ': 'Dot / 7-seg',
+};
+/** 書体の種類の表示名（id は日本語のまま保存に使う） */
+export function fontCatLabel(c: FontCat): string {
+  return L(c, CAT_EN[c]);
+}
 export type FontFaceSrc = { weight: string; url: string };
 export type FontDef =
   | { id: string; label: string; cat: FontCat; preloaded: true }

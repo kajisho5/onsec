@@ -213,8 +213,8 @@ enum PipError: LocalizedError {
     case unsupported, notPossible, failed(String)
     var errorDescription: String? {
         switch self {
-        case .unsupported: "この端末はピクチャ・イン・ピクチャに対応していません"
-        case .notPossible: "いまは小窓を開けません"
+        case .unsupported: Lang.ja ? "この端末はピクチャ・イン・ピクチャに対応していません" : "This device does not support Picture in Picture"
+        case .notPossible: Lang.ja ? "いまは小窓を開けません" : "The floating window cannot open right now"
         case .failed(let m): m
         }
     }
@@ -239,6 +239,8 @@ extension ClockPip {
         var display: String
         /// "h24" / "h12en" / "h12ja"（web/src/clock/format.ts の HourFormat）
         var hourFormat: String
+        /// 時刻の地域（画面で選んだもの。web/src/timeZone.ts）
+        var timeZone: TimeZone
         /// アナログのとき、どの部品の画像で描くか
         var analogKey: String
         /// 部品の画像（見た目が変わったときだけ届く）
@@ -279,6 +281,10 @@ extension ClockPip {
             }
             display = try choice("display", ["digital", "analog"])
             hourFormat = try choice("hourFormat", ["h24", "h12en", "h12ja"])
+            guard let tzId = body["timeZone"] as? String, let tz = TimeZone(identifier: tzId) else {
+                throw PipError.failed("値が正しくありません（timeZone）")
+            }
+            timeZone = tz
             guard let key = body["analogKey"] as? String else { throw PipError.failed("値が正しくありません（analogKey）") }
             analogKey = key
             guard let gk = body["glyphsKey"] as? String else { throw PipError.failed("値が正しくありません（glyphsKey）") }
@@ -420,7 +426,7 @@ extension ClockPip {
         func draw(in rect: CGRect) {
             let stopped = unixMs == nil
             let format = p?.hourFormat ?? "h24"
-            let parts = unixMs.map { Jst($0) }
+            let parts = unixMs.map { Zoned($0, zone) }
             let hp = parts.map { Face.hourParts($0.h, format) }
             // 小窓には同期の状態の文を出さない。秒を信じられないとき（未同期）は秒を「--」にする
             let trust = trustSeconds
@@ -460,7 +466,7 @@ extension ClockPip {
         func draw(in rect: CGRect, glyphs g: Glyphs) {
             let stopped = unixMs == nil
             let format = p?.hourFormat ?? "h24"
-            let parts = unixMs.map { Jst($0) }
+            let parts = unixMs.map { Zoned($0, zone) }
             let hp = parts.map { Face.hourParts($0.h, format) }
             let trust = trustSeconds
             let digits = parts.map { "\(hp!.hour):" + String(format: "%02d:", $0.mi) + (trust ? String(format: "%02d", $0.s) : "--") } ?? "--:--:--"
@@ -501,7 +507,7 @@ extension ClockPip {
             let center = CGPoint(x: side / 2, y: side / 2)
             l.dial.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
             let trust = trustSeconds
-            let parts = unixMs.map { Jst($0) }
+            let parts = unixMs.map { Zoned($0, zone) }
             let digit = p?.digit ?? .white
             let sub = p?.sub ?? .gray
 
@@ -547,7 +553,7 @@ extension ClockPip {
                 drawCentered(t, font: .monospacedDigitSystemFont(ofSize: size * k, weight: .medium), color: sub, centerX: center.x, baselineY: center.y + y * k)
             }
             if !trust, unixMs != nil {
-                drawCentered("-- 秒", font: .systemFont(ofSize: 20 * k, weight: .semibold), color: p?.stop ?? .systemRed,
+                drawCentered(Lang.ja ? "-- 秒" : "-- s", font: .systemFont(ofSize: 20 * k, weight: .semibold), color: p?.stop ?? .systemRed,
                              centerX: center.x, baselineY: center.y + (l.digitalY != nil ? 92 : 58) * k)
             }
             if let parts {
@@ -592,11 +598,12 @@ extension ClockPip {
             }
         }
 
-        /// 日本時間（UTC+9、夏時間なし）の時・分・秒（web/src/clock/format.ts の toJst と同じ）
-        struct Jst {
+        /// 指定した地域の時・分・秒（web/src/clock/format.ts の toZoned と同じ）。地域は画面で選んだもの（最初は端末の地域）
+        struct Zoned {
             var h: Int, mi: Int, s: Int
-            init(_ unixMs: Double) {
-                let sec = Int(floor((unixMs + 9 * 3_600_000) / 1000))
+            init(_ unixMs: Double, _ zone: TimeZone) {
+                let offset = zone.secondsFromGMT(for: Date(timeIntervalSince1970: unixMs / 1000))
+                let sec = Int(floor(unixMs / 1000)) + offset
                 let day = ((sec % 86_400) + 86_400) % 86_400
                 h = day / 3600
                 mi = (day / 60) % 60
@@ -604,9 +611,12 @@ extension ClockPip {
             }
         }
 
+        /// 地域がまだ届いていないとき（開いた直後の一瞬）は端末の地域
+        var zone: TimeZone { p?.timeZone ?? .current }
+
         /// 24時間の 時:分:秒（開発用の記録に使う）
         static func hms(_ unixMs: Double) -> String {
-            let j = Jst(unixMs)
+            let j = Zoned(unixMs, .current)
             return String(format: "%02d:%02d:%02d", j.h, j.mi, j.s)
         }
 
@@ -620,7 +630,7 @@ extension ClockPip {
         }
 
         /// web/src/clock/format.ts の timeLabel と同じ
-        static func timeLabel(_ j: Jst, _ f: String) -> String {
+        static func timeLabel(_ j: Zoned, _ f: String) -> String {
             let hp = hourParts(j.h, f)
             let t = "\(hp.hour):" + String(format: "%02d:%02d", j.mi, j.s)
             if hp.period.isEmpty { return t }
@@ -628,7 +638,7 @@ extension ClockPip {
         }
 
         /// web/src/clock/analogFaces.ts の handAngles（1秒ごと）と同じ。12時が 0 度で時計回り
-        static func handAngles(_ j: Jst, h24: Bool) -> (hour: Double, minute: Double, second: Double) {
+        static func handAngles(_ j: Zoned, h24: Bool) -> (hour: Double, minute: Double, second: Double) {
             let sec = Double(j.s)
             let min = Double(j.mi) + sec / 60
             let hour = h24 ? (Double(j.h) + min / 60) * 15 : (Double(j.h % 12) + min / 60) * 30
@@ -712,4 +722,9 @@ extension UIColor {
         guard hex.count == 7, hex.hasPrefix("#"), let v = UInt32(hex.dropFirst(), radix: 16) else { return nil }
         self.init(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
     }
+}
+
+/// 画面の言葉。端末の第一言語が日本語なら日本語、それ以外は英語（web/src/i18n.ts と同じ決まり）
+enum Lang {
+    static let ja: Bool = Locale.preferredLanguages.first?.hasPrefix("ja") ?? false
 }

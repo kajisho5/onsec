@@ -2,7 +2,8 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/noto-sans-jp';
 import './pages.css';
-import { hms, pad2, toJst } from '../src/clock/format';
+import { hms, pad2, toZoned } from '../src/clock/format';
+import { deviceZone, zoneLabel } from '../src/timeZone';
 import { timeUrl } from '../src/env';
 import { TimeService } from '../src/time';
 
@@ -40,15 +41,19 @@ if (face && status && date) {
 
   let last = '';
   const tick = () => {
-    const p = toJst(time.now());
+    // 見ている人の端末の地域の時刻（アプリの初期と同じ）
+    const zone = deviceZone();
+    const now = time.now();
+    const p = toZoned(now, zone);
+    const zl = zoneLabel(zone, now, en ? 'en' : 'ja');
     const text = hms(p);
     if (text !== last) {
       last = text;
       face.innerHTML = text.replace(/:/g, '<i>:</i>');
-      face.setAttribute('aria-label', en ? `Japan time ${text}` : `日本時間 ${p.h}時${p.mi}分${p.s}秒`);
+      face.setAttribute('aria-label', en ? `${zl} ${text}` : `${zl} ${p.h}時${p.mi}分${p.s}秒`);
       date.textContent = en
-        ? `${WEEK_EN[new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay()]}, ${p.y}-${pad2(p.mo)}-${pad2(p.d)}  JST`
-        : `${p.y}年${p.mo}月${p.d}日（${WEEK_JA[new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay()]}）日本時間`;
+        ? `${WEEK_EN[p.wd]}, ${p.y}-${pad2(p.mo)}-${pad2(p.d)}  ${zl}`
+        : `${p.y}年${p.mo}月${p.d}日（${WEEK_JA[p.wd]}）${zl}`;
     }
     requestAnimationFrame(tick);
   };

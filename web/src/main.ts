@@ -1,3 +1,4 @@
+import { L, LANG } from './i18n';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import '@fontsource-variable/noto-sans-jp';
@@ -17,6 +18,9 @@ import { NativeOrientation, orientationLabel } from './orientation';
 import { watchBattery } from './battery';
 import { TimeService } from './time';
 import { keepScreenOn } from './wakeLock';
+
+// 画面の言葉は端末の言語で決まる（日本語以外は英語）。読み上げの言語もそろえる
+document.documentElement.lang = LANG;
 
 const time = new TimeService(timeUrl());
 let appearance: Appearance = loadAppearance();
@@ -59,8 +63,8 @@ const btn = (label: string, cls: string) => {
   b.textContent = label;
   return b;
 };
-const floatBtn = btn('フロート表示', 'with-icon float-btn');
-const lookBtn = btn('見た目', 'look-btn');
+const floatBtn = btn(L('フロート表示', 'Float'), 'with-icon float-btn');
+const lookBtn = btn(L('見た目', 'Appearance'), 'look-btn');
 // フロート表示：iPhone アプリの中は本体のピクチャ・イン・ピクチャ（アプリ側が描く）。
 // ブラウザでは PC だけ（指で触る端末のブラウザでは、裏に回すと小窓の時計が止まるおそれがあるため出さない）
 const nativeFloat = NativeFloat.find(window);
@@ -92,7 +96,7 @@ if (orientation) {
       orientBtn.dataset.now = now;
     } catch (e) {
       console.warn(e);
-      showNote('画面の向きを変えられませんでした');
+      showNote(L('画面の向きを変えられませんでした', 'Could not change the orientation'));
     } finally {
       orientBtn.disabled = false;
     }
@@ -167,14 +171,14 @@ floatBtn.addEventListener('click', () => {
       .toggle(() => time.floatSnapshot(), appearance)
       .catch((e) => {
         console.warn(e);
-        alert(`フロート表示を開けませんでした（${e instanceof Error ? e.message : String(e)}）`);
+        alert(L(`フロート表示を開けませんでした（${e instanceof Error ? e.message : String(e)}）`, `Could not open the floating window (${e instanceof Error ? e.message : String(e)})`));
       })
       .finally(() => (floatBtn.disabled = false));
     return;
   }
   float.toggle().catch((e) => {
     console.warn(e);
-    alert('フロート表示を開けませんでした。ブラウザの設定で小窓（ピクチャー・イン・ピクチャー）が許可されているか確かめてください');
+    alert(L('フロート表示を開けませんでした。ブラウザの設定で小窓（ピクチャー・イン・ピクチャー）が許可されているか確かめてください', 'Could not open the floating window. Check that Picture-in-Picture is allowed in your browser settings.'));
   });
 });
 window.addEventListener('keydown', (e) => {

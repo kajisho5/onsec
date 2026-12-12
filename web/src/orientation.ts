@@ -1,5 +1,6 @@
 // iPhone アプリの中で開いたときだけ使える「画面の向き」の窓口。
 // 向きの固定はアプリ側（ios/App/OrientationLock.swift）が行う。iPhone の Safari には、ページから向きを固定する機能がない。
+import { L } from './i18n';
 
 export type ScreenOrientation = 'landscape' | 'portrait';
 
@@ -10,7 +11,7 @@ export function parseOrientation(value: unknown): ScreenOrientation {
   throw new Error(`アプリから想定外の向きが返りました: ${String(value)}`);
 }
 
-export const orientationLabel = (now: ScreenOrientation) => (now === 'landscape' ? '縦にする' : '横にする');
+export const orientationLabel = (now: ScreenOrientation) => (now === 'landscape' ? L('縦にする', 'Portrait') : L('横にする', 'Landscape'));
 
 export class NativeOrientation {
   private constructor(private readonly handler: ReplyHandler) {}

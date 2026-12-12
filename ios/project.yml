@@ -33,7 +33,7 @@ targets:
       properties:
         CFBundleDisplayName: onsec
         CFBundleDevelopmentRegion: ja
-        CFBundleLocalizations: [ja]
+        CFBundleLocalizations: [ja, en]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen:

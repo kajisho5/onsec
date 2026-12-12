@@ -1,4 +1,5 @@
 // メイン側の窓口：canvas を置き、Worker（OffscreenCanvas）か、使えなければメインのスレッドで描く。
+import { L } from '../i18n';
 import { type Appearance, effectColor, hexToRgb } from '../appearance/appearance';
 import type { TimeService } from '../time';
 import type { FromWorker, ToWorker } from './protocol';
@@ -67,7 +68,7 @@ export class EffectHost {
       this.worker.onmessage = (e: MessageEvent<FromWorker>) => this.fromWorker(e.data);
       this.worker.onerror = (e) => {
         console.warn('エフェクトの Worker でエラー:', e.message);
-        this.onNotice('背景エフェクトを止めました（この端末で描けませんでした）');
+        this.onNotice(L('背景エフェクトを止めました（この端末で描けませんでした）', 'Background effect stopped (this device could not draw it)'));
       };
       this.send({ type: 'init', canvas: off, scale: this.scale }, [off]);
     } else {
@@ -124,14 +125,14 @@ export class EffectHost {
   }
 
   private reduced(r: Reduction): void {
-    const n = (x: number) => (x >= 10000 ? `${x / 10000}万` : `${x / 1000}千`);
-    if (r.what === 'particles') this.onNotice(`動きが重いため、粒子を ${n(r.from)} → ${n(r.to)} に減らしました`);
-    else this.onNotice('動きが重いため、背景の細かさを下げました');
+    const n = (x: number) => L(x >= 10000 ? `${x / 10000}万` : `${x / 1000}千`, `${x / 1000}k`);
+    if (r.what === 'particles') this.onNotice(L(`動きが重いため、粒子を ${n(r.from)} → ${n(r.to)} に減らしました`, `Running slowly, so particles were reduced from ${n(r.from)} to ${n(r.to)}`));
+    else this.onNotice(L('動きが重いため、背景の細かさを下げました', 'Running slowly, so effect detail was lowered'));
   }
 
   private failed(message: string): void {
     console.warn('背景エフェクトを止めました:', message);
-    this.onNotice('背景エフェクトを止めました（この端末で描けませんでした）');
+    this.onNotice(L('背景エフェクトを止めました（この端末で描けませんでした）', 'Background effect stopped (this device could not draw it)'));
     this.enabled = false;
     this.canvas.hidden = true;
     if (this.params) this.params = { ...this.params, id: 'none' };

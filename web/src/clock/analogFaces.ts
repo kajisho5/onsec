@@ -1,6 +1,7 @@
 // アナログ時計の文字盤12種類。座標は中心が (0,0)、半径 150 の正方形（viewBox -150 -150 300 300）。
 // 色は CSS の変数で決まる：--digit（針・主な数字）、--sep（目盛り）、--sub（細かい目盛り・小さな文字）。
 // 針は真上（12時）を向いた形で描き、角度は analog.ts が回す。
+import { L } from '../i18n';
 import type { AnalogFaceId } from '../appearance/appearance';
 
 export type SecondStyle =
@@ -93,7 +94,7 @@ const SECONDS = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '
 export const ANALOG_FACES: readonly FaceDef[] = [
   {
     id: 'station',
-    label: '駅・スタジオ',
+    label: L('駅・スタジオ', 'Station'),
     dial: Array.from({ length: 12 }, (_, i) => `<rect x="-3.5" y="-118" width="7" height="20" fill="var(--sep)" transform="rotate(${i * 30})"/>`).join(''),
     hour: bar(70, 11, '--digit', 12),
     minute: bar(104, 7, '--digit', 14),
@@ -103,7 +104,7 @@ export const ANALOG_FACES: readonly FaceDef[] = [
   },
   {
     id: 'countdown',
-    label: '秒読み',
+    label: L('秒読み', 'Countdown'),
     dial: ticks({ r: 140, major: 15, minor: 8, mw: 3, nw: 1.6 }) + labels(SECONDS, 108, 17, { color: '--sub', first: '--digit', weight: 600 }),
     hour: bar(50, 7, '--sep', 0, 'round'),
     minute: bar(74, 5, '--sep', 0, 'round'),
@@ -113,7 +114,7 @@ export const ANALOG_FACES: readonly FaceDef[] = [
   },
   {
     id: 'minimal',
-    label: 'ミニマル',
+    label: L('ミニマル', 'Minimal'),
     dial: ticks({ r: 142, major: 18, minor: 6, mw: 3.5, nw: 1.5 }),
     hour: bar(76, 6, '--digit', 0, 'round'),
     minute: bar(116, 4, '--digit', 0, 'round'),
@@ -123,7 +124,7 @@ export const ANALOG_FACES: readonly FaceDef[] = [
   },
   {
     id: 'roman',
-    label: 'ローマ数字',
+    label: L('ローマ数字', 'Roman'),
     dial: ticks({ r: 142, major: 8, minor: 4, mw: 2, nw: 1 }) + labels(ROMAN, 112, 22, { weight: 400 }),
     hour: sword(72, 9),
     minute: sword(110, 6),
@@ -133,7 +134,7 @@ export const ANALOG_FACES: readonly FaceDef[] = [
   },
   {
     id: 'numerals',
-    label: '数字',
+    label: L('数字', 'Numerals'),
     dial: ticks({ r: 142, major: 10, minor: 5, mw: 2.5, nw: 1.2 }) + labels(ARABIC, 110, 26, { weight: 600 }),
     hour: bar(70, 8, '--digit', 10, 'round'),
     minute: bar(106, 5, '--digit', 12, 'round'),
@@ -143,7 +144,7 @@ export const ANALOG_FACES: readonly FaceDef[] = [
   },
   {
     id: 'bold',
-    label: '太い目盛り',
+    label: L('太い目盛り', 'Bold Ticks'),
     dial: Array.from({ length: 60 }, (_, i) =>
       i % 5 === 0
         ? `<rect x="-5" y="-142" width="10" height="34" fill="var(--sep)" transform="rotate(${i * 6})"/>`
@@ -157,7 +158,7 @@ export const ANALOG_FACES: readonly FaceDef[] = [
   },
   {
     id: 'dotsec',
-    label: '秒の点',
+    label: L('秒の点', 'Second Dot'),
     dial: ticks({ r: 128, major: 12, minor: 0, mw: 3, nw: 0, skipMinor: true }) +
       Array.from({ length: 60 }, (_, i) => {
         const p = at(i * 6, 140);
@@ -171,7 +172,7 @@ export const ANALOG_FACES: readonly FaceDef[] = [
   },
   {
     id: 'radar',
-    label: '秒の扇',
+    label: L('秒の扇', 'Second Sector'),
     dial: ticks({ r: 142, major: 12, minor: 5, mw: 2.5, nw: 1.2 }),
     hour: bar(64, 8, '--digit', 0, 'round'),
     minute: bar(100, 5, '--digit', 0, 'round'),
@@ -181,7 +182,7 @@ export const ANALOG_FACES: readonly FaceDef[] = [
   },
   {
     id: 'quarter',
-    label: '12・3・6・9',
+    label: L('12・3・6・9', '12·3·6·9'),
     dial: ticks({ r: 142, major: 10, minor: 4, mw: 2.5, nw: 1, skipMinor: false }) +
       labels(['12', '', '', '3', '', '', '6', '', '', '9', '', ''], 112, 34, { weight: 700 }),
     hour: bar(68, 9, '--digit', 0, 'round'),
@@ -192,7 +193,7 @@ export const ANALOG_FACES: readonly FaceDef[] = [
   },
   {
     id: 'h24',
-    label: '24時間',
+    label: L('24時間', '24-Hour'),
     dial: ticks({ r: 142, major: 10, minor: 5, mw: 2.5, nw: 1.2 }) +
       labels(Array.from({ length: 24 }, (_, i) => (i % 2 === 0 ? String(i) : '·')), 114, 17, { weight: 600 }),
     hour: sword(70, 10),
@@ -204,7 +205,7 @@ export const ANALOG_FACES: readonly FaceDef[] = [
   },
   {
     id: 'dual',
-    label: 'デジタル併記',
+    label: L('デジタル併記', 'With Digital'),
     dial: ticks({ r: 142, major: 14, minor: 6, mw: 3, nw: 1.4 }),
     hour: bar(66, 7, '--digit', 0, 'round'),
     minute: bar(104, 4.5, '--digit', 0, 'round'),
@@ -215,7 +216,7 @@ export const ANALOG_FACES: readonly FaceDef[] = [
   },
   {
     id: 'outline',
-    label: '線だけ',
+    label: L('線だけ', 'Lines Only'),
     dial: `<circle r="144" fill="none" stroke="var(--sep)" stroke-width="2"/>` + ticks({ r: 144, major: 14, minor: 0, mw: 2, nw: 0, skipMinor: true }),
     hour: sword(72, 12, '--digit', false),
     minute: sword(112, 9, '--digit', false),
@@ -224,9 +225,9 @@ export const ANALOG_FACES: readonly FaceDef[] = [
     cap: `<circle r="6" fill="var(--bg)" stroke="var(--digit)" stroke-width="2"/>`,
   },
   // 実物風（Blender で描いた画像）
-  photoFace('photo-studio', 'スタジオ', 'studio', 'lit'),
-  photoFace('photo-steel', '金属', 'steel', 'hand'),
-  photoFace('photo-glass', 'ガラスと光', 'glass', 'lit'),
+  photoFace('photo-studio', L('スタジオ', 'Studio'), 'studio', 'lit'),
+  photoFace('photo-steel', L('金属', 'Steel'), 'steel', 'hand'),
+  photoFace('photo-glass', L('ガラスと光', 'Glass & Light'), 'glass', 'lit'),
 ];
 
 export const analogFace = (id: AnalogFaceId): FaceDef => ANALOG_FACES.find((f) => f.id === id) ?? ANALOG_FACES[0]!;

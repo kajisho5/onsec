@@ -27,18 +27,18 @@ const W = 1920, H = KIND === 'header' ? 823 : 1280;
 const S = document.getElementById('s');
 S.style.width = W + 'px'; S.style.height = H + 'px';
 const T = {
-  ja: { h1: '秒まで、合っている。', s1: '時刻サーバーで合わせた日本時間を、画面いっぱいに。',
+  ja: { h1: '秒まで、合っている。', s1: '時刻サーバーで合わせた時刻を、画面いっぱいに。',
         h2: 'どこまで信じてよいかも、数字で。',
         h3: '現場に合わせて、見た目を選ぶ。', s3: 'テンプレート20種・書体47種・アナログ文字盤15種',
         h4: '本番中は、時計だけ。', s4: 'ほかのアプリの上にも出せる',
         tag: '現場のための、秒まで合った時計' },
-  en: { h1: 'Right to the second.', s1: 'Japan Standard Time, synced to a time server, full screen.',
+  en: { h1: 'Right to the second.', s1: 'Your local time, synced to a time server, full screen.',
         h2: 'And how much to trust it.',
         h3: 'A look for every stage.', s3: '20 templates, 47 typefaces, 15 analog dials',
         h4: 'Nothing but the clock.', s4: 'Even on top of other apps',
         tag: 'A field clock, synced to the second' },
 }[LANG];
-const SHOT = (dev, n) => `../screenshots/${dev}/${n}.png`;
+const SHOT = (dev, n) => `../screenshots/${LANG === 'en' ? 'en/' : ''}${dev}/${n}.png`;
 const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
 const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const clamp01 = (x) => Math.max(0, Math.min(1, x));

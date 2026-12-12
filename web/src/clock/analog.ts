@@ -1,9 +1,10 @@
 // アナログ時計の描画。文字盤（analogFaces.ts）を SVG で置き、針の角度だけを毎回変える。
 // 「1秒ごと」の秒針は、正しい秒が変わった瞬間に1目盛り進む（それ以外の時は角度を変えない）。
+import { L } from '../i18n';
 import type { AnalogFaceId, HourFormat, SecondMotion } from '../appearance/appearance';
 import { type FaceDef, analogFace, handAngles, photoUrl } from './analogFaces';
 import { SECOND_DOT } from './analogLayers';
-import { type JstParts, timeLabel } from './format';
+import { type TimeParts, timeLabel } from './format';
 
 const NS = 'http://www.w3.org/2000/svg';
 /** 1画面に時計が何個あっても（見た目の一覧の見本など）、影や切り抜きの名前がぶつからないようにする */
@@ -90,7 +91,7 @@ export class AnalogClock {
     this.noSec.setAttribute('class', 'analog-nosec');
     this.noSec.setAttribute('y', f.digital ? '92' : '58');
     this.noSec.setAttribute('text-anchor', 'middle');
-    this.noSec.textContent = '-- 秒';
+    this.noSec.textContent = L('-- 秒', '-- s');
     this.svg.append(this.noSec);
     this.hour = g(f.hour, 'hand-h');
     this.minute = g(f.minute, 'hand-m');
@@ -115,7 +116,7 @@ export class AnalogClock {
    * @param ms その秒の中の経過（ミリ秒）
    * @param trustSeconds false なら秒を出さない（未同期：秒を信用させない）
    */
-  update(p: JstParts, ms: number, motion: SecondMotion, format: HourFormat, trustSeconds: boolean): void {
+  update(p: TimeParts, ms: number, motion: SecondMotion, format: HourFormat, trustSeconds: boolean): void {
     const f = this.face;
     if (!f) return;
     const key = motion === 'sweep' ? `${p.s}.${ms}` : `${p.h}:${p.mi}:${p.s}`;

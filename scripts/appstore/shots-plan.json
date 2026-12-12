@@ -1,0 +1,170 @@
+[
+ {
+  "dev": "iphone",
+  "orient": "landscape",
+  "look": "standard",
+  "tap": true,
+  "lang": "ja",
+  "out": "docs/appstore/screenshots/iphone/01-standard.png"
+ },
+ {
+  "dev": "iphone",
+  "orient": "landscape",
+  "look": {
+   "base": "analog",
+   "patch": {
+    "analogFace": "photo-studio"
+   }
+  },
+  "lang": "ja",
+  "out": "docs/appstore/screenshots/iphone/02-analog.png"
+ },
+ {
+  "dev": "iphone",
+  "orient": "landscape",
+  "look": "aurora",
+  "lang": "ja",
+  "out": "docs/appstore/screenshots/iphone/03-aurora.png"
+ },
+ {
+  "dev": "iphone",
+  "orient": "landscape",
+  "look": "neon",
+  "panel": true,
+  "lang": "ja",
+  "out": "docs/appstore/screenshots/iphone/04-panel.png"
+ },
+ {
+  "dev": "iphone",
+  "orient": "portrait",
+  "look": "seg",
+  "lang": "ja",
+  "out": "docs/appstore/screenshots/iphone/05-seg.png"
+ },
+ {
+  "dev": "iphone",
+  "orient": "landscape",
+  "look": "nixie",
+  "lang": "ja",
+  "out": "docs/appstore/screenshots/iphone/06-nixie.png"
+ },
+ {
+  "dev": "ipad",
+  "orient": "landscape",
+  "look": "standard",
+  "tap": true,
+  "lang": "ja",
+  "out": "docs/appstore/screenshots/ipad/01-standard.png"
+ },
+ {
+  "dev": "ipad",
+  "orient": "portrait",
+  "look": {
+   "base": "analog",
+   "patch": {
+    "analogFace": "photo-steel"
+   }
+  },
+  "lang": "ja",
+  "out": "docs/appstore/screenshots/ipad/02-analog.png"
+ },
+ {
+  "dev": "ipad",
+  "orient": "landscape",
+  "look": "aurora",
+  "lang": "ja",
+  "out": "docs/appstore/screenshots/ipad/03-aurora.png"
+ },
+ {
+  "dev": "ipad",
+  "orient": "landscape",
+  "look": "neon",
+  "panel": true,
+  "lang": "ja",
+  "out": "docs/appstore/screenshots/ipad/04-panel.png"
+ },
+ {
+  "dev": "iphone",
+  "orient": "landscape",
+  "look": "standard",
+  "tap": true,
+  "lang": "en",
+  "out": "docs/appstore/screenshots/en/iphone/01-standard.png"
+ },
+ {
+  "dev": "iphone",
+  "orient": "landscape",
+  "look": {
+   "base": "analog",
+   "patch": {
+    "analogFace": "photo-studio"
+   }
+  },
+  "lang": "en",
+  "out": "docs/appstore/screenshots/en/iphone/02-analog.png"
+ },
+ {
+  "dev": "iphone",
+  "orient": "landscape",
+  "look": "aurora",
+  "lang": "en",
+  "out": "docs/appstore/screenshots/en/iphone/03-aurora.png"
+ },
+ {
+  "dev": "iphone",
+  "orient": "landscape",
+  "look": "neon",
+  "panel": true,
+  "lang": "en",
+  "out": "docs/appstore/screenshots/en/iphone/04-panel.png"
+ },
+ {
+  "dev": "iphone",
+  "orient": "portrait",
+  "look": "seg",
+  "lang": "en",
+  "out": "docs/appstore/screenshots/en/iphone/05-seg.png"
+ },
+ {
+  "dev": "iphone",
+  "orient": "landscape",
+  "look": "nixie",
+  "lang": "en",
+  "out": "docs/appstore/screenshots/en/iphone/06-nixie.png"
+ },
+ {
+  "dev": "ipad",
+  "orient": "landscape",
+  "look": "standard",
+  "tap": true,
+  "lang": "en",
+  "out": "docs/appstore/screenshots/en/ipad/01-standard.png"
+ },
+ {
+  "dev": "ipad",
+  "orient": "portrait",
+  "look": {
+   "base": "analog",
+   "patch": {
+    "analogFace": "photo-steel"
+   }
+  },
+  "lang": "en",
+  "out": "docs/appstore/screenshots/en/ipad/02-analog.png"
+ },
+ {
+  "dev": "ipad",
+  "orient": "landscape",
+  "look": "aurora",
+  "lang": "en",
+  "out": "docs/appstore/screenshots/en/ipad/03-aurora.png"
+ },
+ {
+  "dev": "ipad",
+  "orient": "landscape",
+  "look": "neon",
+  "panel": true,
+  "lang": "en",
+  "out": "docs/appstore/screenshots/en/ipad/04-panel.png"
+ }
+]
