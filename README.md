@@ -26,3 +26,11 @@ main に反映されると GitHub Actions が Cloudflare Workers へ公開しま
 ## ライセンス
 
 同梱の書体 DSEG7 は SIL Open Font License 1.1 です（`web/public/licenses/DSEG-LICENSE.txt`）。
+
+## iPhone アプリ（TestFlight）
+
+`ios/` は、公開中の Web 版（https://onsec.kajisho5.workers.dev）を全画面で開く iPhone アプリです。時計の中身はすべて Web 側にあり、アプリは「画面を消さない」「状態バーとホームバーを隠す」「開けないときの案内」だけを足します。
+
+- Bundle ID：`com.seventhwell.onsec`
+- コンパイル確認：`.github/workflows/ios-build.yml`
+- TestFlight へ送る：Actions の「testflight」を手動で動かすか、`v` で始まるタグを push する（kajisho5/runway の共通ワークフロー）
