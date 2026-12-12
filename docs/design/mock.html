@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<style>
+:root{--bg:#0B0C0D;--sf:#16181A;--tx:#E8E6E1;--sub:#8A8D90;--line:#2A2D30;--warn:#E0A82E;--stop:#E5484D}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#444;font-family:"Noto Sans CJK JP",sans-serif;color:var(--tx)}
+.f{width:844px;height:390px;background:var(--bg);position:relative;overflow:hidden}
+.num{font-family:Inter,sans-serif;font-feature-settings:"tnum" 1,"cv11" 1;letter-spacing:-0.02em}
+.date{position:absolute;left:32px;top:22px;font-size:15px;color:var(--sub)}
+.tz{position:absolute;right:32px;top:22px;font-size:15px;color:var(--sub)}
+.btn{font-size:14px;color:var(--tx);border:1px solid #3A3E42;background:var(--sf);padding:7px 14px;border-radius:6px;font-family:"Noto Sans CJK JP"}
+/* A */
+.a .clock{position:absolute;left:0;right:0;top:92px;text-align:center;font-size:168px;font-weight:600;line-height:1}
+.a .clock .c{color:var(--sub);font-weight:400}
+.a .stat{position:absolute;left:32px;right:32px;bottom:24px;display:flex;align-items:center;gap:12px;font-size:15px;color:var(--sub)}
+.a .stat .sp{flex:1}
+.warnrow{color:var(--warn)!important}
+.tri{width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid var(--warn);display:inline-block}
+.sq{width:13px;height:13px;background:var(--stop);display:inline-block}
+.dot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--sub);display:inline-block}
+/* B */
+.b .clock{position:absolute;left:32px;top:58px;font-size:132px;font-weight:600;line-height:1}
+.b .clock .c{color:var(--sub);font-weight:400}
+.b .ruler{position:absolute;left:32px;right:32px;top:232px;height:64px}
+.b .tick{position:absolute;bottom:22px;width:2px;background:#3A3E42}
+.b .lab{position:absolute;bottom:0;font-size:13px;color:var(--sub);transform:translateX(-50%)}
+.b .fill{position:absolute;left:0;bottom:22px;height:6px;background:var(--tx)}
+.b .cur{position:absolute;bottom:18px;width:3px;height:46px;background:var(--tx)}
+.b .stat{position:absolute;left:32px;right:32px;bottom:22px;display:flex;gap:12px;align-items:center;font-size:15px;color:var(--sub)}
+.b .stat .sp{flex:1}
+.b .next{position:absolute;right:32px;top:82px;text-align:right;color:var(--sub);font-size:15px}
+.b .next b{display:block;font-family:Inter;font-feature-settings:"tnum";font-size:44px;color:var(--tx);font-weight:500;margin-top:4px}
+/* C */
+.c .clock{position:absolute;left:32px;top:56px;font-size:124px;font-weight:600;line-height:1}
+.c .clock .cl{color:var(--sub);font-weight:400}
+.c .k{position:absolute;left:32px;font-size:14px;color:var(--sub)}
+.c .dev{position:absolute;left:32px;top:226px;font-size:15px;color:var(--sub)}
+.c .dev .num{font-size:30px;color:var(--sub);font-weight:500;margin-left:10px}
+.c .diff{position:absolute;right:32px;top:206px;text-align:right}
+.c .diff .num{font-size:40px;font-weight:600}
+.c .diff small{display:block;font-size:15px;color:var(--sub)}
+.c .bar{position:absolute;left:32px;right:32px;top:284px;height:24px}
+.c .axis{position:absolute;left:0;right:0;top:11px;height:2px;background:#3A3E42}
+.c .zero{position:absolute;left:50%;top:0;width:2px;height:24px;background:var(--sub)}
+.c .off{position:absolute;top:6px;height:12px;background:var(--tx)}
+.c .bl{position:absolute;top:28px;font-size:12px;color:var(--sub);transform:translateX(-50%);white-space:nowrap}.c .bl.l{transform:none}.c .bl.r{transform:translateX(-100%)}
+.c .stat{position:absolute;left:32px;right:32px;bottom:14px;display:flex;gap:12px;align-items:center;font-size:14px;color:var(--sub)}
+.c .stat .sp{flex:1}
+</style></head><body>
+
+<!-- A normal -->
+<div class="f a" id="a1">
+  <div class="date">2026年12月12日（土）</div><div class="tz">日本時間</div>
+  <div class="clock num">16<span class="c">:</span>42<span class="c">:</span>07</div>
+  <div class="stat"><span class="dot"></span><span>時刻サーバーと同期済み　誤差 ±12ミリ秒</span><span class="sp"></span><span>16:40:02 に同期</span></div>
+</div>
+<!-- A abnormal -->
+<div class="f a" id="a2">
+  <div class="date">2026年12月12日（土）</div><div class="tz">日本時間</div>
+  <div class="clock num">16<span class="c">:</span>42<span class="c">:</span>07</div>
+  <div class="stat warnrow"><span class="tri"></span><span>同期が12分止まっています。最大 ±0.4秒 ずれている可能性</span><span class="sp"></span><button class="btn">いま同期</button></div>
+</div>
+
+<!-- B normal -->
+<div class="f b" id="b1">
+  <div class="date">2026年12月12日（土）日本時間</div>
+  <div class="clock num">16<span class="c">:</span>42<span class="c">:</span>07</div>
+  <div class="next">次の分まで<b class="num">52秒</b></div>
+  <div class="ruler" id="r1"></div>
+  <div class="stat"><span class="dot"></span><span>同期済み　誤差 ±12ミリ秒</span><span class="sp"></span><span>16:40:02 に同期</span></div>
+</div>
+<!-- B abnormal -->
+<div class="f b" id="b2">
+  <div class="date">2026年12月12日（土）日本時間</div>
+  <div class="clock num">16<span class="c">:</span>42<span class="c">:</span>07</div>
+  <div class="next">次の分まで<b class="num">52秒</b></div>
+  <div class="ruler" id="r2"></div>
+  <div class="stat" style="color:var(--stop)"><span class="sq"></span><span>未同期：この端末の時計をそのまま表示しています</span><span class="sp"></span><button class="btn">いま同期</button></div>
+</div>
+
+<!-- C normal -->
+<div class="f c" id="c1">
+  <div class="k" style="top:24px">正しい時刻（日本時間）</div>
+  <div class="clock num">16<span class="cl">:</span>42<span class="cl">:</span>07</div>
+  <div class="dev">この端末の時計<span class="num">16:42:08</span></div>
+  <div class="diff"><span class="num">+1.243秒</span><small>この端末は進んでいます</small></div>
+  <div class="bar"><div class="axis"></div><div class="zero"></div><div class="off" style="left:50%;width:31%"></div>
+    <div class="bl l" style="left:0%">−2秒</div><div class="bl" style="left:50%">0</div><div class="bl r" style="left:100%">+2秒</div></div>
+  <div class="stat"><span class="dot"></span><span>誤差 ±12ミリ秒</span><span class="sp"></span><span>16:40:02 に同期</span></div>
+</div>
+<!-- C abnormal -->
+<div class="f c" id="c2">
+  <div class="k" style="top:24px">正しい時刻（日本時間）</div>
+  <div class="clock num">16<span class="cl">:</span>42<span class="cl">:</span>07</div>
+  <div class="dev">この端末の時計<span class="num">16:42:08</span></div>
+  <div class="diff"><span class="num">+1.2秒</span><small>この端末は進んでいます</small></div>
+  <div class="bar"><div class="axis"></div><div class="zero"></div><div class="off" style="left:50%;width:31%;background:repeating-linear-gradient(90deg,var(--warn) 0 6px,transparent 6px 10px)"></div>
+    <div class="bl l" style="left:0%">−2秒</div><div class="bl" style="left:50%">0</div><div class="bl r" style="left:100%">+2秒</div></div>
+  <div class="stat warnrow"><span class="tri"></span><span>回線が遅く、誤差が ±180ミリ秒 あります</span><span class="sp"></span><button class="btn">いま同期</button></div>
+</div>
+
+<script>
+for (const [id,sync] of [["r1",true],["r2",false]]){
+  const r=document.getElementById(id), W=780;
+  for(let s=0;s<=60;s++){const t=document.createElement('div');t.className='tick';t.style.left=(s/60*W)+'px';t.style.height=(s%5?10:20)+'px';
+    if(!sync){t.style.background='#3A3E42'} r.appendChild(t);
+    if(s%15==0){const l=document.createElement('div');l.className='lab num';l.style.left=(s/60*W)+'px';l.textContent=s;r.appendChild(l)}}
+  const x=7.42/60*W;
+  const f=document.createElement('div');f.className='fill';f.style.width=x+'px';
+  const c=document.createElement('div');c.className='cur';c.style.left=x+'px';
+  if(!sync){f.style.background='repeating-linear-gradient(90deg,var(--stop) 0 6px,transparent 6px 10px)';c.style.background='var(--stop)'}
+  r.appendChild(f);r.appendChild(c);
+}
+</script>
+</body></html>
