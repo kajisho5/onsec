@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>
+:root{--bg:#0B0C0D;--sf:#16181A;--tx:#E8E6E1;--sub:#8A8D90;--warn:#E0A82E;--stop:#E5484D}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#2b2d30;font-family:"Noto Sans CJK JP";color:var(--tx);padding:24px 32px;width:1000px}
+h2{font-size:22px;margin:6px 0 12px}h2 small{font-size:15px;color:#a5a8ab;font-weight:400;margin-left:12px}
+.row{display:flex;gap:28px;align-items:flex-start;margin-bottom:22px}
+figure{margin:0}figcaption{font-size:14px;color:#a5a8ab;margin-top:6px}
+.win{border:1px solid #4a4d50;border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.bar{height:26px;background:#202225;display:flex;align-items:center;padding:0 10px;font-size:12px;color:#9a9da0;gap:8px}
+.bar .x{margin-left:auto}
+.body{background:var(--bg);position:relative}
+.num{font-family:Inter;font-feature-settings:"tnum" 1;letter-spacing:-0.02em;font-weight:600;line-height:1}
+.num .c{color:var(--sub);font-weight:400}
+.st{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--sub)}
+.dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--sub)}
+.tri{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid var(--warn)}
+.sq{width:10px;height:10px;background:var(--stop)}
+.s .body{width:300px;height:104px;padding:14px 16px}.s .num{font-size:56px}.s .st{position:absolute;left:16px;right:16px;bottom:10px}
+.l .body{width:480px;height:164px;padding:20px 22px}.l .num{font-size:96px}.l .st{position:absolute;left:22px;right:22px;bottom:14px;font-size:13px}
+.st .sp{flex:1}
+/* main screen button placement */
+.main{width:844px;height:390px;background:var(--bg);position:relative;border-radius:6px;overflow:hidden}
+.main .date{position:absolute;left:32px;top:22px;font-size:15px;color:var(--sub)}
+.main .fl{position:absolute;right:32px;top:16px;font-size:14px;color:var(--tx);border:1px solid #3A3E42;background:var(--sf);padding:6px 12px;border-radius:6px;display:flex;gap:8px;align-items:center}
+.ic{width:16px;height:12px;border:1.5px solid var(--tx);border-radius:2px;position:relative}.ic:after{content:"";position:absolute;right:1px;bottom:1px;width:7px;height:5px;background:var(--tx)}
+.main .num{position:absolute;left:0;right:0;top:92px;text-align:center;font-size:168px}
+.main .st{position:absolute;left:32px;right:32px;bottom:24px;font-size:15px}
+</style></head><body>
+<h2>フロート表示（常に手前に出る小窓）<small>窓の大きさは自由。数字は窓の幅に合わせて伸び縮み</small></h2>
+<div class="row" id="s1">
+<figure><div class="win s"><div class="bar">onsec<span class="x">✕</span></div><div class="body"><div class="num">16<span class="c">:</span>42<span class="c">:</span>07</div><div class="st"><span class="dot"></span>同期済み ±12ミリ秒</div></div></div><figcaption>小：正常</figcaption></figure>
+<figure><div class="win s"><div class="bar">onsec<span class="x">✕</span></div><div class="body"><div class="num">16<span class="c">:</span>42<span class="c">:</span>07</div><div class="st" style="color:var(--warn)"><span class="tri"></span>同期が12分止まっています</div></div></div><figcaption>小：注意</figcaption></figure>
+<figure><div class="win s"><div class="bar">onsec<span class="x">✕</span></div><div class="body"><div class="num">16<span class="c">:</span>42<span class="c">:</span>07</div><div class="st" style="color:var(--stop)"><span class="sq"></span>未同期（端末の時計）</div></div></div><figcaption>小：未同期</figcaption></figure>
+</div>
+<div class="row" id="l1">
+<figure><div class="win l"><div class="bar">onsec<span class="x">✕</span></div><div class="body"><div class="num">16<span class="c">:</span>42<span class="c">:</span>07</div><div class="st"><span class="dot"></span>同期済み ±12ミリ秒<span class="sp"></span>16:40:02 に同期</div></div></div><figcaption>窓を大きくした場合（正常）</figcaption></figure>
+
+</div>
+<h2>メイン画面の呼び出しボタン<small>デスクトップのブラウザでだけ右上に出す</small></h2>
+<div class="main" id="m1"><div class="date">2026年12月12日（土）日本時間</div><div class="fl"><span class="ic"></span>フロート表示</div>
+<div class="num" style="text-align:center">16<span class="c">:</span>42<span class="c">:</span>07</div>
+<div class="st"><span class="dot"></span>時刻サーバーと同期済み　誤差 ±12ミリ秒<span class="sp"></span>16:40:02 に同期</div></div>
+</body></html>
