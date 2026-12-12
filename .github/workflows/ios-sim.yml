@@ -18,7 +18,7 @@ permissions:
 jobs:
   sim:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: ios
@@ -47,7 +47,7 @@ jobs:
           codesign -dv build/Build/Products/Debug-iphonesimulator/OnSec.app
       - name: 動かして確かめ、画面写真を撮る
         # 止まっても後の記録の保存は動くよう、この手順だけで打ち切る
-        timeout-minutes: 25
+        timeout-minutes: 50
         run: ./screenshots/run.sh build/Build/Products/Debug-iphonesimulator/OnSec.app out
       - uses: actions/upload-artifact@v6
         if: always()

@@ -33,7 +33,8 @@ ipad="$(pick 'iPad Pro .*13')"
 [ -n "$iphone" ] && [ -n "$ipad" ] || { echo "使えるシミュレーターが見つかりません"; xcrun simctl list devices available; exit 1; }
 xcrun simctl list devices available | grep -E "$iphone|$ipad"
 
-boot() { xcrun simctl boot "$1" 2>/dev/null || true; step "起動待ち $1"; lim 300 xcrun simctl bootstatus "$1" -b >/dev/null; step "アプリを入れる $1"; lim 180 xcrun simctl install "$1" "$app"; }
+# 立ち上げとアプリを入れるのは、混んだ GitHub の機械では 1 回 3 分を超えることがある（2026-12-12 に iPad で 3 分超え）ので、上限は 8 分にする
+boot() { xcrun simctl boot "$1" 2>/dev/null || true; step "起動待ち $1"; lim 480 xcrun simctl bootstatus "$1" -b >/dev/null; step "アプリを入れる $1"; lim 480 xcrun simctl install "$1" "$app"; }
 boot "$iphone"; boot "$ipad"
 # 状態バーの時刻などをそろえる
 for d in "$iphone" "$ipad"; do lim 30 xcrun simctl status_bar "$d" override --time "9:41" --batteryState charged --batteryLevel 100 || true; done
