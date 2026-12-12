@@ -1,8 +1,10 @@
 import SwiftUI
 import WebKit
 
-/// 開く住所。WKAppBoundDomains（Info.plist）と同じ住所にすること
-let clockURL = URL(string: "https://onsec.kajisho5.workers.dev/")!
+/// 開く住所。画面のファイルはアプリに同梱していて、BundledWebHandler が返す
+let clockURL = URL(string: "\(BundledWebHandler.scheme)://app/")!
+/// 時刻サーバーと、プライバシーポリシー・サポートのページがある住所
+let siteOrigin = "https://onsec.kajisho5.workers.dev"
 
 @MainActor
 @Observable
@@ -29,7 +31,11 @@ struct ClockWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        config.limitsNavigationsToAppBoundDomains = true
+        let handler = BundledWebHandler()
+        if let handler { config.setURLSchemeHandler(handler, forURLScheme: BundledWebHandler.scheme) }
+        #if DEBUG
+        DebugHarness.shared.install(on: config)
+        #endif
         config.allowsInlineMediaPlayback = true
         config.allowsPictureInPictureMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
@@ -53,6 +59,11 @@ struct ClockWebView: UIViewRepresentable {
         web.allowsBackForwardNavigationGestures = false
         web.navigationDelegate = context.coordinator
         model.webView = web
+        if handler == nil {
+            // 同梱の画面が見つからない＝ビルドの手順の誤り。開けないことを画面で知らせる（画面の更新中に状態を変えないよう、次の回で）
+            Task { @MainActor in model.state = .failed("アプリに時計の画面が入っていません（ビルドの誤り）。") }
+            return web
+        }
         web.load(URLRequest(url: clockURL))
         return web
     }
@@ -78,17 +89,19 @@ struct ClockWebView: UIViewRepresentable {
             fail(error)
         }
 
-        /// 時計の住所の外へは移らない（外の住所は Safari で開く）
+        /// 同梱の画面の外へは移らない（プライバシーポリシーなどの https のページは Safari で開く）
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
             guard let url = navigationAction.request.url else { return .cancel }
-            if url.host() == clockURL.host() || url.scheme == "about" || url.scheme == "blob" { return .allow }
-            await UIApplication.shared.open(url)
+            if url.scheme == BundledWebHandler.scheme || url.scheme == "about" || url.scheme == "blob" { return .allow }
+            if url.scheme == "https" || url.scheme == "mailto" {
+                await UIApplication.shared.open(url)
+            }
             return .cancel
         }
 
         /// 画面の向き。{action: "get"} で今の向き、{action: "set", value: "portrait" | "landscape"} で変えた後の向きを返す
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
-            guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.host() == clockURL.host(),
+            guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.scheme == BundledWebHandler.scheme,
                   let body = message.body as? [String: Any], let action = body["action"] as? String
             else { return (nil, "受け付けない呼び出しです") }
             let lock = OrientationLock.shared
@@ -116,9 +129,7 @@ struct ClockWebView: UIViewRepresentable {
             // 読み込み中に別の読み込みが始まったときの取り消しは失敗ではない
             if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled { return }
             model.state = .failed(
-                ns.domain == NSURLErrorDomain && ns.code == NSURLErrorNotConnectedToInternet
-                    ? "インターネットにつながっていません。"
-                    : "読み込みに失敗しました（\(ns.localizedDescription)）"
+                "読み込みに失敗しました（\(ns.localizedDescription)）"
             )
         }
     }

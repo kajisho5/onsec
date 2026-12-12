@@ -1,0 +1,9 @@
+# 撮る画面写真。1行に「端末 名前 向き 見た目（appearances.json の名前）」。端末は iphone（6.9 インチ）か ipad（13 インチ）
+iphone 01-standard landscape standard
+iphone 02-neon landscape neon
+iphone 03-highvis landscape high-vis
+iphone 04-seg portrait seg
+iphone 05-nixie landscape nixie
+ipad 01-standard landscape standard
+ipad 02-aurora landscape aurora
+ipad 03-seg portrait seg

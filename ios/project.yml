@@ -19,6 +19,10 @@ targets:
     platform: iOS
     sources:
       - App
+      # 時計の画面（Web と同じもの）。CI で `npm run build` の dist をここへコピーしてから xcodegen generate する（コミットしない）
+      - path: Web
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.seventhwell.onsec
@@ -50,6 +54,3 @@ targets:
         # 120Hz の画面で WebView も滑らかに描けるようにする
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
-        # この住所だけを開く。こうすると WebView の中でも画面のファイルを端末に保存でき（Service Worker）、電波がなくても開ける
-        WKAppBoundDomains:
-          - onsec.kajisho5.workers.dev

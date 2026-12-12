@@ -1,9 +1,22 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   root: 'web',
-  build: { outDir: '../dist', emptyOutDir: true, target: 'es2022' },
+  build: {
+    outDir: '../dist',
+    emptyOutDir: true,
+    target: 'es2022',
+    // 時計（/）のほかに、紹介・プライバシーポリシー・サポートのページ（日本語と英語）
+    rollupOptions: {
+      input: Object.fromEntries(
+        ['index.html', 'about/index.html', 'privacy/index.html', 'support/index.html', 'en/about/index.html', 'en/privacy/index.html', 'en/support/index.html'].map(
+          (f) => [f.replace(/\/?index\.html$/, '') || 'clock', fileURLToPath(new URL(`web/${f}`, import.meta.url))],
+        ),
+      ),
+    },
+  },
   server: { proxy: { '/api': 'http://localhost:8787' } },
   plugins: [
     VitePWA({

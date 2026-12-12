@@ -23,7 +23,8 @@ jobs:
       scheme: OnSec
       whats_new: ${{ inputs.whats_new }}
       # .xcodeproj はコミットせず、ios/project.yml から毎回つくる
-      pre_build: brew install xcodegen && xcodegen generate
+      # 時計の画面（web/）をビルドしてアプリに同梱する（ios/prepare-web.sh）
+      pre_build: (command -v npm >/dev/null || brew install node) && ./prepare-web.sh && brew install xcodegen && xcodegen generate
       xcode: "27.2"
       runner: xcode-27
     secrets: inherit

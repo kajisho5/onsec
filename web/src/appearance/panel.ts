@@ -1,4 +1,5 @@
 // 見た目の設定画面
+import { pageUrl } from '../env';
 import { EFFECTS, type EffectGroup } from '../effects/catalog';
 import {
   type Appearance,
@@ -160,6 +161,9 @@ export class AppearancePanel {
     const reset = h('button', { class: 'link', type: 'button' }, '初期値に戻す');
     reset.addEventListener('click', () => this.change(DEFAULT));
     b.append(h('div', { class: 'row-end' }, reset));
+    // Apple の決まり（5.1.1）：プライバシーポリシーはアプリの中から開けること
+    const link = (label: string, href: string) => h('a', { class: 'link small', href, target: '_blank', rel: 'noopener' }, label);
+    b.append(h('div', { class: 'panel-links' }, link('プライバシーポリシー', pageUrl('/privacy/')), link('サポート', pageUrl('/support/'))));
     b.scrollTop = scroll;
   }
 

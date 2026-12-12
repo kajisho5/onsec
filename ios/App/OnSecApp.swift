@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// onsec（現場時計）の Web 版を、iPhone アプリの中で全画面に開く。
-/// 時刻合わせ・表示・見た目の設定はすべて Web 側（https://onsec.kajisho5.workers.dev）にある。
+/// 画面（時刻合わせ・表示・見た目の設定）は Web と同じものをアプリに同梱して開く（BundledWebHandler）。時刻だけ時刻サーバーに問い合わせる。
 /// アプリ側が足すのは「画面を消さない」「状態バーとホームバーを隠す」「開けないときの案内」「画面の向きの固定」だけ。
 @main
 struct OnSecApp: App {
@@ -60,9 +60,6 @@ struct FailedView: View {
             }
             Text(message)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text("はじめて開くときはインターネットにつながっている必要があります。一度開けば、次からは電波がなくても開けます（時刻合わせはつながったときに行います）。")
-                .font(.footnote)
                 .foregroundStyle(.secondary)
             Button("もう一度開く", action: retry)
                 .buttonStyle(.bordered)

@@ -11,11 +11,12 @@ import { SLOT_COUNT, collectGarbage, loadAppearance, loadSlot, saveAppearance } 
 import { ClockView } from './clock/clockView';
 import { EffectHost, webgl2Supported } from './effects/host';
 import { FloatController, floatSupported } from './float/float';
+import { inApp, timeUrl } from './env';
 import { NativeOrientation, orientationLabel } from './orientation';
 import { TimeService } from './time';
 import { keepScreenOn } from './wakeLock';
 
-const time = new TimeService();
+const time = new TimeService(timeUrl());
 let appearance: Appearance = loadAppearance();
 
 const app = document.getElementById('app')!;
@@ -169,4 +170,5 @@ time.onChange(() => {
 time.start();
 keepScreenOn();
 void apply(appearance);
-registerSW({ immediate: true });
+// アプリの中は画面のファイルを同梱しているので、端末への保存（Service Worker）は使わない
+if (!inApp()) registerSW({ immediate: true });

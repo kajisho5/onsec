@@ -2,11 +2,12 @@
 name: ios-build
 
 on:
+  # 時計の画面（web/）もアプリに同梱するので、web の変更でも確かめる
   pull_request:
-    paths: ["ios/**", ".github/workflows/ios-build.yml"]
+    paths: ["ios/**", "web/**", "package.json", "package-lock.json", "vite.config.ts", ".github/workflows/ios-build.yml"]
   push:
     branches: [main]
-    paths: ["ios/**", ".github/workflows/ios-build.yml"]
+    paths: ["ios/**", "web/**", "package.json", "package-lock.json", "vite.config.ts", ".github/workflows/ios-build.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -25,6 +26,10 @@ jobs:
         working-directory: ios
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: "22" }
+      - name: 時計の画面をビルドしてアプリに入れる
+        run: ./prepare-web.sh
       - name: 準備（Xcode を選ぶ、XcodeGen でプロジェクトを作る）
         env:
           XCODEGEN_VERSION: "2.46.0"
