@@ -26,9 +26,24 @@ run_app() { # 端末 ログ名 向き 見た目
   local dev="$1" name="$2" orient="$3" look="$4"
   local json
   json="$(python3 -c "import json,sys,base64; print(base64.b64encode(json.dumps(json.load(open(sys.argv[1]))[sys.argv[2]]).encode()).decode())" "$here/appearances.json" "$look")"
-  xcrun simctl terminate "$dev" "$bundle_id" 2>/dev/null || true
-  xcrun simctl launch --terminate-running-process --stderr="$out/logs/$name.log" "$dev" "$bundle_id" \
-    -onsec.orientation "$orient" -onsecAppearance "$json" >/dev/null
+  launch "$dev" "$out/logs/$name.log" -onsec.orientation "$orient" -onsecAppearance "$json"
+}
+
+# 起動。起きたばかりの端末は起動を受け付けないことがあるので、3回まで間をあけてやり直す。
+# 3回とも駄目なら、端末側の記録（起動を受け持つ部分）を残して止める
+launch() { # 端末 ログ 起動引数...
+  local dev="$1" log="$2"; shift 2
+  for try in 1 2 3; do
+    xcrun simctl terminate "$dev" "$bundle_id" 2>/dev/null || true
+    if xcrun simctl launch --terminate-running-process --stderr="$log" "$dev" "$bundle_id" "$@" >/dev/null; then return 0; fi
+    echo "起動に失敗（${try}回目）。待ってやり直します"
+    sleep 15
+  done
+  xcrun simctl listapps "$dev" | grep -A3 "$bundle_id" || echo "アプリが入っていません"
+  xcrun simctl spawn "$dev" log show --last 3m --style compact \
+    --predicate 'process == "runningboardd" OR process == "SpringBoard" OR process == "launchd_sim" OR process == "OnSec"' \
+    | grep -iE 'onsec|error|fail|deny' | tail -80 || true
+  return 1
 }
 
 # 1) 動作確認：初期の見た目で 15 秒動かし、画面の中の状態とエラーを見る
