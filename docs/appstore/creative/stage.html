@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<!-- App Store のヘッダー動画（21:9）と検索結果の画像（3:2）の元。scripts/appstore/creative.cjs が1コマずつ撮る。
+     ?lang=ja|en&kind=header|search。時刻 t（秒）を render(t) に渡すと、その瞬間の絵になる（同じ t なら毎回同じ絵） -->
+<link rel="stylesheet" href="../../../node_modules/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource-variable/noto-sans-jp/index.css">
+<style>
+  html, body { margin: 0; background: #000; }
+  #s { position: relative; overflow: hidden; background: #000; color: #F2F0EB; font-family: "Inter Variable", "Noto Sans JP Variable", sans-serif; }
+  .scene { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; }
+  .head { font-weight: 700; letter-spacing: -0.01em; text-align: center; line-height: 1.15; }
+  .sub { color: #8A8D90; font-weight: 500; text-align: center; }
+  .clock { font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1; display: flex; }
+  .clock .c { color: #8A8D90; }
+  .dg { display: inline-block; overflow: hidden; position: relative; }
+  .dg span { display: block; }
+  .screen { border-radius: 22px; box-shadow: 0 0 0 2px #2A2C2F, 0 0 0 12px #111214, 0 30px 80px rgba(0,0,0,.6); display: block; }
+  .row { display: flex; gap: 28px; align-items: center; }
+  .brand { background: #FF5A1F; }
+</style></head>
+<body><div id="s"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const LANG = q.get('lang') || 'ja';
+const KIND = q.get('kind') || 'header';
+const W = 1920, H = KIND === 'header' ? 823 : 1280;
+const S = document.getElementById('s');
+S.style.width = W + 'px'; S.style.height = H + 'px';
+const T = {
+  ja: { h1: '秒まで、合っている。', s1: '時刻サーバーで合わせた時刻を、画面いっぱいに。',
+        h2: 'どこまで信じてよいかも、数字で。',
+        h3: '現場に合わせて、見た目を選ぶ。', s3: 'テンプレート20種・書体47種・アナログ文字盤15種',
+        h4: '本番中は、時計だけ。', s4: 'ほかのアプリの上にも出せる',
+        tag: '現場のための、秒まで合った時計' },
+  en: { h1: 'Right to the second.', s1: 'Your local time, synced to a time server, full screen.',
+        h2: 'And how much to trust it.',
+        h3: 'A look for every stage.', s3: '20 templates, 47 typefaces, 15 analog dials',
+        h4: 'Nothing but the clock.', s4: 'Even on top of other apps',
+        tag: 'A field clock, synced to the second' },
+}[LANG];
+const SHOT = (dev, n) => `../screenshots/${LANG === 'en' ? 'en/' : ''}${dev}/${n}.png`;
+const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const pad = (n) => String(n).padStart(2, '0');
+
+// 時計の数字（1秒ごとに、変わった桁だけ下から入る。アプリの「スライド」と同じ動き）
+function clockHtml(size) {
+  const parts = ['h1', 'h2', ':', 'm1', 'm2', ':', 's1', 's2'];
+  return `<div class="clock" style="font-size:${size}px">${parts.map((p) => p === ':' ? '<span class="c">:</span>' :
+    `<span class="dg" data-k="${p}" style="height:${size}px"><span></span><span></span></span>`).join('')}</div>`;
+}
+function setClock(root, t, base) {
+  const sec = Math.floor(t), frac = t - sec;
+  const v = (k) => { const x = base + k; const h = Math.floor(x / 3600) % 24, m = Math.floor(x / 60) % 60, s = x % 60; return pad(h) + pad(m) + pad(s); };
+  const now = v(sec), prev = v(sec - 1);
+  const keys = ['h1', 'h2', 'm1', 'm2', 's1', 's2'];
+  const p = ease(clamp01(frac / 0.12));
+  root.querySelectorAll('.dg').forEach((d) => {
+    const i = keys.indexOf(d.dataset.k);
+    const [a, b] = d.children;
+    a.textContent = now[i]; b.textContent = prev[i];
+    const changed = now[i] !== prev[i] && frac < 0.12;
+    a.style.transform = changed ? `translateY(${(1 - p) * 100}%)` : 'none';
+    b.style.position = 'absolute'; b.style.top = '0';
+    b.style.transform = changed ? `translateY(${-p * 100}%)` : 'translateY(-100%)';
+    b.style.opacity = changed ? String(1 - p) : '0';
+  });
+}
+
+let scenes, fit;
+if (KIND === 'header') {
+  // 1場面ずつ。4つの場面で 16 秒、最後は最初の黒に戻ってくり返す
+  scenes = [
+    { from: 0, to: 4.2, node: el(`<div class="scene"><div class="head" style="font-size:44px;margin-bottom:26px">${T.h1}</div>${clockHtml(230)}<div class="sub" style="font-size:24px;margin-top:30px">${T.s1}</div></div>`) },
+    { from: 4, to: 8.2, node: el(`<div class="scene"><div class="head" style="font-size:44px;margin-bottom:34px">${T.h2}</div><img class="screen" src="${SHOT('iphone', '01-standard')}" style="height:470px"></div>`) },
+    { from: 8, to: 12.2, node: el(`<div class="scene"><div class="head" style="font-size:44px;margin-bottom:34px">${T.h3}</div><div class="row">${[['06-nixie', 196], ['05-seg', 300], ['02-analog', 196], ['03-aurora', 196]].map(([n, h], i) => `<img class="screen tile" data-i="${i}" src="${SHOT('iphone', n)}" style="height:${h}px;border-radius:16px">`).join('')}</div><div class="sub" style="font-size:24px;margin-top:34px">${T.s3}</div></div>`) },
+    { from: 12, to: 16, node: el(`<div class="scene brand"><img src="../../brand/icon.svg" style="width:190px;height:190px;border-radius:44px;box-shadow:0 0 0 2px rgba(0,0,0,.15)"><div class="head" style="font-size:62px;margin-top:30px;color:#1A0E09">onsec</div><div class="sub" style="font-size:26px;margin-top:10px;color:#3A1A0E">${T.tag}</div></div>`) },
+  ];
+} else {
+  // 検索結果の画像（3:2、動かない）
+  scenes = [{ from: 0, to: 1, node: el(`<div class="scene" style="opacity:1"><div class="head" style="font-size:64px">${T.h1}</div><div class="sub" style="font-size:30px;margin:22px 0 56px">${T.s1}</div><img class="screen" src="${SHOT('iphone', '01-standard')}" style="height:560px;border-radius:30px"><div class="row" style="margin-top:60px">${['06-nixie', '02-analog', '03-aurora'].map((n) => `<img class="screen" src="${SHOT('iphone', n)}" style="height:220px;border-radius:14px">`).join('')}</div></div>`) }];
+}
+scenes.forEach((s) => S.appendChild(s.node));
+const LOOP = 16;
+
+window.render = (t) => {
+  for (const s of scenes) {
+    if (KIND !== 'header') { s.node.style.opacity = '1'; continue; }
+    // 0.5 秒で入れ替わる。最初の場面は、最後から戻ってくるときも黒から入る
+    const inP = s.from === 0 ? clamp01(t / 0.4) : clamp01((t - s.from) / 0.5);
+    const outP = clamp01((t - (s.to - 0.5)) / 0.5);
+    const o = ease(inP) * (1 - ease(outP));
+    s.node.style.opacity = String(o);
+    const local = t - s.from;
+    s.node.style.transform = `scale(${1.0 + 0.015 * clamp01(local / (s.to - s.from))})`;
+    s.node.querySelectorAll('.tile').forEach((im) => {
+      const i = Number(im.dataset.i);
+      const k = ease(clamp01((local - 0.25 - i * 0.18) / 0.5));
+      im.style.opacity = String(k);
+      im.style.transform = `translateY(${(1 - k) * 24}px)`;
+    });
+  }
+  // 時計は場面1で 19:46:05 から進む
+  const c = scenes[0].node.querySelector('.clock');
+  if (c) setClock(c, t + 0.6, 19 * 3600 + 46 * 60 + 4);
+};
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]).then(() => render(0));
+</script></body></html>

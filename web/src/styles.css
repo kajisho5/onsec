@@ -97,6 +97,8 @@ body.pip { background: var(--bg) var(--bg-image) center / cover no-repeat; posit
    注意（▲）と未同期（■）の1行は、見落とすと危ないので隠さない */
 .clock-top, .clock-status { transition: opacity .3s; }
 body.idle .tools, body.idle .clock-top { opacity: 0; pointer-events: none; }
+/* 見た目の設定を開いている間は、日付の行を出さない（右上のボタンと重なるため） */
+body.panel-open .clock-top { display: none; }
 body.idle .clock[data-status="ok"] .clock-status { opacity: 0; pointer-events: none; }
 body.idle { cursor: none; }
 

@@ -1,10 +1,11 @@
 // 動画の小窓（Safari など）に出すアナログ時計の1枚。部品の画像（clock/analogLayers.ts）を回して重ねる。
 // iPhone アプリの小窓は ios/App/ClockPip.swift が同じ並べ方で描く。直すときは両方を合わせる。
+import { L } from '../i18n';
 import type { HourFormat } from '../appearance/appearance';
 import type { AnalogLayers } from '../clock/analogLayers';
 import { handAngles } from '../clock/analogFaces';
 import { HAND_SHADOW } from '../clock/analog';
-import { type JstParts, timeLabel } from '../clock/format';
+import { type TimeParts, timeLabel } from '../clock/format';
 
 /** 小窓の大きさ。文字盤だけの正方形（同期の状態の文は出さない） */
 export const ANALOG_FRAME = { width: 480, height: 480 } as const;
@@ -41,7 +42,7 @@ export function drawAnalogDial(
   side: number,
   l: AnalogLayers,
   img: AnalogImages,
-  p: JstParts,
+  p: TimeParts,
   format: HourFormat,
   trustSeconds: boolean,
   col: AnalogFrameColors,
@@ -99,7 +100,7 @@ export function drawAnalogDial(
     c.fillStyle = col.stop;
     c.font = `600 ${20 * k}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
     c.textAlign = 'center';
-    c.fillText('-- 秒', 0, (l.digitalY !== null ? 92 : 58) * k);
+    c.fillText(L('-- 秒', '-- s'), 0, (l.digitalY !== null ? 92 : 58) * k);
   }
   const hand = (im: HTMLImageElement, deg: number) => {
     c.save();

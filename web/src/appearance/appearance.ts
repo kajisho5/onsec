@@ -1,4 +1,5 @@
 // 見た目の設定：型、初期値、テンプレート、見分けやすさ（コントラスト比）の計算
+import { L } from '../i18n';
 import type { HourFormat } from '../clock/format';
 import { FONTS, type FontDef } from './fontCatalog';
 
@@ -37,11 +38,11 @@ export type EffectSettings = {
 export const TRANSITIONS = ['instant', 'fade', 'slide', 'roll', 'blur'] as const;
 export type Transition = (typeof TRANSITIONS)[number];
 export const TRANSITION_LABEL: Record<Transition, string> = {
-  instant: '瞬時',
-  fade: 'クロスフェード',
-  slide: 'スライド',
-  roll: 'ロール',
-  blur: 'ぼかし',
+  instant: L('瞬時', 'Instant'),
+  fade: L('クロスフェード', 'Crossfade'),
+  slide: L('スライド', 'Slide'),
+  roll: L('ロール', 'Roll'),
+  blur: L('ぼかし', 'Blur'),
 };
 
 /** 表示の形 */
@@ -137,26 +138,26 @@ function tpl(
 
 /** テンプレート20個（docs/templates.md）。1つ押すと色・背景・書体・太さ・背景エフェクトがまとめて変わる */
 export const TEMPLATES: readonly { id: string; label: string; value: Appearance }[] = [
-  tpl('standard', '標準', { digit: '#E8E6E1', separator: '#8A8D90', sub: '#8A8D90', warn: '#E0A82E', stop: '#E5484D', bg: '#0B0C0D', font: 'Inter', weight: 600, effect: DEFAULT_EFFECT }),
-  tpl('light', '白地', { digit: '#111111', separator: '#9A9890', sub: '#6B6A66', warn: '#A86A00', stop: '#C8262C', bg: '#F2F0EB', font: 'Inter', weight: 600, effect: DEFAULT_EFFECT }),
-  tpl('seg', '7セグ 琥珀', { digit: '#FF9F1C', separator: '#FF9F1C', sub: '#A07A45', warn: '#E0A82E', stop: '#E5484D', bg: '#000000', font: 'DSEG7', weight: 700, effect: DEFAULT_EFFECT }),
-  tpl('seg-red', '7セグ 赤', { digit: '#FF2A2A', separator: '#FF2A2A', sub: '#9A4A4A', warn: '#E0A82E', stop: '#E5484D', bg: '#070000', font: 'DSEG7', weight: 700, effect: DEFAULT_EFFECT }),
-  tpl('seg-green', '7セグ 緑', { digit: '#3DFF6E', separator: '#3DFF6E', sub: '#4F9A63', warn: '#E0A82E', stop: '#E5484D', bg: '#000805', font: 'DSEG7 Modern', weight: 700, effect: DEFAULT_EFFECT }),
-  tpl('nixie', 'ニキシー管', { digit: '#FF8A2A', separator: '#B5561A', sub: '#9A6A4A', warn: '#E0A82E', stop: '#E5484D', bg: '#120703', font: 'Big Shoulders Display', weight: 300, effect: { ...DEFAULT_EFFECT, id: 'bokeh', strength: 0.5, color: '#FF7A1A' } }),
-  tpl('studio', 'スタジオ', { digit: '#FF3B30', separator: '#FF3B30', sub: '#9A5A55', warn: '#E0A82E', stop: '#E5484D', bg: '#000000', font: 'Michroma', weight: 400, effect: { ...DEFAULT_EFFECT, id: 'radial', strength: 0.4, color: '#FF3B30' } }),
-  tpl('broadcast', '放送卓', { digit: '#5CE1FF', separator: '#2F8CA6', sub: '#5B8A99', warn: '#E0A82E', stop: '#E5484D', bg: '#040A12', font: 'Orbitron', weight: 600, effect: { ...DEFAULT_EFFECT, id: 'scan', strength: 0.6, color: '#5CE1FF' } }),
-  tpl('terminal', '端末', { digit: '#33FF66', separator: '#1FA845', sub: '#3C9A55', warn: '#E0A82E', stop: '#E5484D', bg: '#020904', font: 'VT323', weight: 400, effect: { ...DEFAULT_EFFECT, id: 'scan', strength: 0.5, color: '#33FF66' } }),
-  tpl('pixel', 'ピクセル', { digit: '#FFD84A', separator: '#FF7A59', sub: '#9AA3C7', warn: '#E0A82E', stop: '#E5484D', bg: '#0E1633', font: 'Press Start 2P', weight: 400, effect: { ...DEFAULT_EFFECT, id: 'stars', strength: 0.45, color: '#FFFFFF' } }),
-  tpl('deep-sea', '深海', { digit: '#C8F3F2', separator: '#5FA9AE', sub: '#5F8F95', warn: '#E0A82E', stop: '#E5484D', bg: '#03141C', font: 'Manrope', weight: 300, effect: { ...DEFAULT_EFFECT, id: 'caustic', strength: 0.8, color: '#3FC1C9' } }),
-  tpl('aurora', 'オーロラ', { digit: '#EFFBF6', separator: '#7FD6B8', sub: '#7FA59A', warn: '#E0A82E', stop: '#E5484D', bg: '#03100D', font: 'Outfit', weight: 200, effect: { ...DEFAULT_EFFECT, id: 'aurora', strength: 1, color: '#4FE0B0' } }),
-  tpl('starry', '星空', { digit: '#FFFFFF', separator: '#8C93B0', sub: '#8C93B0', warn: '#E0A82E', stop: '#E5484D', bg: '#05070F', font: 'Sora', weight: 200, effect: { ...DEFAULT_EFFECT, id: 'galaxy', strength: 0.5, color: '#C9D4FF' } }),
-  tpl('snow', '雪', { digit: '#F4F7FA', separator: '#9FB0C2', sub: '#9FB0C2', warn: '#E0A82E', stop: '#E5484D', bg: '#1A2330', font: 'Quicksand', weight: 500, effect: { ...DEFAULT_EFFECT, id: 'snow', strength: 0.45, color: '#FFFFFF' } }),
-  tpl('ink', '紙と墨', { digit: '#161514', separator: '#8C857A', sub: '#6E685E', warn: '#A86A00', stop: '#C8262C', bg: '#EFE9DD', font: 'Instrument Serif', weight: 400, effect: DEFAULT_EFFECT }),
-  tpl('gold', '金と緑', { digit: '#D9B45B', separator: '#8E7A45', sub: '#8E9A85', warn: '#E0A82E', stop: '#E5484D', bg: '#0D2A20', font: 'Playfair Display', weight: 600, effect: { ...DEFAULT_EFFECT, id: 'gradient', strength: 0.4, color: '#D9B45B' } }),
-  tpl('neon', 'ネオン', { digit: '#FF3D7F', separator: '#3DE0FF', sub: '#9A8A9A', warn: '#E0A82E', stop: '#E5484D', bg: '#07070A', font: 'Unbounded', weight: 600, effect: { ...DEFAULT_EFFECT, id: 'flow', strength: 0.45, color: '#FF3D7F' } }),
-  tpl('high-vis', '高視認', { digit: '#111111', separator: '#111111', sub: '#3A3000', warn: '#7A3E00', stop: '#A3001B', bg: '#FFC400', font: 'Anton', weight: 400, effect: DEFAULT_EFFECT }),
-  tpl('outdoor', '屋外', { digit: '#FFFFFF', separator: '#FFFFFF', sub: '#B0B0B0', warn: '#E0A82E', stop: '#E5484D', bg: '#000000', font: 'Bebas Neue', weight: 400, effect: DEFAULT_EFFECT }),
-  tpl('drafting', '製図', { digit: '#E6E1D3', separator: '#8A8478', sub: '#8A8478', warn: '#E0A82E', stop: '#E5484D', bg: '#161513', font: 'IBM Plex Mono', weight: 500, effect: { ...DEFAULT_EFFECT, id: 'contour', strength: 0.6, color: '#E6E1D3' } }),
+  tpl('standard', L('標準', 'Standard'), { digit: '#E8E6E1', separator: '#8A8D90', sub: '#8A8D90', warn: '#E0A82E', stop: '#E5484D', bg: '#0B0C0D', font: 'Inter', weight: 600, effect: DEFAULT_EFFECT }),
+  tpl('light', L('白地', 'Light'), { digit: '#111111', separator: '#9A9890', sub: '#6B6A66', warn: '#A86A00', stop: '#C8262C', bg: '#F2F0EB', font: 'Inter', weight: 600, effect: DEFAULT_EFFECT }),
+  tpl('seg', L('7セグ 琥珀', '7-seg Amber'), { digit: '#FF9F1C', separator: '#FF9F1C', sub: '#A07A45', warn: '#E0A82E', stop: '#E5484D', bg: '#000000', font: 'DSEG7', weight: 700, effect: DEFAULT_EFFECT }),
+  tpl('seg-red', L('7セグ 赤', '7-seg Red'), { digit: '#FF2A2A', separator: '#FF2A2A', sub: '#9A4A4A', warn: '#E0A82E', stop: '#E5484D', bg: '#070000', font: 'DSEG7', weight: 700, effect: DEFAULT_EFFECT }),
+  tpl('seg-green', L('7セグ 緑', '7-seg Green'), { digit: '#3DFF6E', separator: '#3DFF6E', sub: '#4F9A63', warn: '#E0A82E', stop: '#E5484D', bg: '#000805', font: 'DSEG7 Modern', weight: 700, effect: DEFAULT_EFFECT }),
+  tpl('nixie', L('ニキシー管', 'Nixie'), { digit: '#FF8A2A', separator: '#B5561A', sub: '#9A6A4A', warn: '#E0A82E', stop: '#E5484D', bg: '#120703', font: 'Big Shoulders Display', weight: 300, effect: { ...DEFAULT_EFFECT, id: 'bokeh', strength: 0.5, color: '#FF7A1A' } }),
+  tpl('studio', L('スタジオ', 'Studio'), { digit: '#FF3B30', separator: '#FF3B30', sub: '#9A5A55', warn: '#E0A82E', stop: '#E5484D', bg: '#000000', font: 'Michroma', weight: 400, effect: { ...DEFAULT_EFFECT, id: 'radial', strength: 0.4, color: '#FF3B30' } }),
+  tpl('broadcast', L('放送卓', 'Broadcast'), { digit: '#5CE1FF', separator: '#2F8CA6', sub: '#5B8A99', warn: '#E0A82E', stop: '#E5484D', bg: '#040A12', font: 'Orbitron', weight: 600, effect: { ...DEFAULT_EFFECT, id: 'scan', strength: 0.6, color: '#5CE1FF' } }),
+  tpl('terminal', L('端末', 'Terminal'), { digit: '#33FF66', separator: '#1FA845', sub: '#3C9A55', warn: '#E0A82E', stop: '#E5484D', bg: '#020904', font: 'VT323', weight: 400, effect: { ...DEFAULT_EFFECT, id: 'scan', strength: 0.5, color: '#33FF66' } }),
+  tpl('pixel', L('ピクセル', 'Pixel'), { digit: '#FFD84A', separator: '#FF7A59', sub: '#9AA3C7', warn: '#E0A82E', stop: '#E5484D', bg: '#0E1633', font: 'Press Start 2P', weight: 400, effect: { ...DEFAULT_EFFECT, id: 'stars', strength: 0.45, color: '#FFFFFF' } }),
+  tpl('deep-sea', L('深海', 'Deep Sea'), { digit: '#C8F3F2', separator: '#5FA9AE', sub: '#5F8F95', warn: '#E0A82E', stop: '#E5484D', bg: '#03141C', font: 'Manrope', weight: 300, effect: { ...DEFAULT_EFFECT, id: 'caustic', strength: 0.8, color: '#3FC1C9' } }),
+  tpl('aurora', L('オーロラ', 'Aurora'), { digit: '#EFFBF6', separator: '#7FD6B8', sub: '#7FA59A', warn: '#E0A82E', stop: '#E5484D', bg: '#03100D', font: 'Outfit', weight: 200, effect: { ...DEFAULT_EFFECT, id: 'aurora', strength: 1, color: '#4FE0B0' } }),
+  tpl('starry', L('星空', 'Starry Sky'), { digit: '#FFFFFF', separator: '#8C93B0', sub: '#8C93B0', warn: '#E0A82E', stop: '#E5484D', bg: '#05070F', font: 'Sora', weight: 200, effect: { ...DEFAULT_EFFECT, id: 'galaxy', strength: 0.5, color: '#C9D4FF' } }),
+  tpl('snow', L('雪', 'Snow'), { digit: '#F4F7FA', separator: '#9FB0C2', sub: '#9FB0C2', warn: '#E0A82E', stop: '#E5484D', bg: '#1A2330', font: 'Quicksand', weight: 500, effect: { ...DEFAULT_EFFECT, id: 'snow', strength: 0.45, color: '#FFFFFF' } }),
+  tpl('ink', L('紙と墨', 'Paper & Ink'), { digit: '#161514', separator: '#8C857A', sub: '#6E685E', warn: '#A86A00', stop: '#C8262C', bg: '#EFE9DD', font: 'Instrument Serif', weight: 400, effect: DEFAULT_EFFECT }),
+  tpl('gold', L('金と緑', 'Gold & Green'), { digit: '#D9B45B', separator: '#8E7A45', sub: '#8E9A85', warn: '#E0A82E', stop: '#E5484D', bg: '#0D2A20', font: 'Playfair Display', weight: 600, effect: { ...DEFAULT_EFFECT, id: 'gradient', strength: 0.4, color: '#D9B45B' } }),
+  tpl('neon', L('ネオン', 'Neon'), { digit: '#FF3D7F', separator: '#3DE0FF', sub: '#9A8A9A', warn: '#E0A82E', stop: '#E5484D', bg: '#07070A', font: 'Unbounded', weight: 600, effect: { ...DEFAULT_EFFECT, id: 'flow', strength: 0.45, color: '#FF3D7F' } }),
+  tpl('high-vis', L('高視認', 'High Vis'), { digit: '#111111', separator: '#111111', sub: '#3A3000', warn: '#7A3E00', stop: '#A3001B', bg: '#FFC400', font: 'Anton', weight: 400, effect: DEFAULT_EFFECT }),
+  tpl('outdoor', L('屋外', 'Outdoor'), { digit: '#FFFFFF', separator: '#FFFFFF', sub: '#B0B0B0', warn: '#E0A82E', stop: '#E5484D', bg: '#000000', font: 'Bebas Neue', weight: 400, effect: DEFAULT_EFFECT }),
+  tpl('drafting', L('製図', 'Drafting'), { digit: '#E6E1D3', separator: '#8A8478', sub: '#8A8478', warn: '#E0A82E', stop: '#E5484D', bg: '#161513', font: 'IBM Plex Mono', weight: 500, effect: { ...DEFAULT_EFFECT, id: 'contour', strength: 0.6, color: '#E6E1D3' } }),
 ];
 
 /** 前からある4書体の CSS 上の名前（main.ts と fonts.css で起動時に読み込む） */
@@ -180,9 +181,9 @@ export function fontFamily(f: FontChoice): string {
 }
 
 export function fontLabel(f: FontChoice): string {
-  if (f.kind === 'bundled') return f.name === 'Inter' ? 'Inter（標準）' : (fontDef(f.name)?.label ?? f.name);
-  if (f.kind === 'local') return `${f.family}（この端末）`;
-  return `${f.label}（読み込んだ書体）`;
+  if (f.kind === 'bundled') return f.name === 'Inter' ? L('Inter（標準）', 'Inter (default)') : (fontDef(f.name)?.label ?? f.name);
+  if (f.kind === 'local') return L(`${f.family}（この端末）`, `${f.family} (this device)`);
+  return L(`${f.label}（読み込んだ書体）`, `${f.label} (imported)`);
 }
 
 const HEX = /^#[0-9a-fA-F]{6}$/;

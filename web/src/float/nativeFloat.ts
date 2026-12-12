@@ -1,6 +1,7 @@
 // iPhone アプリの中だけで使える「フロート表示」の窓口。
 // 小窓はアプリ側（ios/App/ClockPip.swift）が iPhone 本体のピクチャ・イン・ピクチャで出す。
 // Web の動画の小窓は、アプリを裏に回すと画面の処理が止まり、時計も止まるおそれがあるため使わない。
+import { currentZone } from '../timeZone';
 import type { Appearance, DisplayMode, HourFormat } from '../appearance/appearance';
 import { type AnalogLayers, analogLayers, layersKey } from '../clock/analogLayers';
 import type { FloatSnapshot } from '../time';
@@ -19,6 +20,8 @@ export type NativeFloatParams = FloatSnapshot & {
   weight: number;
   display: DisplayMode;
   hourFormat: HourFormat;
+  /** 時刻の地域（IANA の名前。web/src/timeZone.ts） */
+  timeZone: string;
   /** アナログのとき、どの部品の画像で描くか。画像そのもの（analog）は変わったときだけ送る */
   analogKey: string;
   analog?: AnalogLayers;
@@ -38,6 +41,7 @@ export const nativeFloatParams = (snap: FloatSnapshot, a: Appearance): NativeFlo
   weight: a.weight,
   display: a.display,
   hourFormat: a.hourFormat,
+  timeZone: currentZone(),
   analogKey: a.display === 'analog' ? layersKey(a) : '',
   glyphsKey: a.display === 'digital' ? glyphsKey(a) : '',
 });

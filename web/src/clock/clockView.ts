@@ -5,7 +5,9 @@ import type { AnalogFaceId, DisplayMode, HourFormat, SecondMotion, Transition } 
 import type { TimeService } from '../time';
 import { type BatteryReading, isLow, percent } from '../battery';
 import { AnalogClock } from './analog';
-import { dateLabel, errorLabel, hourParts, pad2, sinceLabel, timeLabel, toJst } from './format';
+import { L } from '../i18n';
+import { currentZone, zoneLabel } from '../timeZone';
+import { dateLabel, errorLabel, hourParts, pad2, sinceLabel, timeLabel, toZoned } from './format';
 import { animateDigit } from './transition';
 
 export type ClockViewOptions = { compact: boolean };
@@ -52,6 +54,9 @@ function batteryIcon(doc: Document, r: BatteryReading): SVGSVGElement {
 export class ClockView {
   readonly root: HTMLElement;
   private readonly date: HTMLElement;
+  private readonly tz: HTMLElement;
+  /** 今描いている時刻の地域（変わったら地域の呼び名を描き直す） */
+  private zone = '';
   private readonly batt: HTMLElement;
   private readonly battLow: HTMLElement;
   private readonly face: HTMLElement;
@@ -87,7 +92,8 @@ export class ClockView {
     this.date = el(doc, 'span', 'clock-date');
     this.batt = el(doc, 'span', 'batt');
     this.batt.hidden = true;
-    top.append(this.date, el(doc, 'span', 'clock-tz', '日本時間'), this.batt);
+    this.tz = el(doc, 'span', 'clock-tz', '');
+    top.append(this.date, this.tz, this.batt);
     // 電池が少ないときは、タップしなくても右上に出す
     this.battLow = el(doc, 'div', 'batt-low');
     this.battLow.setAttribute('role', 'status');
@@ -127,7 +133,7 @@ export class ClockView {
     this.mark.setAttribute('aria-hidden', 'true');
     this.text = el(doc, 'span', 'st-text');
     this.right = el(doc, 'span', 'st-right');
-    this.resync = el(doc, 'button', 'btn resync', 'いま同期');
+    this.resync = el(doc, 'button', 'btn resync', L('いま同期', 'Sync now'));
     this.resync.type = 'button';
     this.resync.addEventListener('click', () => void this.time.sync());
     st.append(this.mark, this.text, el(doc, 'span', 'st-sp'), this.right, this.resync);
@@ -148,8 +154,8 @@ export class ClockView {
     const pct = percent(r);
     this.batt.classList.toggle('low', low);
     this.batt.replaceChildren(batteryIcon(this.batt.ownerDocument, r), `${pct}%`);
-    this.batt.setAttribute('aria-label', `電池 ${pct}%${r.charging ? '、充電中' : ''}`);
-    if (low) this.battLow.replaceChildren(el(this.batt.ownerDocument, 'span', 'mk', '▲'), batteryIcon(this.batt.ownerDocument, r), `電池 ${pct}%`);
+    this.batt.setAttribute('aria-label', L(`電池 ${pct}%${r.charging ? '、充電中' : ''}`, `Battery ${pct}%${r.charging ? ', charging' : ''}`));
+    if (low) this.battLow.replaceChildren(el(this.batt.ownerDocument, 'span', 'mk', '▲'), batteryIcon(this.batt.ownerDocument, r), L(`電池 ${pct}%`, `Battery ${pct}%`));
   }
 
   setLook(look: ClockLook): void {
@@ -238,13 +244,20 @@ export class ClockView {
 
   private render(): void {
     const now = this.time.now();
-    const p = toJst(now);
+    const zone = currentZone();
+    const p = toZoned(now, zone);
+    if (zone !== this.zone) {
+      this.zone = zone;
+      this.tz.textContent = zoneLabel(zone, now);
+      this.lastText = '';
+    }
     if (this.look.display === 'analog') {
       const ms = ((Math.floor(now) % 1000) + 1000) % 1000;
       this.analog.update(p, ms, this.look.secondMotion, this.look.hourFormat, this.time.status().kind !== 'unsynced');
     }
     const t = timeLabel(p, this.look.hourFormat);
     if (t !== this.lastText) {
+      const firstPaint = this.lastText === '';
       const { hour, period } = hourParts(p.h, this.look.hourFormat);
       const s = `${hour.padStart(2, ' ')}${pad2(p.mi)}${pad2(p.s)}`;
       const tr = this.reduceMotion.matches ? 'instant' : this.transition;
@@ -266,8 +279,8 @@ export class ClockView {
         dc.cur.textContent = next;
         if (!first) animateDigit(dc, prev, tr);
       }
-      const spoken = this.look.hourFormat === 'h24' ? `${p.h}時` : `${p.h >= 12 ? '午後' : '午前'}${Number(hour)}時`;
-      this.face.setAttribute('aria-label', `日本時間 ${spoken}${p.mi}分${p.s}秒`);
+      this.face.setAttribute('aria-label', `${this.tz.textContent} ${spokenTime(p.h, p.mi, p.s, Number(hour), this.look.hourFormat)}`);
+      if (firstPaint) this.tz.textContent = zoneLabel(zone, now);
       this.lastText = t;
       this.date.textContent = dateLabel(p);
       this.renderStatus();
@@ -284,29 +297,29 @@ export class ClockView {
     switch (st.kind) {
       case 'first':
         kind = 'ok';
-        text = '時刻サーバーに問い合わせ中';
+        text = L('時刻サーバーに問い合わせ中', 'Asking the time server');
         break;
       case 'unsynced':
         kind = 'stop';
-        text = c ? '未同期（端末の時計）' : '未同期：この端末の時計をそのまま表示しています';
+        text = c ? L('未同期（端末の時計）', 'Not synced (device clock)') : L('未同期：この端末の時計をそのまま表示しています', 'Not synced: showing this device’s own clock');
         break;
       case 'synced': {
         kind = 'ok';
-        text = c ? `同期済み ${errorLabel(st.errorMs)}` : `時刻サーバーと同期済み　誤差 ${errorLabel(st.errorMs)}`;
+        text = c ? L(`同期済み ${errorLabel(st.errorMs)}`, `Synced ${errorLabel(st.errorMs)}`) : L(`時刻サーバーと同期済み　誤差 ${errorLabel(st.errorMs)}`, `Synced with the time server   error ${errorLabel(st.errorMs)}`);
         const at = this.time.lastSyncAt();
-        if (at !== null) right = `${timeLabel(toJst(at), this.look.hourFormat)} に同期`;
+        if (at !== null) right = L(`${timeLabel(toZoned(at, currentZone()), this.look.hourFormat)} に同期`, `Synced at ${timeLabel(toZoned(at, currentZone()), this.look.hourFormat)}`);
         break;
       }
       case 'stale':
         kind = 'warn';
         if (st.reason === 'old')
           text = c
-            ? `同期が${sinceLabel(st.sinceMs)}止まっています`
-            : `同期が${sinceLabel(st.sinceMs)}止まっています。最大 ${errorLabel(st.errorMs)} ずれている可能性`;
-        else text = c ? `誤差 ${errorLabel(st.errorMs)}（回線が遅い）` : `回線が遅く、誤差が ${errorLabel(st.errorMs)} あります`;
+            ? L(`同期が${sinceLabel(st.sinceMs)}止まっています`, `No sync for ${sinceLabel(st.sinceMs)}`)
+            : L(`同期が${sinceLabel(st.sinceMs)}止まっています。最大 ${errorLabel(st.errorMs)} ずれている可能性`, `No sync for ${sinceLabel(st.sinceMs)}. May be off by up to ${errorLabel(st.errorMs)}`);
+        else text = c ? L(`誤差 ${errorLabel(st.errorMs)}（回線が遅い）`, `Error ${errorLabel(st.errorMs)} (slow network)`) : L(`回線が遅く、誤差が ${errorLabel(st.errorMs)} あります`, `Slow network: error ${errorLabel(st.errorMs)}`);
         break;
     }
-    if (this.time.syncing && st.kind !== 'first') right = '同期中…';
+    if (this.time.syncing && st.kind !== 'first') right = L('同期中…', 'Syncing…');
     const key = `${kind}|${text}|${right}`;
     if (key === this.lastStatusKey) return;
     this.lastStatusKey = key;
@@ -323,4 +336,10 @@ export class ClockView {
     this.ro.disconnect();
     this.root.remove();
   }
+}
+
+/** 読み上げ用の時刻 */
+function spokenTime(h: number, mi: number, s: number, hour12: number, f: 'h24' | 'h12en' | 'h12ja'): string {
+  if (f === 'h24') return L(`${h}時${mi}分${s}秒`, `${h}:${String(mi).padStart(2, '0')}:${String(s).padStart(2, '0')}`);
+  return L(`${h >= 12 ? '午後' : '午前'}${hour12}時${mi}分${s}秒`, `${hour12}:${String(mi).padStart(2, '0')}:${String(s).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`);
 }

@@ -5,7 +5,8 @@ import type { Appearance } from '../appearance/appearance';
 import { fontFamily } from '../appearance/appearance';
 import { applyAppearance, imageUrl } from '../appearance/apply';
 import { ClockView } from '../clock/clockView';
-import { hourParts, pad2, toJst } from '../clock/format';
+import { hourParts, pad2, toZoned } from '../clock/format';
+import { currentZone } from '../timeZone';
 import { EffectHost } from '../effects/host';
 import { type AnalogLayers, analogLayers } from '../clock/analogLayers';
 import { ANALOG_FRAME, type AnalogImages, drawAnalogDial, loadAnalogImages } from './analogFrame';
@@ -179,7 +180,7 @@ class VideoPip {
   private draw(): void {
     const now = this.time.now();
     const st = this.time.status();
-    const p = toJst(now);
+    const p = toZoned(now, currentZone());
     const { hour, period } = hourParts(p.h, this.a.hourFormat);
     // 小窓には同期の状態の文を出さない。秒を信じられないとき（未同期）は秒を「--」にする
     const trust = st.kind !== 'unsynced';

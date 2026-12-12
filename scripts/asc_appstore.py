@@ -651,14 +651,17 @@ def check_listing(listing, watch_dir=None):
         if dtype not in SIZES:
             errors.append(f"{dtype}: no size table in this script")
             continue
-        if not 1 <= len(s["files"]) <= 10:
-            errors.append(f"{dtype}: 1 to 10 screenshots per set (Apple), got {len(s['files'])}")
-        for rel in s["files"]:
-            try:
-                name, data, size, note = load_screenshot(os.path.join(ROOT, rel), SIZES[dtype])
-                print(f"  {dtype:22} {name:28} {size[0]}x{size[1]}  {len(data)} bytes" + (f"  ({note})" if note else ""))
-            except (ValueError, OSError) as e:
-                errors.append(f"{dtype}: {e}")
+        for locale, files in [("*", s["files"]), *(s.get("byLocale") or {}).items()]:
+            if locale != "*" and locale not in (listing.get("localizations") or {}):
+                errors.append(f"{dtype}: byLocale has {locale}, which is not in localizations")
+            if not 1 <= len(files) <= 10:
+                errors.append(f"{dtype} ({locale}): 1 to 10 screenshots per set (Apple), got {len(files)}")
+            for rel in files:
+                try:
+                    name, data, size, note = load_screenshot(os.path.join(ROOT, rel), SIZES[dtype])
+                    print(f"  {dtype:22} {locale:6} {name:28} {size[0]}x{size[1]}  {len(data)} bytes" + (f"  ({note})" if note else ""))
+                except (ValueError, OSError) as e:
+                    errors.append(f"{dtype}: {e}")
     watch = shots.get("watch")
     if watch:
         ok, msg, _ = watch_plan(watch, watch_dir)
@@ -1229,21 +1232,26 @@ def upload_screenshots(c, loc_name, loc_id, dtype, files, other_types_to_clear=(
 
 def step_screenshots(c):
     shots = c.listing["screenshots"]
+    # "files" are used for every language; "byLocale" replaces them for one language (e.g. English screenshots).
     loaded = []
     for s in shots["sets"]:
+        per_locale = {}
         try:
-            files = [load_screenshot(os.path.join(ROOT, rel), SIZES[s["displayType"]]) for rel in s["files"]]
+            for locale in c.listing["localizations"]:
+                rels = (s.get("byLocale") or {}).get(locale, s["files"])
+                files = [load_screenshot(os.path.join(ROOT, rel), SIZES[s["displayType"]]) for rel in rels]
+                per_locale[locale] = [(n, d) for n, d, _, _ in files]
         except (ValueError, OSError) as e:
             c.report.failed(f"Screenshots {s['displayType']}", str(e))
             continue
-        loaded.append((s["displayType"], [(n, d) for n, d, _, _ in files]))
+        loaded.append((s["displayType"], per_locale))
     for locale in c.listing["localizations"]:
         loc = c.version_locs.get(locale)
         if not loc or not loc.get("id"):
             c.report.failed(f"Screenshots ({locale})", "no version localization to put them in")
             continue
-        for dtype, files in loaded:
-            upload_screenshots(c, locale, loc["id"], dtype, files)
+        for dtype, per_locale in loaded:
+            upload_screenshots(c, locale, loc["id"], dtype, per_locale[locale])
 
     watch = shots.get("watch")
     if not watch:

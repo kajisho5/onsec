@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { dateLabel, errorLabel, hms, hourParts, sinceLabel, timeLabel, toJst } from './format';
+import { dateLabel, errorLabel, hms, hourParts, sinceLabel, timeLabel, toZoned } from './format';
 
-describe('toJst', () => {
-  it('UTC から 9 時間進めた日本時間になる（日付またぎも）', () => {
-    const p = toJst(Date.UTC(2026, 11, 12, 15, 30, 5, 999));
+describe('toZoned', () => {
+  it('日本時間は UTC から 9 時間進める（日付またぎも）', () => {
+    const p = toZoned(Date.UTC(2026, 11, 12, 15, 30, 5, 999), 'Asia/Tokyo');
     expect(hms(p)).toBe('00:30:05');
     expect(dateLabel(p)).toBe('2026年12月13日（日）');
   });
   it('ミリ秒は切り捨てて秒が早く変わらない', () => {
-    expect(hms(toJst(Date.UTC(2026, 0, 1, 0, 0, 0, 999.9)))).toBe('09:00:00');
+    expect(hms(toZoned(Date.UTC(2026, 0, 1, 0, 0, 0, 999.9), 'Asia/Tokyo'))).toBe('09:00:00');
+  });
+  it('ほかの地域：夏時間も地域の決まりどおり', () => {
+    // ニューヨーク：12月は UTC-5、7月は夏時間で UTC-4
+    expect(hms(toZoned(Date.UTC(2026, 11, 12, 15, 30, 5), 'America/New_York'))).toBe('10:30:05');
+    expect(hms(toZoned(Date.UTC(2026, 6, 1, 15, 30, 5), 'America/New_York'))).toBe('11:30:05');
+    expect(toZoned(Date.UTC(2026, 11, 13, 3, 0, 0), 'America/Los_Angeles')).toMatchObject({ d: 12, wd: 6, h: 19 });
+    expect(hms(toZoned(Date.UTC(2026, 11, 12, 15, 30, 5), 'UTC'))).toBe('15:30:05');
   });
 });
 
@@ -44,7 +51,7 @@ describe('hourParts（12時間表示）', () => {
     expect(hourParts(19, 'h12ja')).toEqual({ hour: '7', period: '午後' });
   });
   it('小さな文字用の表し方', () => {
-    const p = { y: 2026, mo: 12, d: 12, wd: '土', h: 19, mi: 46, s: 5 };
+    const p = { y: 2026, mo: 12, d: 12, wd: 6, h: 19, mi: 46, s: 5 };
     expect(timeLabel(p, 'h24')).toBe('19:46:05');
     expect(timeLabel(p, 'h12en')).toBe('7:46:05 PM');
     expect(timeLabel(p, 'h12ja')).toBe('午後7:46:05');
