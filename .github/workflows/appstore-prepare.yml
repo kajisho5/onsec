@@ -1,0 +1,54 @@
+# App Store：onsec を「審査に出す直前」まで用意する（scripts/asc_appstore.py）。審査には出さない。
+# docs/appstore/listing.json の中身（日本語・英語の説明文、カテゴリ、年齢区分、著作権、審査メモ、EU を除く配る国）と、
+# 価格、画面写真（docs/appstore/screenshots/）、ビルドを App Store Connect に入れる。何回動かしても大丈夫。
+# 「審査用に追加」→「審査へ提出」は持ち主が App Store Connect で押す（runway の決まり）。
+name: appstore-prepare
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "App Store のバージョン（ios/project.yml の MARKETING_VERSION と同じ）"
+        type: string
+        default: "1.0"
+      build:
+        description: "TestFlight のビルド番号"
+        type: string
+        required: true
+      price_jpy:
+        description: "価格（円。日本を基準に、ほかの国は Apple が自動で決める）"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appstore-prepare
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    # Apple のビルド処理を最大30分待つのと、画面写真の送信の分
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Python の道具（PyJWT 2.15.1、cryptography 50.0.2）
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet "PyJWT==2.15.1" "cryptography==50.0.2"
+      - name: App Store のバージョンを用意する（審査には出さない）
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          # 入力は環境変数で渡す（スクリプトの中に直接書かない）。形はスクリプトが確かめる
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+          PRICE_JPY: ${{ inputs.price_jpy }}
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -I scripts/asc_appstore.py --listing docs/appstore/listing.json \
+            --version "$VERSION" --build "$BUILD" --price-jpy "$PRICE_JPY"
