@@ -42,7 +42,9 @@ final class OrientationLock {
         guard isAvailable else { return }
         for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
             scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: current.mask)) { error in
+            // 失敗の知らせは、画面の処理（メインスレッド）以外から届く。@Sendable にしてメインスレッド専用の扱いを外す
+            // （外さないと、知らせが届いた時点でアプリが落ちる。シミュレーターで確認した）
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: current.mask)) { @Sendable error in
                 NSLog("onsec: 画面の向きを変えられませんでした: %@", error.localizedDescription)
             }
         }
