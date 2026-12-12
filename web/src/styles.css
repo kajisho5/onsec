@@ -163,10 +163,10 @@ body.idle { cursor: none; }
 .swatch { width: 30px; height: 30px; border: 1px solid #4a4d50; border-radius: 4px; padding: 0; background: none; cursor: pointer; }
 .swatch::-webkit-color-swatch-wrapper { padding: 0; }
 .swatch::-webkit-color-swatch { border: 0; border-radius: 3px; }
-.hex { width: 92px; background: #0f1112; color: var(--ui-tx); border: 1px solid var(--ui-btn); border-radius: 5px; padding: 5px 8px;
+.hex { width: 92px; min-width: 0; flex: 0 1 92px; background: #0f1112; color: var(--ui-tx); border: 1px solid var(--ui-btn); border-radius: 5px; padding: 5px 8px;
   font: 13px "Inter Variable", sans-serif; text-transform: uppercase; }
 .sel { flex: 1; min-width: 0; background: #0f1112; color: var(--ui-tx); border: 1px solid var(--ui-btn); border-radius: 6px; padding: 6px 8px; font: 13px var(--jp); }
-.seg { display: flex; border: 1px solid var(--ui-btn); border-radius: 6px; overflow: hidden; }
+.seg { display: flex; flex: none; border: 1px solid var(--ui-btn); border-radius: 6px; overflow: hidden; }
 .seg button { white-space: nowrap; background: none; border: 0; padding: 5px 12px; font-size: 13px; color: var(--ui-sub); cursor: pointer; font-family: var(--jp); }
 .seg button.on { background: #2a2d31; color: var(--ui-tx); }
 .warn-line { color: #E0A82E; font-size: 12px; padding: 0 0 8px 124px; display: flex; gap: 6px; line-height: 1.5; }
