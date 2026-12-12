@@ -127,6 +127,7 @@ body.idle { cursor: none; }
 .tpl:focus-visible { outline: 2px solid var(--ui-tx); outline-offset: 2px; }
 .tpl.face { background: var(--bg); height: 96px; padding: 6px 0 22px; }
 .tpl.face .analog { height: 100%; width: auto; }
+.tpl.face .face-thumb { height: 100%; width: auto; aspect-ratio: 1; object-fit: contain; border-radius: 50%; }
 .tpl-num { font-size: 28px; line-height: 1; font-feature-settings: "tnum" 1, "lnum" 1; }
 .tpl-label { position: absolute; left: 4px; right: 4px; bottom: 4px; font: 10.5px/1.4 var(--jp); color: #E8E6E1; background: rgba(0, 0, 0, .55);
   border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

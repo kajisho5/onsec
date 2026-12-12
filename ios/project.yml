@@ -51,6 +51,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        # フロート表示（ピクチャ・イン・ピクチャ）で、アプリを裏に回しても小窓の時計を進めるため
+        UIBackgroundModes: [audio]
         # 120Hz の画面で WebView も滑らかに描けるようにする
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false

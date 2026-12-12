@@ -44,6 +44,10 @@ struct ClockWebView: UIViewRepresentable {
         if OrientationLock.shared.isAvailable {
             config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "onsecOrientation")
         }
+        // フロート表示（本体のピクチャ・イン・ピクチャ）の窓口。対応していない端末では窓口を作らない（画面にボタンが出ない）
+        if ClockPip.shared.isSupported {
+            config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "onsecFloat")
+        }
 
         // 電池の残量を読む窓口（iPhone の Safari には残量を読む機能がないため、アプリが答える）
         config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "onsecBattery")
@@ -103,15 +107,40 @@ struct ClockWebView: UIViewRepresentable {
             return .cancel
         }
 
-        /// onsecBattery：{action: "get"} で電池の残量。onsecOrientation：画面の向き。{action: "get"} で今の向き、{action: "set", value: "portrait" | "landscape"} で変えた後の向きを返す
+        /// 画面の向き（onsecOrientation）、フロート表示（onsecFloat）、電池の残量（onsecBattery）の窓口
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
             guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.scheme == BundledWebHandler.scheme,
                   let body = message.body as? [String: Any], let action = body["action"] as? String
             else { return (nil, "受け付けない呼び出しです") }
+            if message.name == "onsecFloat" { return await floatMessage(action: action, body: body) }
             if message.name == "onsecBattery" {
                 guard action == "get" else { return (nil, "受け付けない呼び出しです") }
                 return (Self.battery(), nil)
             }
+            return orientationMessage(action: action, body: body)
+        }
+
+        /// フロート表示。{action: "update", params} で時刻と色を渡し、{action: "toggle", params} で開閉して "open" / "closed" を返す
+        private func floatMessage(action: String, body: [String: Any]) async -> (Any?, String?) {
+            guard let raw = body["params"] as? [String: Any] else { return (nil, "受け付けない呼び出しです") }
+            do {
+                let params = try ClockPip.Params(raw)
+                switch action {
+                case "update":
+                    ClockPip.shared.update(params)
+                    return (nil, nil)
+                case "toggle":
+                    return (try await ClockPip.shared.toggle(params), nil)
+                default:
+                    return (nil, "受け付けない呼び出しです")
+                }
+            } catch {
+                return (nil, error.localizedDescription)
+            }
+        }
+
+        /// 画面の向き。{action: "get"} で今の向き、{action: "set", value: "portrait" | "landscape"} で変えた後の向きを返す
+        private func orientationMessage(action: String, body: [String: Any]) -> (Any?, String?) {
             let lock = OrientationLock.shared
             switch action {
             case "get":

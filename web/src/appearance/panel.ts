@@ -22,7 +22,7 @@ import {
   luminance,
 } from './appearance';
 import { AnalogClock } from '../clock/analog';
-import { ANALOG_FACES } from '../clock/analogFaces';
+import { ANALOG_FACES, photoUrl } from '../clock/analogFaces';
 import { averageColor, imageUrl } from './apply';
 import { FONTS, FONT_CATS, type FontCat } from './fontCatalog';
 import { ensureBundledFont } from './fontLoader';
@@ -604,21 +604,29 @@ export class AppearancePanel {
       this.segRow('表示', [['digital', 'デジタル'], ['analog', 'アナログ']] as const, a.display, (v) => this.change({ display: v })),
     ];
     if (a.display === 'analog') {
-      rows.push(h('p', { class: 'sec' }, '文字盤'));
-      const grid = h('div', { class: 'tpl-grid face-grid' });
-      for (const f of ANALOG_FACES) {
+      const tile = (f: (typeof ANALOG_FACES)[number]) => {
         const on = f.id === a.analogFace;
         const btn = h('button', { class: on ? 'tpl face on' : 'tpl face', type: 'button' });
-        const preview = new AnalogClock(document);
-        preview.setFace(f.id);
-        preview.update({ y: 2026, mo: 1, d: 1, wd: '木', h: 10, mi: 8, s: 36 }, 0, 'tick', a.hourFormat, true);
-        btn.append(preview.svg, h('span', { class: 'tpl-label' }, f.label));
+        if (f.photo) {
+          // 実物風は画像が大きいので、一覧では縮めた見本の1枚だけを読む（選んだときに本物を読む）
+          btn.append(h('img', { src: photoUrl(f.photo.dir, 'thumb'), alt: '', className: 'face-thumb', decoding: 'async', loading: 'lazy' }));
+        } else {
+          const preview = new AnalogClock(document);
+          preview.setFace(f.id);
+          preview.update({ y: 2026, mo: 1, d: 1, wd: '木', h: 10, mi: 8, s: 36 }, 0, 'tick', a.hourFormat, true);
+          btn.append(preview.svg);
+        }
+        btn.append(h('span', { class: 'tpl-label' }, f.label));
         btn.setAttribute('aria-label', `文字盤「${f.label}」にする`);
         btn.setAttribute('aria-pressed', String(on));
         btn.addEventListener('click', () => this.change({ analogFace: f.id }));
-        grid.append(btn);
-      }
-      rows.push(grid);
+        return btn;
+      };
+      rows.push(h('p', { class: 'sec' }, '文字盤'));
+      rows.push(h('div', { class: 'tpl-grid face-grid' }, ...ANALOG_FACES.filter((f) => !f.photo).map(tile)));
+      rows.push(h('p', { class: 'sec' }, '実物風'));
+      rows.push(h('p', { class: 'note' }, '画像で描いた文字盤です。色の設定は効きません（背景とエフェクトは効きます）。'));
+      rows.push(h('div', { class: 'tpl-grid face-grid' }, ...ANALOG_FACES.filter((f) => f.photo).map(tile)));
       rows.push(
         this.segRow('秒針の動き', [['tick', '1秒ごと'], ['sweep', 'なめらか']] as const, a.secondMotion, (v) =>
           this.change({ secondMotion: v }),

@@ -11,6 +11,7 @@ import { SLOT_COUNT, collectGarbage, loadAppearance, loadSlot, saveAppearance } 
 import { ClockView } from './clock/clockView';
 import { EffectHost, webgl2Supported } from './effects/host';
 import { FloatController, floatSupported } from './float/float';
+import { NativeFloat } from './float/nativeFloat';
 import { inApp, timeUrl } from './env';
 import { NativeOrientation, orientationLabel } from './orientation';
 import { watchBattery } from './battery';
@@ -60,9 +61,14 @@ const btn = (label: string, cls: string) => {
 };
 const floatBtn = btn('フロート表示', 'with-icon float-btn');
 const lookBtn = btn('見た目', 'look-btn');
-// フロート表示は PC 向け。iPhone など指で触る端末では出さない
+// フロート表示：iPhone アプリの中は本体のピクチャ・イン・ピクチャ（アプリ側が描く）。
+// ブラウザでは PC だけ（指で触る端末のブラウザでは、裏に回すと小窓の時計が止まるおそれがあるため出さない）
+const nativeFloat = NativeFloat.find(window);
 const touchOnly = window.matchMedia('(pointer: coarse)').matches;
-if (floatSupported() && !touchOnly) tools.append(floatBtn);
+if (nativeFloat || (floatSupported() && !touchOnly)) tools.append(floatBtn);
+const sendNativeFloat = () => {
+  nativeFloat?.update(() => time.floatSnapshot(), appearance).catch((e) => console.warn('小窓に時刻を渡せませんでした:', e));
+};
 tools.append(lookBtn);
 stage.append(tools);
 
@@ -128,6 +134,7 @@ const apply = async (a: Appearance) => {
   fx?.set(a, true);
   await view.remeasure(fontFamily(a.font), a.weight);
   await float.setAppearance(a);
+  sendNativeFloat();
 };
 
 const panel = new AppearancePanel(
@@ -154,6 +161,17 @@ lookBtn.addEventListener('click', () => {
   document.body.classList.add('panel-open');
 });
 floatBtn.addEventListener('click', () => {
+  if (nativeFloat) {
+    floatBtn.disabled = true;
+    nativeFloat
+      .toggle(() => time.floatSnapshot(), appearance)
+      .catch((e) => {
+        console.warn(e);
+        alert(`フロート表示を開けませんでした（${e instanceof Error ? e.message : String(e)}）`);
+      })
+      .finally(() => (floatBtn.disabled = false));
+    return;
+  }
   float.toggle().catch((e) => {
     console.warn(e);
     alert('フロート表示を開けませんでした。ブラウザの設定で小窓（ピクチャー・イン・ピクチャー）が許可されているか確かめてください');
@@ -170,6 +188,7 @@ window.addEventListener('keydown', (e) => {
 time.onChange(() => {
   view.renderStatus();
   float.renderStatus();
+  sendNativeFloat();
 });
 time.start();
 keepScreenOn();

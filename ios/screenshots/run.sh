@@ -106,3 +106,33 @@ grep -v '^#' "$here/shots.txt" | while read -r kind name orient look; do
   rm -f "$raw"
 done
 ls -la "$out/shots"/*
+
+step "3) フロート表示"
+# 3) フロート表示：開いてから、アプリを裏に回し（設定アプリを開く）、小窓の時計が進み続けるかを見る。
+#    シミュレーターが小窓に対応していないこともあるので、ここでは失敗にせず記録だけ残す（結果は人が見る）
+launch "$iphone" "$out/logs/float.log" -onsec.orientation landscape -onsecFloatTest YES || true
+wait_ready "$out/logs/float.log" 90 || true
+sleep 10
+lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-open.png"
+lim 60 xcrun simctl launch "$iphone" com.apple.Preferences >/dev/null || true
+sleep 10
+lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-bg-1.png"
+sleep 3
+lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-bg-2.png"
+sleep 20
+lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-bg-3.png"
+grep -E 'onsec-(pip|debug float)' "$out/logs/float.log" || echo "小窓の記録がありません"
+
+step "4) フロート表示（アナログ）"
+# 4) フロート表示（アナログ）：文字盤の画像が小窓に届き、裏に回しても針が進むかを見る（3 と同じく記録だけ残す）
+analog_json="$(python3 -c "import json,sys,base64; print(base64.b64encode(json.dumps(json.load(open(sys.argv[1]))['analog']).encode()).decode())" "$here/appearances.json")"
+launch "$iphone" "$out/logs/float-analog.log" -onsec.orientation landscape -onsecFloatTest YES -onsecAppearance "$analog_json" || true
+wait_ready "$out/logs/float-analog.log" 90 || true
+sleep 10
+lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-analog-open.png"
+lim 60 xcrun simctl launch "$iphone" com.apple.Preferences >/dev/null || true
+sleep 10
+lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-analog-bg-1.png"
+sleep 3
+lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-analog-bg-2.png"
+grep -E 'onsec-(pip|debug (float|error|rejection|console))' "$out/logs/float-analog.log" || echo "小窓（アナログ）の記録がありません"

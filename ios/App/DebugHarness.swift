@@ -7,6 +7,7 @@ import WebKit
 /// - 起動引数 `-onsecAppearance <JSON を base64 にしたもの>`：見た目の設定を最初に入れる（localStorage の onsec.appearance.v1）。
 ///   JSON のままだと起動引数が plist として読まれてしまうため base64 にする
 /// - 起動引数 `-onsec.orientation portrait|landscape`：向き（OrientationLock が UserDefaults から読む）
+/// - 起動引数 `-onsecFloatTest YES`：開いて 8 秒後に「フロート表示」を押す（小窓の確認用）
 @MainActor
 final class DebugHarness: NSObject, WKScriptMessageHandler {
     static let shared = DebugHarness()
@@ -40,6 +41,10 @@ final class DebugHarness: NSObject, WKScriptMessageHandler {
         })();
         """
         ucc.addUserScript(WKUserScript(source: probe, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if UserDefaults.standard.bool(forKey: "onsecFloatTest") {
+            let press = "addEventListener('load', () => setTimeout(() => { const b = document.querySelector('.float-btn'); window.webkit.messageHandlers.onsecDebug.postMessage('float-button: ' + (b ? 'found' : 'missing')); b?.click(); }, 8000));"
+            ucc.addUserScript(WKUserScript(source: press, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
