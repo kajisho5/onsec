@@ -76,11 +76,9 @@ button { font: inherit; color: inherit; }
 body.pip { background: var(--bg) var(--bg-image) center / cover no-repeat; position: relative; }
 .clock.compact { padding: 8px 12px 8px; }
 .clock.compact .clock-top { display: none; }
-.clock.compact .clock-status { font-size: 12px; min-height: 20px; gap: 7px; }
-.clock.compact .mark { width: 8px; height: 8px; }
-.clock.compact .resync { display: none; }
-.clock.compact .st-right { display: none; }
-@media (min-width: 440px) { .clock.compact .st-right { display: inline; } }
+/* 小窓には同期の状態の文を出さない。未同期のときは秒を薄くして、信じられないことだけ伝える */
+.clock.compact .clock-status { display: none; }
+.clock.compact[data-status="stop"] .ss { opacity: 0.2; }
 
 /* ボタン */
 .btn { border: 1px solid var(--ui-btn); background: var(--ui-bg); color: var(--ui-tx); border-radius: 6px;

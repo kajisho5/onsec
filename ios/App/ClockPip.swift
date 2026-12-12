@@ -20,7 +20,7 @@ final class ClockPip: NSObject {
     /// 小窓の絵の大きさ。デジタルは横長、アナログは上に正方形の文字盤・下に同期の状態の1行
     /// （アナログは web/src/float/analogFrame.ts の ANALOG_FRAME と同じ）
     private static let digitalSize = CGSize(width: 600, height: 200)
-    private static let analogSize = CGSize(width: 480, height: 560)
+    private static let analogSize = CGSize(width: 480, height: 480)
 
     let displayLayer = AVSampleBufferDisplayLayer()
     private var controller: AVPictureInPictureController?
@@ -356,7 +356,9 @@ extension ClockPip {
             let format = p?.hourFormat ?? "h24"
             let parts = unixMs.map { Jst($0) }
             let hp = parts.map { Face.hourParts($0.h, format) }
-            let digits = parts.map { "\(hp!.hour):" + String(format: "%02d:%02d", $0.mi, $0.s) } ?? "--:--:--"
+            // 小窓には同期の状態の文を出さない。秒を信じられないとき（未同期）は秒を「--」にする
+            let trust = trustSeconds
+            let digits = parts.map { "\(hp!.hour):" + String(format: "%02d:", $0.mi) + (trust ? String(format: "%02d", $0.s) : "--") } ?? "--:--:--"
             let period = hp?.period ?? ""
             let digitColor = stopped ? (p?.stop ?? .systemRed) : (p?.digit ?? .white)
             let sepColor = stopped ? digitColor : (p?.separator ?? .gray)
@@ -370,7 +372,7 @@ extension ClockPip {
             let periodProbe = UIFont.systemFont(ofSize: 30, weight: .semibold)
             let probeWidth = (digits as NSString).size(withAttributes: [.font: probe]).width
                 + (period.isEmpty ? 0 : (period as NSString).size(withAttributes: [.font: periodProbe]).width + 8)
-            let size = min(100 * rect.width * 0.88 / max(probeWidth, 1), rect.height * 0.52)
+            let size = min(100 * rect.width * 0.88 / max(probeWidth, 1), rect.height * 0.72)
             let font = UIFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
             let text = NSMutableAttributedString()
             if !period.isEmpty {
@@ -385,28 +387,11 @@ extension ClockPip {
                 ]))
             }
             let ts = text.size()
-            text.draw(at: CGPoint(x: (rect.width - ts.width) / 2, y: rect.height * 0.40 - ts.height / 2))
-
-            drawStatus(in: rect, fontSize: rect.height * 0.12, centerY: rect.height * 0.78)
-        }
-
-        /// 同期の状態の1行。正常は補足の色だけ、手を出す必要があるときだけ形と色を付ける
-        private func drawStatus(in rect: CGRect, fontSize: CGFloat, centerY: CGFloat) {
-            let lineColor: UIColor = switch mark {
-            case .none: p?.sub ?? .gray
-            case .warn: p?.warn ?? .systemYellow
-            case .stop: p?.stop ?? .systemRed
-            }
-            let prefix = switch mark { case .none: ""; case .warn: "▲ "; case .stop: "■ " }
-            let small = UIFont.systemFont(ofSize: fontSize, weight: .medium)
-            let line = NSAttributedString(string: prefix + status, attributes: [.font: small, .foregroundColor: lineColor])
-            let ls = line.size()
-            let x = max(8, (rect.width - ls.width) / 2)
-            line.draw(in: CGRect(x: x, y: centerY - ls.height / 2, width: rect.width - x * 2, height: ls.height))
+            text.draw(at: CGPoint(x: (rect.width - ts.width) / 2, y: rect.height * 0.5 - ts.height / 2))
         }
 
         /// アナログ（web/src/float/analogFrame.ts の drawAnalogDial と同じ並べ方）。
-        /// 上の正方形に文字盤、下に同期の状態の1行。「更新が止まりました」の絵は針を出さない
+        /// 文字盤だけの正方形（同期の状態の文は出さない）。「更新が止まりました」の絵は針を出さない
         func drawAnalog(in rect: CGRect, layers l: AnalogLayers) {
             background.setFill()
             UIRectFill(rect)
@@ -484,7 +469,6 @@ extension ClockPip {
                 if trust, l.secondStyle == "hand" || l.secondStyle == "dot" { hand(l.second, a.second) }
                 l.cap.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
             }
-            drawStatus(in: rect, fontSize: 22, centerY: side + (rect.height - side) / 2)
         }
 
         /// 文字の下の線（ベースライン）を baselineY に合わせ、左右の真ん中に置く

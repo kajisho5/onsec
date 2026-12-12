@@ -5,7 +5,7 @@ import type { Appearance } from '../appearance/appearance';
 import { fontFamily } from '../appearance/appearance';
 import { applyAppearance, imageUrl } from '../appearance/apply';
 import { ClockView } from '../clock/clockView';
-import { errorLabel, hourParts, pad2, sinceLabel, toJst } from '../clock/format';
+import { hourParts, pad2, toJst } from '../clock/format';
 import { EffectHost } from '../effects/host';
 import { type AnalogLayers, analogLayers } from '../clock/analogLayers';
 import { ANALOG_FRAME, type AnalogImages, drawAnalogDial, loadAnalogImages } from './analogFrame';
@@ -108,7 +108,7 @@ class VideoPip {
     private readonly onClosed: () => void,
   ) {
     this.canvas.width = 720;
-    this.canvas.height = 270;
+    this.canvas.height = 220;
     this.videoEl.muted = true;
     this.videoEl.playsInline = true;
   }
@@ -181,22 +181,14 @@ class VideoPip {
     const st = this.time.status();
     const p = toJst(now);
     const { hour, period } = hourParts(p.h, this.a.hourFormat);
-    const t = `${hour}:${pad2(p.mi)}:${pad2(p.s)}`;
-    let color = this.a.sub;
-    let text = '';
-    let mark: 'ok' | 'warn' | 'stop' = 'ok';
-    if (st.kind === 'synced') text = `同期済み ${errorLabel(st.errorMs)}`;
-    else if (st.kind === 'first') text = '時刻サーバーに問い合わせ中';
-    else if (st.kind === 'unsynced') ((text = '未同期（端末の時計）'), (color = this.a.stop), (mark = 'stop'));
-    else
-      ((text = st.reason === 'old' ? `同期が${sinceLabel(st.sinceMs)}止まっています` : `誤差 ${errorLabel(st.errorMs)}（回線が遅い）`),
-        (color = this.a.warn),
-        (mark = 'warn'));
+    // 小窓には同期の状態の文を出さない。秒を信じられないとき（未同期）は秒を「--」にする
+    const trust = st.kind !== 'unsynced';
+    const t = `${hour}:${pad2(p.mi)}:${trust ? pad2(p.s) : '--'}`;
     const analog = this.a.display === 'analog' ? this.analog : null;
-    const key = `${period}${t}|${text}|${JSON.stringify(this.a)}|${analog?.layers.key ?? ''}`;
+    const key = `${period}${t}|${st.kind}|${JSON.stringify(this.a)}|${analog?.layers.key ?? ''}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
-    const frame = analog ? ANALOG_FRAME : { width: 720, height: 270 };
+    const frame = analog ? ANALOG_FRAME : { width: 720, height: 220 };
     if (this.canvas.width !== frame.width || this.canvas.height !== frame.height) {
       this.canvas.width = frame.width;
       this.canvas.height = frame.height;
@@ -217,11 +209,7 @@ class VideoPip {
       c.fillRect(0, 0, W, H);
     }
     if (analog) {
-      drawAnalogDial(c, W, analog.layers, analog.images, p, this.a.hourFormat, st.kind !== 'unsynced', this.a);
-      const fs = 22;
-      c.font = `400 ${fs}px "Hiragino Sans", "Noto Sans JP Variable", sans-serif`;
-      const tw = c.measureText(text).width + fs * 1.2;
-      drawStatus(c, (W - tw) / 2, W + (H - W) / 2 + fs * 0.35, fs, mark, color, text);
+      drawAnalogDial(c, W, analog.layers, analog.images, p, this.a.hourFormat, trust, this.a);
       return;
     }
     // 数字（幅をそろえて描く）
@@ -236,11 +224,12 @@ class VideoPip {
     const pw = period ? c.measureText(period).width + 8 : 0;
     const digitsW = (t.length - 2) * dw + sw * 2;
     const total = digitsW + pw;
-    const size = Math.min(((W * 0.92) / total) * 100, H * 0.62);
+    const size = Math.min(((W * 0.92) / total) * 100, H * 0.8);
     const k = size / 100;
     c.textBaseline = 'alphabetic';
     let x = (W - total * k) / 2;
-    const y = H * 0.66;
+    // 数字の高さ（約 0.72 倍）の真ん中を小窓の真ん中に合わせる
+    const y = H / 2 + size * 0.36;
     if (period) {
       c.font = pFont(size * 0.3);
       c.fillStyle = this.a.sub;
@@ -256,38 +245,5 @@ class VideoPip {
       c.fillText(ch, x + w / 2, y);
       x += w;
     }
-    // 同期の状態（形＋文＋色）
-    const fs = Math.round(H * 0.085);
-    drawStatus(c, (W - total * k) / 2, H * 0.88, fs, mark, color, text);
   }
-}
-
-/** 同期の状態の1行（形＋文＋色）。left は形の左端、by は文字の下端 */
-function drawStatus(
-  c: CanvasRenderingContext2D,
-  left: number,
-  by: number,
-  fs: number,
-  mark: 'ok' | 'warn' | 'stop',
-  color: string,
-  text: string,
-): void {
-  c.fillStyle = color;
-  c.strokeStyle = color;
-  c.lineWidth = 2;
-  if (mark === 'ok') {
-    c.beginPath();
-    c.arc(left + fs * 0.4, by - fs * 0.35, fs * 0.3, 0, Math.PI * 2);
-    c.stroke();
-  } else if (mark === 'warn') {
-    c.beginPath();
-    c.moveTo(left + fs * 0.4, by - fs * 0.8);
-    c.lineTo(left + fs * 0.85, by);
-    c.lineTo(left - fs * 0.05, by);
-    c.fill();
-  } else c.fillRect(left + fs * 0.05, by - fs * 0.75, fs * 0.7, fs * 0.7);
-  c.font = `400 ${fs}px "Hiragino Sans", "Noto Sans JP Variable", sans-serif`;
-  c.textAlign = 'left';
-  c.textBaseline = 'alphabetic';
-  c.fillText(text, left + fs * 1.2, by);
 }
