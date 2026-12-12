@@ -7,6 +7,9 @@ here="$(cd "$(dirname "$0")" && pwd)"
 bundle_id="com.seventhwell.onsec"
 
 # 1つの操作に時間の上限を付ける。シミュレーターの操作が返ってこないと、記録が残らないまま全体が打ち切られるため
+# 画面写真の上限。CI の macOS ランナーでは、背景エフェクトが動いている画面の撮影に1分を超えることがある（2026-12-12 の実行で 60 秒を超えて失敗）
+SHOT_LIMIT=180
+
 lim() { # 秒 コマンド...
   local secs="$1" rc=0; shift
   "$@" & local pid=$!
@@ -80,7 +83,7 @@ step "1) 動作確認"
 run_app "$iphone" smoke landscape standard
 wait_ready "$out/logs/smoke.log" 90 || true
 sleep 8
-lim 60 xcrun simctl io "$iphone" screenshot "$out/logs/smoke.png"
+lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/smoke.png"
 cat "$out/logs/smoke.log" || true
 grep -q 'onsec-debug state' "$out/logs/smoke.log" || { echo "画面の状態が記録されていません（画面が開いていない可能性）"; exit 1; }
 if grep -E 'onsec-debug (error|rejection|csp|console.error)' "$out/logs/smoke.log"; then echo "画面の中でエラーが出ています"; exit 1; fi
@@ -96,7 +99,7 @@ grep -v '^#' "$here/shots.txt" | while read -r kind name orient look; do
   sleep 2
   mkdir -p "$out/shots/$kind"
   raw="$out/shots/$kind/$name.raw.png"
-  lim 60 xcrun simctl io "$dev" screenshot "$raw"
+  lim "$SHOT_LIMIT" xcrun simctl io "$dev" screenshot "$raw"
   if grep -E 'onsec-debug (error|rejection|csp|console.error)' "$out/logs/$kind-$name.log"; then echo "$kind $name: 画面の中でエラー"; exit 1; fi
   # 横向きで撮った画像は縦の向きのまま保存されるので、横に直す
   python3 "$here/orient.py" "$raw" "$out/shots/$kind/$name.png" "$orient"
