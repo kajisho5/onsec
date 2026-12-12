@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0C0D">
+  <meta name="description" content="時刻サーバーで秒まで合わせた日本時間を、iPhone の画面いっぱいに出す現場用の時計。誤差も数字で出します。">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>onsec — 秒まで合った現場時計</title>
+  <script type="module" crossorigin src="/assets/noto-sans-jp-CZYmmAns.js"></script>
+  <script type="module" crossorigin src="/assets/time-D0cJyCpA.js"></script>
+  <script type="module" crossorigin src="/assets/lp-9-DpqaKn.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/noto-sans-jp-CN2o7boR.css">
+  <link rel="stylesheet" crossorigin href="/assets/pages-BQm9y3b3.css">
+<link rel="manifest" href="/manifest.webmanifest"></head>
+<body>
+<div class="hero">
+<div class="wrap bar"><a class="name" href="/about/">onsec</a><a class="lang" href="/en/about/" hreflang="en" lang="en">English</a></div>
+<div class="wrap face-wrap">
+  <div class="date" data-date>&nbsp;</div>
+  <div class="face num" data-clock role="timer" aria-live="off">--<i>:</i>--<i>:</i>--</div>
+  <div class="status" data-status data-kind="wait" role="status">時刻サーバーに問い合わせ中</div>
+</div>
+<div class="wrap">
+  <h1>秒まで合った時計を、<br>現場に。</h1>
+  <p class="lead">上の時計は、このページで動いている本物です。<br>アプリも同じ方法で合わせます。</p>
+  <div class="cta"><a class="btn primary" href="https://apps.apple.com/app/id6846366567">App Store で入手</a><a class="btn" href="/">ブラウザで開く</a></div>
+</div>
+</div>
+<main class="wrap">
+<section><h2>秒まで合わせる</h2><p>時刻サーバーに8回問い合わせ、行き来がいちばん速かった1回を使って合わせます。行き来にかかった時間の半分を誤差として、画面に数字で出します。</p><svg class="diag" viewBox="0 0 360 180" role="img" aria-label="合わせ方の図" font-family="Inter Variable, Noto Sans JP Variable, sans-serif" font-size="12">
+  <text x="22" y="16" fill="#8E9195">iPhone</text><text x="338" y="16" fill="#8E9195" text-anchor="end">時刻サーバー</text>
+  <line x1="40" y1="28" x2="40" y2="160" stroke="#3A3D40"/><line x1="320" y1="28" x2="320" y2="160" stroke="#3A3D40"/>
+  <line x1="40" y1="48" x2="320" y2="88" stroke="#E8E6E1" stroke-width="1.5"/><polygon points="320,88 309,81 307,90" fill="#E8E6E1"/>
+  <line x1="320" y1="88" x2="40" y2="128" stroke="#E8E6E1" stroke-width="1.5"/><polygon points="40,128 51,121 53,130" fill="#E8E6E1"/>
+  <circle cx="320" cy="88" r="4" fill="#E8E6E1"/><text x="312" y="74" fill="#E8E6E1" text-anchor="end">サーバーの時刻</text>
+  <text x="48" y="44" fill="#B5B3AE">送る</text><text x="48" y="146" fill="#B5B3AE">受け取る</text>
+  <line x1="28" y1="48" x2="28" y2="128" stroke="#8E9195"/><text x="22" y="176" fill="#8E9195">行き来の時間</text>
+</svg></section>
+<section><h2>ふだんは時計だけ</h2><p>数字のほかは何も出しません。タップすると日付と同期の状態が出ます。時刻がずれているときだけ、▲（注意）と■（未同期）が消えずに残ります。</p><div class="shot"><img src="/lp/std.webp" width="1221" height="570" alt="時計だけを出したアプリの画面" loading="lazy"></div></section>
+<section><h2>横でも縦でも</h2><p>アプリは横画面で開きます。タップして「縦にする」を押すと縦に固定され、次に開いたときもその向きで出ます。</p></section>
+<section><h2>見た目は自由</h2><p>テンプレート20種、書体47種、背景の動き20種。色や背景の画像も変えられます。</p><div class="pair"><img src="/lp/neon.webp" width="1221" height="570" alt="ネオンの見た目" loading="lazy"><img src="/lp/highvis.webp" width="1221" height="570" alt="高視認の見た目" loading="lazy"></div></section>
+<section><h2>何も集めません</h2><p>アカウントも広告も解析もありません。設定は端末の中にだけ保存します。</p><p><a href="/privacy/">プライバシーポリシー</a></p></section>
+</main>
+<div class="wrap"><footer><a href="/privacy/">プライバシーポリシー</a><a href="/support/">サポート</a><span>© 2026 SEVENTHWELL</span></footer></div>
+</body>
+</html>
