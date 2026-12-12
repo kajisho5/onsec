@@ -12,6 +12,7 @@ import { ClockView } from './clock/clockView';
 import { EffectHost, webgl2Supported } from './effects/host';
 import { FloatController, floatSupported } from './float/float';
 import { NativeOrientation, orientationLabel } from './orientation';
+import { watchBattery } from './battery';
 import { TimeService } from './time';
 import { keepScreenOn } from './wakeLock';
 
@@ -27,6 +28,8 @@ for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
   document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
 }
 const view = new ClockView(window, stage, time, { compact: false });
+// 電池の残量（iPhone はアプリの中だけ。読めない端末では出さない）
+watchBattery(window, (r) => view.setBattery(r));
 
 // 背景エフェクト。重くて軽くしたときなどは、画面の下に短く知らせる
 const note = document.createElement('div');

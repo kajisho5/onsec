@@ -182,3 +182,13 @@ body.idle { cursor: none; }
   .row.sub-row, .warn-line, .note.indent { padding-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .tools, .clock-top, .clock-status { transition: none; } }
+
+/* 電池の残量。ふだんは日付の横（タップで出る）。少ないときは右上に出し続ける */
+.batt { display: inline-flex; align-items: center; gap: 6px; margin-left: 0.4em; font-variant-numeric: tabular-nums; }
+.batt-icon { width: 26px; height: 13px; flex: none; }
+.batt.low { color: var(--warn); }
+.batt-low { position: fixed; top: calc(env(safe-area-inset-top) + 14px); right: calc(env(safe-area-inset-right) + 18px); display: flex; align-items: center; gap: 6px; color: var(--warn); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; z-index: 5; }
+.batt-low .mk { font-size: 0.9em; }
+body:not(.idle) .batt-low, body.panel-open .batt-low { display: none; }
+.clock.compact .batt-low { display: none; }
+.batt[hidden], .batt-low[hidden] { display: none; }
