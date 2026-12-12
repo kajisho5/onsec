@@ -2,9 +2,11 @@ import SwiftUI
 
 /// onsec（現場時計）の Web 版を、iPhone アプリの中で全画面に開く。
 /// 時刻合わせ・表示・見た目の設定はすべて Web 側（https://onsec.kajisho5.workers.dev）にある。
-/// アプリ側が足すのは「画面を消さない」「状態バーとホームバーを隠す」「開けないときの案内」だけ。
+/// アプリ側が足すのは「画面を消さない」「状態バーとホームバーを隠す」「開けないときの案内」「画面の向きの固定」だけ。
 @main
 struct OnSecApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     var body: some Scene {
         WindowGroup {
             ClockScreen()
@@ -34,6 +36,7 @@ struct ClockScreen: View {
         }
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
+        .onAppear { OrientationLock.shared.apply() }
         .onChange(of: phase, initial: true) { _, now in
             // 時計を出している間は、画面が自動で消えないようにする
             UIApplication.shared.isIdleTimerDisabled = (now == .active)
