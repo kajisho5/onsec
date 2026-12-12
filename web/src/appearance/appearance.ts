@@ -1,4 +1,5 @@
 // 見た目の設定：型、初期値、テンプレート、見分けやすさ（コントラスト比）の計算
+import type { HourFormat } from '../clock/format';
 import { FONTS, type FontDef } from './fontCatalog';
 
 /** 同梱書体の id（一覧は fontCatalog.ts）。'Inter' 'JetBrains Mono' 'Noto Sans JP' 'DSEG7' は前からある id */
@@ -43,6 +44,19 @@ export const TRANSITION_LABEL: Record<Transition, string> = {
   blur: 'ぼかし',
 };
 
+/** 表示の形 */
+export type DisplayMode = 'digital' | 'analog';
+/** アナログの文字盤（一覧は clock/analogFaces.ts） */
+export const ANALOG_FACE_IDS = [
+  'station', 'countdown', 'minimal', 'roman', 'numerals', 'bold',
+  'dotsec', 'radar', 'quarter', 'h24', 'dual', 'outline',
+] as const;
+export type AnalogFaceId = (typeof ANALOG_FACE_IDS)[number];
+/** 秒針の動き：1秒ごと（正しい秒の瞬間に1目盛り）／なめらか */
+export type SecondMotion = 'tick' | 'sweep';
+export const HOUR_FORMATS = ['h24', 'h12en', 'h12ja'] as const;
+export type { HourFormat };
+
 export type Appearance = {
   digit: string;
   separator: string;
@@ -55,6 +69,10 @@ export type Appearance = {
   weight: number;
   effect: EffectSettings;
   transition: Transition;
+  display: DisplayMode;
+  analogFace: AnalogFaceId;
+  secondMotion: SecondMotion;
+  hourFormat: HourFormat;
 };
 
 export const DEFAULT_EFFECT: EffectSettings = {
@@ -80,6 +98,10 @@ export const DEFAULT: Appearance = {
   weight: 600,
   effect: DEFAULT_EFFECT,
   transition: 'slide',
+  display: 'digital',
+  analogFace: 'station',
+  secondMotion: 'tick',
+  hourFormat: 'h24',
 };
 
 /** テンプレート1つ分の値から Appearance を作る（切り替わり方は使う人が選んだものを残すので、ここでは初期値） */
@@ -103,6 +125,10 @@ function tpl(
       weight: v.weight,
       effect: v.effect,
       transition: DEFAULT.transition,
+      display: DEFAULT.display,
+      analogFace: DEFAULT.analogFace,
+      secondMotion: DEFAULT.secondMotion,
+      hourFormat: DEFAULT.hourFormat,
     },
   };
 }
@@ -181,6 +207,10 @@ export function sanitize(raw: unknown): Appearance {
       : raw && typeof raw === 'object'
         ? 'instant'
         : DEFAULT.transition,
+    display: r.display === 'analog' ? 'analog' : 'digital',
+    analogFace: ANALOG_FACE_IDS.includes(r.analogFace as AnalogFaceId) ? (r.analogFace as AnalogFaceId) : DEFAULT.analogFace,
+    secondMotion: r.secondMotion === 'sweep' ? 'sweep' : 'tick',
+    hourFormat: HOUR_FORMATS.includes(r.hourFormat as HourFormat) ? (r.hourFormat as HourFormat) : DEFAULT.hourFormat,
   };
   const bg = r.background as Record<string, unknown> | undefined;
   if (bg?.kind === 'color' && isHex(bg.color)) out.background = { kind: 'color', color: bg.color };

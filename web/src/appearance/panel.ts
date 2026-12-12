@@ -4,6 +4,7 @@ import { EFFECTS, type EffectGroup } from '../effects/catalog';
 import {
   type Appearance,
   DEFAULT,
+  type HourFormat,
   type EffectSettings,
   PARTICLE_COUNTS,
   TRANSITIONS,
@@ -20,6 +21,8 @@ import {
   isHex,
   luminance,
 } from './appearance';
+import { AnalogClock } from '../clock/analog';
+import { ANALOG_FACES } from '../clock/analogFaces';
 import { averageColor, imageUrl } from './apply';
 import { FONTS, FONT_CATS, type FontCat } from './fontCatalog';
 import { ensureBundledFont } from './fontLoader';
@@ -135,6 +138,8 @@ export class AppearancePanel {
     b.append(tiles);
     if (this.message) b.append(h('p', { class: 'note', role: 'status' }, this.message));
 
+    b.append(...this.displayRows());
+
     b.append(this.colorRow('数字の色', 'digit'));
     const c = await this.contrast();
     if (c !== null && c.ratio < MIN_CONTRAST)
@@ -195,9 +200,14 @@ export class AppearancePanel {
       const cur = this.value.effect;
       const fx = v.effect;
       // 切り替わり方と、粒子の数・省電力などの端末に合わせた設定は今のままにする
+      // 切り替わり方・表示の形（デジタル／アナログ）・時刻の表し方も今のまま
       this.change({
         ...v,
         transition: this.value.transition,
+        display: this.value.display,
+        analogFace: this.value.analogFace,
+        secondMotion: this.value.secondMotion,
+        hourFormat: this.value.hourFormat,
         effect: fx.id === 'none' ? { ...cur, id: 'none' } : { ...cur, id: fx.id, strength: fx.strength, speed: fx.speed, color: fx.color },
       });
     });
@@ -511,6 +521,56 @@ export class AppearancePanel {
     const c = h('input', { type: 'checkbox', id, checked: value, class: 'check' });
     c.addEventListener('change', () => commit(c.checked));
     return h('div', { class: 'row sub-row check-row' }, c, h('label', { htmlFor: id }, label));
+  }
+
+  /** 2〜3択のボタン */
+  private segRow<T extends string>(label: string, options: readonly [T, string][], value: T, commit: (v: T) => void): HTMLElement {
+    const seg = h('div', { class: 'seg', role: 'group' });
+    seg.setAttribute('aria-label', label);
+    for (const [v, text] of options) {
+      const btn = h('button', { type: 'button', class: v === value ? 'on' : '' }, text);
+      btn.setAttribute('aria-pressed', String(v === value));
+      btn.addEventListener('click', () => commit(v));
+      seg.append(btn);
+    }
+    return h('div', { class: 'row' }, h('span', { class: 'k' }, label), seg);
+  }
+
+  /** 表示の形（デジタル／アナログ）、アナログの文字盤と秒針、時刻の表し方 */
+  private displayRows(): HTMLElement[] {
+    const a = this.value;
+    const rows: HTMLElement[] = [
+      this.segRow('表示', [['digital', 'デジタル'], ['analog', 'アナログ']] as const, a.display, (v) => this.change({ display: v })),
+    ];
+    if (a.display === 'analog') {
+      rows.push(h('p', { class: 'sec' }, '文字盤'));
+      const grid = h('div', { class: 'tpl-grid face-grid' });
+      for (const f of ANALOG_FACES) {
+        const on = f.id === a.analogFace;
+        const btn = h('button', { class: on ? 'tpl face on' : 'tpl face', type: 'button' });
+        const preview = new AnalogClock(document);
+        preview.setFace(f.id);
+        preview.update({ y: 2026, mo: 1, d: 1, wd: '木', h: 10, mi: 8, s: 36 }, 0, 'tick', a.hourFormat, true);
+        btn.append(preview.svg, h('span', { class: 'tpl-label' }, f.label));
+        btn.setAttribute('aria-label', `文字盤「${f.label}」にする`);
+        btn.setAttribute('aria-pressed', String(on));
+        btn.addEventListener('click', () => this.change({ analogFace: f.id }));
+        grid.append(btn);
+      }
+      rows.push(grid);
+      rows.push(
+        this.segRow('秒針の動き', [['tick', '1秒ごと'], ['sweep', 'なめらか']] as const, a.secondMotion, (v) =>
+          this.change({ secondMotion: v }),
+        ),
+      );
+    }
+    const sel = h('select', { id: 'hourfmt', class: 'sel' });
+    for (const [v, t] of [['h24', '24時間'], ['h12en', '12時間（AM・PM）'], ['h12ja', '12時間（午前・午後）']] as const)
+      sel.append(h('option', { value: v, textContent: t }));
+    sel.value = a.hourFormat;
+    sel.addEventListener('change', () => this.change({ hourFormat: sel.value as HourFormat }));
+    rows.push(h('div', { class: 'row' }, h('label', { class: 'k', htmlFor: 'hourfmt' }, '時刻の表し方'), sel));
+    return rows;
   }
 
   private transitionRow(): HTMLElement {
