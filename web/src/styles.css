@@ -76,7 +76,11 @@ body.pip { background: var(--bg) var(--bg-image) center / cover no-repeat; posit
 .with-icon::before { content: ""; display: inline-block; width: 16px; height: 12px; margin-right: 8px; vertical-align: -1px;
   border: 1.5px solid currentColor; border-radius: 2px;
   background: linear-gradient(currentColor, currentColor) right 2px bottom 2px / 7px 5px no-repeat; }
-body.idle .tools { opacity: 0; pointer-events: none; }
+/* ふだんは時計だけ。日付・正常な同期の1行・ボタンはタップしたときだけ出す。
+   注意（▲）と未同期（■）の1行は、見落とすと危ないので隠さない */
+.clock-top, .clock-status { transition: opacity .3s; }
+body.idle .tools, body.idle .clock-top { opacity: 0; pointer-events: none; }
+body.idle .clock[data-status="ok"] .clock-status { opacity: 0; pointer-events: none; }
 body.idle { cursor: none; }
 
 /* 見た目の設定 */
@@ -127,4 +131,4 @@ body.idle { cursor: none; }
   body.panel-open .clock-top, body.panel-open .clock-status { display: none; }
   .row.sub-row, .warn-line, .note.indent { padding-left: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .tools { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tools, .clock-top, .clock-status { transition: none; } }

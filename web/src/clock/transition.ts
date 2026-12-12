@@ -20,11 +20,16 @@ export function animateDigit(c: Cell, prev: string, tr: Transition): void {
       run(c.cur, [{ opacity: 0 }, { opacity: 1 }]);
       break;
     case 'slide':
+      // 動く幅を文字の高さの6割にし、古い数字は途中で消す（切れ端が残らないように）
       run(c.old, [
         { transform: 'translateY(0)', opacity: 1 },
-        { transform: 'translateY(-100%)', opacity: 0.2 },
+        { transform: 'translateY(-30%)', opacity: 0, offset: 0.5 },
+        { transform: 'translateY(-60%)', opacity: 0 },
       ]);
-      run(c.cur, [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }]);
+      run(c.cur, [
+        { transform: 'translateY(60%)', opacity: 0 },
+        { transform: 'translateY(0)', opacity: 1 },
+      ]);
       break;
     case 'roll': {
       const lin = { duration: TRANSITION_MS, easing: 'linear' };

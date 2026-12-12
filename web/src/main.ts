@@ -39,7 +39,7 @@ const showNote = (text: string) => {
 const fx = webgl2Supported() ? new EffectHost(window, stage, time, showNote) : null;
 const float = new FloatController(time, appearance);
 
-// 右上の操作ボタン（しばらく触らないと消える）
+// 右上の操作ボタン。ふだんは時計だけを出し、タップ（PC はマウスを動かす）したときだけ出す
 const tools = document.createElement('div');
 tools.className = 'tools';
 const btn = (label: string, cls: string) => {
@@ -51,20 +51,39 @@ const btn = (label: string, cls: string) => {
 };
 const floatBtn = btn('フロート表示', 'with-icon float-btn');
 const lookBtn = btn('見た目', 'look-btn');
-if (floatSupported()) tools.append(floatBtn);
+// フロート表示は PC 向け。iPhone など指で触る端末では出さない
+const touchOnly = window.matchMedia('(pointer: coarse)').matches;
+if (floatSupported() && !touchOnly) tools.append(floatBtn);
 tools.append(lookBtn);
 stage.append(tools);
 
 let idle: ReturnType<typeof setTimeout> | undefined;
-const wake = () => {
-  document.body.classList.remove('idle');
+const hideSoon = () => {
   clearTimeout(idle);
   idle = setTimeout(() => {
     if (panel.root.hidden) document.body.classList.add('idle');
   }, 4000);
 };
-for (const ev of ['pointermove', 'pointerdown', 'keydown'] as const) window.addEventListener(ev, wake, { passive: true });
-wake();
+const wake = () => {
+  document.body.classList.remove('idle');
+  hideSoon();
+};
+document.body.classList.add('idle');
+// 指：時計をタップすると出し、出ているときにもう一度タップすると隠す
+stage.addEventListener('click', (e) => {
+  if ((e.target as Element).closest('button, .panel')) return;
+  if (document.body.classList.contains('idle')) wake();
+  else if (panel.root.hidden) {
+    clearTimeout(idle);
+    document.body.classList.add('idle');
+  }
+});
+// PC：マウスを動かすかキーを押すと出す
+const canHover = window.matchMedia('(hover: hover)').matches;
+window.addEventListener('pointermove', (e) => canHover && e.pointerType === 'mouse' && wake(), { passive: true });
+window.addEventListener('keydown', wake, { passive: true });
+// ボタンを触っている間は隠さない
+tools.addEventListener('pointerdown', hideSoon, { passive: true });
 
 const apply = async (a: Appearance) => {
   await applyAppearance(window, a);
@@ -87,6 +106,7 @@ const panel = new AppearancePanel(
     panel.close();
     document.body.classList.remove('panel-open');
     lookBtn.focus();
+    hideSoon();
   },
   { webgl2: fx !== null, floatEffects: fx !== null && 'documentPictureInPicture' in window },
 );
@@ -106,6 +126,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !panel.root.hidden) {
     panel.close();
     document.body.classList.remove('panel-open');
+    hideSoon();
   }
 });
 
