@@ -53,3 +53,19 @@ grep -v '^#' "$here/shots.txt" | while read -r kind name orient look; do
   rm -f "$raw"
 done
 ls -la "$out/shots"/*
+
+# 3) フロート表示：開いてから、アプリを裏に回し（設定アプリを開く）、小窓の時計が進み続けるかを見る。
+#    シミュレーターが小窓に対応していないこともあるので、ここでは失敗にせず記録だけ残す（結果は人が見る）
+xcrun simctl terminate "$iphone" "$bundle_id" 2>/dev/null || true
+xcrun simctl launch --terminate-running-process --stderr="$out/logs/float.log" "$iphone" "$bundle_id" \
+  -onsec.orientation landscape -onsecFloatTest YES >/dev/null
+sleep 14
+xcrun simctl io "$iphone" screenshot "$out/logs/float-open.png"
+xcrun simctl launch "$iphone" com.apple.Preferences >/dev/null || true
+sleep 10
+xcrun simctl io "$iphone" screenshot "$out/logs/float-bg-1.png"
+sleep 3
+xcrun simctl io "$iphone" screenshot "$out/logs/float-bg-2.png"
+sleep 20
+xcrun simctl io "$iphone" screenshot "$out/logs/float-bg-3.png"
+grep -E 'onsec-(pip|debug float)' "$out/logs/float.log" || echo "小窓の記録がありません"

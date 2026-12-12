@@ -1,6 +1,19 @@
 // 時刻の窓口。同期を回し、正しい時刻と状態を返す。画面はここだけを見る。
 import { type Estimate, type Monotonic, type Status, httpFetcher, statusOf, syncOnce } from './sync/timeSync';
 
+/** iPhone アプリの小窓に渡す、この瞬間の時刻と同期の情報 */
+export type FloatSnapshot = {
+  /** 正しい時刻（UNIX ms）。一度も合わせられていなければ端末の時計 */
+  nowMs: number;
+  synced: boolean;
+  /** 同期を一度でも試したか（「問い合わせ中」と「未同期」を分ける） */
+  attempted: boolean;
+  /** 合わせた時点の誤差（ms） */
+  errorMs: number;
+  /** 合わせてからの経過（ms） */
+  syncAgeMs: number;
+};
+
 const RESYNC_MS = 60_000;
 /** 単調時計と端末の時計の差がこれ以上変わったら、スリープ明けなどとみなして合わせ直す */
 const JUMP_MS = 1000;
@@ -72,6 +85,17 @@ export class TimeService {
 
   status(): Status {
     return statusOf(this.est, this.mono.now(), this.attempted);
+  }
+
+  floatSnapshot(): FloatSnapshot {
+    const m = this.mono.now();
+    return {
+      nowMs: this.now(),
+      synced: this.est !== null,
+      attempted: this.attempted,
+      errorMs: this.est?.errorMs ?? 0,
+      syncAgeMs: this.est ? m - this.est.at : 0,
+    };
   }
 
   /** 最後に合わせた時点の正しい時刻（UNIX ms） */
