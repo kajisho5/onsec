@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>
+@font-face{font-family:Inter;src:url(../../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2)}
+:root{--bg:#0B0C0D;--digit:#E8E6E1;--sep:#8A8D90;--sub:#8A8D90;--warn:#E0A82E;--stop:#E5484D}
+body{margin:0;background:#1C1E20;font-family:Inter,"Noto Sans CJK JP",sans-serif;color:#E8E6E1;padding:28px;width:1700px}
+h1{font-size:26px;margin:0 0 6px;font-weight:600}
+p.lead{margin:0 0 22px;color:#A9ABAD;font-size:16px}
+.row{display:flex;gap:24px;margin-bottom:26px}
+figure{margin:0;width:540px}
+.scr{width:540px;height:304px;background:var(--bg);border-radius:14px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.st{position:absolute;left:18px;bottom:12px;font-size:13px;color:var(--sub)}
+.st.warn{color:var(--warn)}
+figcaption{margin-top:10px;font-size:15px;line-height:1.55}
+figcaption b{font-size:17px;display:block;margin-bottom:2px}
+figcaption span{color:#A9ABAD;display:block}
+</style></head><body>
+<h1>アナログ時計　3案（横画面・正常）</h1>
+<p class="lead">時刻 19:46:15。どの案も秒針は「正しい秒の瞬間に1目盛り進む」動き（設定でなめらかな動きも選べる）。下の1行の同期状態は今までと同じ決まり。</p>
+<div class="row" id="normal"></div>
+<h1>異常時（同期が止まっている）</h1>
+<p class="lead">秒針と文字盤はそのまま、下の1行だけが黄色の ▲ になる。未同期（赤の ■）のときは秒針を外し、「--」の札を出す（秒を信用させない）。</p>
+<div class="row" id="warn"></div>
+<script>
+const H=19,M=46,S=15;
+const deg={h:((H%12)+M/60)*30,m:(M+S/60)*6,s:S*6};
+function hand(len,w,color,d,tail=0,cap=''){return `<line x1="0" y1="${tail}" x2="0" y2="${-len}" stroke="${color}" stroke-width="${w}" stroke-linecap="${cap||'butt'}" transform="rotate(${d})"/>`}
+function faceA(state){ // 駅・スタジオ：60個の点の輪、秒は点が満ちていく、太い時分針
+  let g='';for(let i=0;i<60;i++){const a=i*6*Math.PI/180,r=118,on=i<=S&&state!=='stop';g+=`<circle cx="${r*Math.sin(a)}" cy="${-r*Math.cos(a)}" r="${i%5?3:4.6}" fill="${on?'#E8E6E1':'#2A2D30'}"/>`}
+  for(let i=0;i<12;i++){const a=i*30*Math.PI/180;g+=`<rect x="-3" y="-104" width="6" height="16" fill="#8A8D90" transform="rotate(${i*30})"/>`}
+  g+=hand(62,9,'#E8E6E1',deg.h,10)+hand(92,6,'#E8E6E1',deg.m,12);
+  if(state==='stop')g+=`<text x="0" y="48" fill="#E5484D" font-size="20" text-anchor="middle" font-weight="600">-- 秒</text>`;
+  g+=`<circle r="7" fill="#E8E6E1"/>`;return g}
+function faceB(state){ // ミニマル：12本の線と細い針、赤の秒針、下に小さなデジタル
+  let g='';for(let i=0;i<60;i++){const big=i%5===0;g+=`<line x1="0" y1="${big?-124:-126}" x2="0" y2="${big?-108:-120}" stroke="${big?'#E8E6E1':'#4A4D50'}" stroke-width="${big?3:1.5}" transform="rotate(${i*6})"/>`}
+  g+=hand(66,5,'#E8E6E1',deg.h,0,'round')+hand(100,3.5,'#E8E6E1',deg.m,0,'round');
+  g+=`<text x="0" y="52" fill="#8A8D90" font-size="17" text-anchor="middle" font-variant-numeric="tabular-nums">19:46:${state==='stop'?'--':'15'}</text>`;
+  if(state!=='stop')g+=hand(112,1.6,'#E5484D',deg.s,22);
+  g+=`<circle r="4.5" fill="#E8E6E1"/><circle r="2" fill="#0B0C0D"/>`;return g}
+function faceC(state){ // 秒読み：60目盛り＋5秒ごとの数字、太く長い秒針、時分は小さく
+  let g='';for(let i=0;i<60;i++){const big=i%5===0;g+=`<line x1="0" y1="-128" x2="0" y2="${big?-114:-121}" stroke="${big?'#E8E6E1':'#5A5D60'}" stroke-width="${big?2.6:1.4}" transform="rotate(${i*6})"/>`}
+  for(let i=0;i<12;i++){const a=i*30*Math.PI/180,r=98;g+=`<text x="${r*Math.sin(a)}" y="${-r*Math.cos(a)+6}" fill="${i===0?'#E8E6E1':'#8A8D90'}" font-size="${i===0?17:15}" font-weight="${i===0?700:500}" text-anchor="middle">${String(i*5).padStart(2,'0')}</text>`}
+  g+=hand(44,6,'#8A8D90',deg.h,0,'round')+hand(64,4,'#8A8D90',deg.m,0,'round');
+  if(state!=='stop')g+=hand(124,4,'#E8E6E1',deg.s,26,'round');
+  else g+=`<text x="0" y="46" fill="#E5484D" font-size="20" text-anchor="middle" font-weight="600">-- 秒</text>`;
+  g+=`<circle r="7" fill="#E8E6E1"/>`;return g}
+const plans=[
+ ['A 駅・スタジオ','秒は60個の点が満ちていく。時針・分針は太く、遠くからでも読める','主役：点の輪（今が何秒目か）',faceA],
+ ['B ミニマル','細い線の目盛りと赤い秒針。文字盤の下に小さくデジタルの時刻','主役：秒針。ふだん使いの普通の時計',faceB],
+ ['C 秒読み','外周に 00〜55 の秒の数字。秒針がいちばん長く太い。時針・分針は控えめ','主役：秒針（00 に合わせる仕事向け）',faceC]];
+const st={ok:'同期済み ±12ミリ秒',warn:'▲ 同期が6分止まっています'};
+for(const [id,state] of [['normal','ok'],['warn','warn']]){
+  document.getElementById(id).innerHTML=plans.map(([t,d,m,f])=>`<figure><div class="scr"><svg width="290" height="290" viewBox="-145 -145 290 290">${f(state)}</svg><div class="st ${state==='warn'?'warn':''}">${st[state]}</div></div>${id==='normal'?`<figcaption><b>${t}</b>${d}<span>${m}</span></figcaption>`:`<figcaption><b>${t}</b></figcaption>`}</figure>`).join('');
+}
+</script></body></html>

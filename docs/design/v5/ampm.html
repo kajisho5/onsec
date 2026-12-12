@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>
+@font-face{font-family:Inter;src:url(../../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2)}
+body{margin:0;background:#1C1E20;font-family:Inter,"Noto Sans CJK JP",sans-serif;color:#E8E6E1;padding:28px;width:1700px}
+h1{font-size:26px;margin:0 0 6px;font-weight:600}
+p.lead{margin:0 0 22px;color:#A9ABAD;font-size:16px}
+.row{display:flex;gap:24px}
+figure{margin:0;width:540px}
+.scr{width:540px;height:304px;background:#0B0C0D;border-radius:14px;position:relative;display:flex;align-items:center;justify-content:center;gap:10px}
+.d{font-size:104px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.d i{font-style:normal;color:#8A8D90}
+.ap{font-size:30px;font-weight:600;color:#8A8D90;align-self:center;margin-top:-34px}
+.apj{font-size:30px;font-weight:600;color:#8A8D90;margin-top:-34px}
+.st{position:absolute;left:18px;bottom:12px;font-size:13px;color:#8A8D90}
+figcaption{margin-top:10px;font-size:15px;line-height:1.55}
+figcaption b{font-size:17px;display:block}
+figcaption span{color:#A9ABAD}
+</style></head><body>
+<h1>デジタル：12時間表示（AM/PM）</h1>
+<p class="lead">「見た目」に「24時間／12時間」と「AM・PM／午前・午後」を足す。初期は今までどおり24時間。数字の大きさは変えず、AM/PM は数字の左上に小さく置く。</p>
+<div class="row">
+<figure><div class="scr"><div class="d">19<i>:</i>46<i>:</i>15</div><div class="st">同期済み ±12ミリ秒</div></div><figcaption><b>24時間（今まで・初期）</b><span>そのまま</span></figcaption></figure>
+<figure><div class="scr"><div class="ap">PM</div><div class="d">7<i>:</i>46<i>:</i>15</div><div class="st">同期済み ±12ミリ秒</div></div><figcaption><b>12時間・AM/PM</b><span>時は先頭の0をつけない（7:46:15）。正午は 12:00 PM、午前0時は 12:00 AM</span></figcaption></figure>
+<figure><div class="scr"><div class="apj">午後</div><div class="d">7<i>:</i>46<i>:</i>15</div><div class="st">同期済み ±12ミリ秒</div></div><figcaption><b>12時間・午前/午後</b><span>正午は「午後0:00」、午前0時は「午前0:00」（日本の書き方。12ではなく0）</span></figcaption></figure>
+</div></body></html>
