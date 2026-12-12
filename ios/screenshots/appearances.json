@@ -1,0 +1,202 @@
+{
+  "standard": {
+    "digit": "#E8E6E1",
+    "separator": "#8A8D90",
+    "sub": "#8A8D90",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#0B0C0D",
+    "background": {
+      "kind": "color",
+      "color": "#0B0C0D"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "Inter"
+    },
+    "weight": 600,
+    "effect": {
+      "id": "none",
+      "strength": 0.6,
+      "speed": 1,
+      "color": null,
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide"
+  },
+  "neon": {
+    "digit": "#FF3D7F",
+    "separator": "#3DE0FF",
+    "sub": "#9A8A9A",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#07070A",
+    "background": {
+      "kind": "color",
+      "color": "#07070A"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "Unbounded"
+    },
+    "weight": 600,
+    "effect": {
+      "id": "flow",
+      "strength": 0.45,
+      "speed": 1,
+      "color": "#FF3D7F",
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide"
+  },
+  "high-vis": {
+    "digit": "#111111",
+    "separator": "#111111",
+    "sub": "#3A3000",
+    "warn": "#7A3E00",
+    "stop": "#A3001B",
+    "bgColor": "#FFC400",
+    "background": {
+      "kind": "color",
+      "color": "#FFC400"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "Anton"
+    },
+    "weight": 400,
+    "effect": {
+      "id": "none",
+      "strength": 0.6,
+      "speed": 1,
+      "color": null,
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide"
+  },
+  "seg": {
+    "digit": "#FF9F1C",
+    "separator": "#FF9F1C",
+    "sub": "#A07A45",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#000000",
+    "background": {
+      "kind": "color",
+      "color": "#000000"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "DSEG7"
+    },
+    "weight": 700,
+    "effect": {
+      "id": "none",
+      "strength": 0.6,
+      "speed": 1,
+      "color": null,
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide"
+  },
+  "nixie": {
+    "digit": "#FF8A2A",
+    "separator": "#B5561A",
+    "sub": "#9A6A4A",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#120703",
+    "background": {
+      "kind": "color",
+      "color": "#120703"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "Big Shoulders Display"
+    },
+    "weight": 300,
+    "effect": {
+      "id": "bokeh",
+      "strength": 0.5,
+      "speed": 1,
+      "color": "#FF7A1A",
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide"
+  },
+  "aurora": {
+    "digit": "#EFFBF6",
+    "separator": "#7FD6B8",
+    "sub": "#7FA59A",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#03100D",
+    "background": {
+      "kind": "color",
+      "color": "#03100D"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "Outfit"
+    },
+    "weight": 200,
+    "effect": {
+      "id": "aurora",
+      "strength": 1,
+      "speed": 1,
+      "color": "#4FE0B0",
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide"
+  },
+  "analog": {
+    "digit": "#E8E6E1",
+    "separator": "#8A8D90",
+    "sub": "#8A8D90",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#0B0C0D",
+    "background": {
+      "kind": "color",
+      "color": "#0B0C0D"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "Inter"
+    },
+    "weight": 600,
+    "effect": {
+      "id": "none",
+      "strength": 0.6,
+      "speed": 1,
+      "color": null,
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide",
+    "display": "analog",
+    "analogFace": "station",
+    "secondMotion": "tick",
+    "hourFormat": "h24"
+  }
+}

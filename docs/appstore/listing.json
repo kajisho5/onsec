@@ -1,0 +1,150 @@
+{
+  "_about": [
+    "What scripts/asc_appstore.py puts into App Store Connect for onsec (the single source of truth).",
+    "Check offline: python3 scripts/asc_appstore.py --check. Run for real: Actions > appstore-prepare (it never submits).",
+    "Screenshots come from the ios-sim workflow (ios/screenshots/shots.txt) and are committed under docs/appstore/screenshots/."
+  ],
+  "app": {
+    "id": "6846366567",
+    "bundleId": "com.seventhwell.onsec",
+    "platform": "IOS"
+  },
+  "version": {
+    "versionString": "1.0",
+    "build": "",
+    "releaseType": "MANUAL",
+    "copyright": "2026 SEVENTHWELL"
+  },
+  "primaryLocale": "ja",
+  "contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
+  "price": {
+    "_about": "Decided 2026-12-12: paid app. The amount is given when running appstore-prepare (input price_jpy).",
+    "baseTerritory": "JPN",
+    "customerPrice": "",
+    "currency": "JPY"
+  },
+  "availability": {
+    "_about": [
+      "Every App Store country or region except the 27 EU member states (decided 2026-12-12, as for TwinKeys Remote).",
+      "Apple: distributing 'on the App Store only outside the EU' is not acting as a trader on the App Store.",
+      "https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements"
+    ],
+    "availableInNewTerritories": true,
+    "excludeTerritories": [
+      "AUT",
+      "BEL",
+      "BGR",
+      "HRV",
+      "CYP",
+      "CZE",
+      "DNK",
+      "EST",
+      "FIN",
+      "FRA",
+      "DEU",
+      "GRC",
+      "HUN",
+      "IRL",
+      "ITA",
+      "LVA",
+      "LTU",
+      "LUX",
+      "MLT",
+      "NLD",
+      "POL",
+      "PRT",
+      "ROU",
+      "SVK",
+      "SVN",
+      "ESP",
+      "SWE"
+    ]
+  },
+  "categories": {
+    "primary": "UTILITIES",
+    "secondary": "PRODUCTIVITY"
+  },
+  "ageRating": {
+    "parentalControls": false,
+    "ageAssurance": false,
+    "unrestrictedWebAccess": false,
+    "userGeneratedContent": false,
+    "socialMedia": false,
+    "messagingAndChat": false,
+    "advertising": false,
+    "profanityOrCrudeHumor": "NONE",
+    "horrorOrFearThemes": "NONE",
+    "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+    "medicalOrTreatmentInformation": "NONE",
+    "healthOrWellnessTopics": false,
+    "matureOrSuggestiveThemes": "NONE",
+    "sexualContentOrNudity": "NONE",
+    "sexualContentGraphicAndNudity": "NONE",
+    "violenceCartoonOrFantasy": "NONE",
+    "violenceRealistic": "NONE",
+    "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+    "gunsOrOtherWeapons": "NONE",
+    "gambling": false,
+    "gamblingSimulated": "NONE",
+    "contests": "NONE",
+    "lootBox": false,
+    "ageRatingOverrideV2": "NONE",
+    "_about": "Expected rating 4+: no web browsing (links open in Safari), no user content, no ads."
+  },
+  "review": {
+    "demoAccountRequired": false,
+    "notes": "onsec is a full-screen clock for people working on site at events, stages and broadcasts. It shows Japan Standard Time to the second, synced to our own time server, and shows its own error in milliseconds.\n\nNo account, no sign-in, no network setup. Open the app and the clock runs.\n\nHow to use (the interface is in Japanese):\n- The app opens in landscape and shows only the clock.\n- Tap anywhere on the clock to show the date, the sync status and three buttons for 4 seconds: \"フロート表示\" (floating clock), \"縦にする\" (portrait) and \"見た目\" (appearance). Tap again to hide them.\n- \"フロート表示\" opens the clock in Picture in Picture, so it stays on top of other apps (for example while reading a cue sheet). The app draws the clock itself and keeps advancing it from the last sync. This is the only reason for the \"Audio, AirPlay, and Picture in Picture\" background mode; the app plays no sound. If the app cannot update the window, it switches to \"--:--:--\" within a few seconds instead of showing a stopped time.\n- \"縦にする\" locks the screen in portrait; it then reads \"横にする\" (landscape). The app remembers the choice.\n- \"見た目\" opens the appearance panel: 20 templates at the top, then colors, background, 20 animated backgrounds, 47 typefaces and digit transitions. The Privacy Policy and Support links are at the bottom of this panel (they open in Safari).\n- If the time cannot be trusted, a yellow triangle (slow connection or not synced for 5 minutes) or a red square (never synced) stays on screen.\n\nHow it works: the whole interface is built into the app (it does not load a website). The app asks our server (https://onsec.kajisho5.workers.dev/api/time) for the time 8 times, keeps the fastest round trip, and shows half of it as the error. It keeps the screen awake while open and works offline from the last sync. Only the time request is sent; no data is collected and the server keeps no logs.\n\nPrivacy Policy: https://onsec.kajisho5.workers.dev/en/privacy/\nSupport: https://onsec.kajisho5.workers.dev/en/support/"
+  },
+  "localizations": {
+    "ja": {
+      "name": "onsec",
+      "subtitle": "秒まで合った現場時計",
+      "privacyPolicyUrl": "https://onsec.kajisho5.workers.dev/privacy/",
+      "description": "onsec は、イベント・舞台・配信などの現場で使う、秒まで合った時計です。時刻サーバーに問い合わせて日本時間を合わせ、iPhone の画面いっぱいに時:分:秒を出します。今どれくらいずれているか（誤差）も、ミリ秒の数字で出します。\n\n■ 秒まで合わせる\n時刻サーバーに8回問い合わせ、行き来がいちばん速かった1回を使って合わせます。行き来にかかった時間の半分を誤差として画面に出すので、どこまで信じてよいかが分かります。\n\n■ ふだんは時計だけ\n数字のほかは何も出しません。タップすると日付と同期の状態が出て、4秒で消えます。時刻がずれているおそれがあるときだけ、▲（注意）と■（未同期）が消えずに残ります。\n\n■ 横でも縦でも\n横画面で開きます。ボタンひとつで縦に固定でき、次に開いたときもその向きで出ます。\n\n■ 見た目は自由\n・テンプレート20種（7セグ、ニキシー管、ネオン、高視認など）\n・書体47種、数字の太さ\n・背景の動き20種（波、幾何学、粒子など）\n・色、背景の色や画像\n・数字の切り替わり方（スライド、ロール、クロスフェードなど）\n\n■ 本番のために\n・開いている間は画面が消えません\n・電波のない所でも開けます（時刻は最後に合わせた時点から進みます）\n\n■ プライバシー\nアカウント、広告、解析はありません。データを集めません。設定は端末の中にだけ保存します。\n\n※ 表示するのは日本時間（UTC+9）だけです。\n※ 法的な時刻の証明や、放送の基準時計としての使用は想定していません。",
+      "keywords": "時刻合わせ,正確な時計,秒表示,現場時計,日本時間,舞台監督,イベント",
+      "promotionalText": "時刻サーバーで秒まで合わせた日本時間を、画面いっぱいに。誤差もミリ秒で出します。",
+      "supportUrl": "https://onsec.kajisho5.workers.dev/support/",
+      "marketingUrl": "https://onsec.kajisho5.workers.dev/about/"
+    },
+    "en-US": {
+      "name": "onsec",
+      "subtitle": "Field clock synced to JST",
+      "privacyPolicyUrl": "https://onsec.kajisho5.workers.dev/en/privacy/",
+      "description": "onsec is a full-screen clock for people working on site: events, stages, streams and broadcasts. It syncs Japan Standard Time to a time server and shows hours, minutes and seconds across your whole iPhone screen, together with how far off it may be, in milliseconds.\n\nSYNCED TO THE SECOND\nonsec asks the time server 8 times and uses the fastest round trip. Half of that round trip is shown as the error, so you know how much to trust it.\n\nJUST THE CLOCK\nNothing but the digits. Tap to see the date and sync status for 4 seconds. When the time may be off, a ▲ (warning) or ■ (not synced) stays on screen.\n\nLANDSCAPE OR PORTRAIT\nOpens in landscape. Lock it in portrait with one button; it remembers your choice.\n\nMAKE IT YOURS\n• 20 templates (7-segment, nixie tube, neon, high visibility and more)\n• 47 typefaces and digit weight\n• 20 animated backgrounds (waves, geometry, particles)\n• Colors, background color or image\n• Digit transitions (slide, roll, crossfade and more)\n\nMADE FOR THE SHOW\n• The screen stays on while the app is open\n• Works offline (the time keeps running from the last sync)\n\nPRIVACY\nNo account, no ads, no analytics. No data is collected. Your settings stay on your device.\n\nPlease note:\n• onsec shows Japan Standard Time (UTC+9) only.\n• The app's interface is in Japanese.\n• Not intended as a legal time reference or a broadcast master clock.",
+      "keywords": "clock,accurate,seconds,time,sync,stage,event,broadcast,stream,operator,cue,JST,japan",
+      "promotionalText": "Japan Standard Time synced to the second, full screen, with its error shown in milliseconds.",
+      "supportUrl": "https://onsec.kajisho5.workers.dev/en/support/",
+      "marketingUrl": "https://onsec.kajisho5.workers.dev/en/about/"
+    }
+  },
+  "screenshots": {
+    "_about": [
+      "Taken by the ios-sim workflow (ios/screenshots/shots.txt). Same pictures for both languages.",
+      "Sizes: https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications"
+    ],
+    "sets": [
+      {
+        "displayType": "APP_IPHONE_67",
+        "label": "iPhone 6.9-inch",
+        "required": true,
+        "files": [
+          "docs/appstore/screenshots/iphone/01-standard.png",
+          "docs/appstore/screenshots/iphone/02-neon.png",
+          "docs/appstore/screenshots/iphone/03-highvis.png",
+          "docs/appstore/screenshots/iphone/04-seg.png",
+          "docs/appstore/screenshots/iphone/05-nixie.png"
+        ]
+      },
+      {
+        "displayType": "APP_IPAD_PRO_3GEN_129",
+        "label": "iPad 13-inch",
+        "required": true,
+        "files": [
+          "docs/appstore/screenshots/ipad/01-standard.png",
+          "docs/appstore/screenshots/ipad/02-aurora.png",
+          "docs/appstore/screenshots/ipad/03-seg.png"
+        ]
+      }
+    ]
+  }
+}

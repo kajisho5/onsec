@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0C0D">
+  <meta name="description" content="A field clock that shows Japan Standard Time, synced to a time server, full screen on your iPhone. It shows its error in milliseconds.">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>onsec — A field clock accurate to the second</title>
+  <script type="module" src="/pages/lp.ts"></script>
+</head>
+<body>
+<div class="hero">
+<div class="wrap bar"><a class="name" href="/en/about/">onsec</a><a class="lang" href="/about/" hreflang="ja" lang="ja">日本語</a></div>
+<div class="wrap face-wrap">
+  <div class="date" data-date>&nbsp;</div>
+  <div class="face num" data-clock role="timer" aria-live="off">--<i>:</i>--<i>:</i>--</div>
+  <div class="status" data-status data-kind="wait" role="status">Checking with the time server…</div>
+</div>
+<div class="wrap">
+  <h1>A clock you can trust<br>to the second.</h1>
+  <p class="lead">The clock above is running live on this page.<br>The app syncs the same way.</p>
+  <div class="cta"><a class="btn primary" href="https://apps.apple.com/app/id6846366567">Get it on the App Store</a><a class="btn" href="/">Open in your browser</a></div>
+</div>
+</div>
+<main class="wrap">
+<section><h2>Synced to the second</h2><p>The app asks a time server 8 times and uses the fastest round trip. Half of that round trip is shown on screen as the error, in milliseconds.</p><svg class="diag" viewBox="0 0 360 180" role="img" aria-label="How syncing works" font-family="Inter Variable, Noto Sans JP Variable, sans-serif" font-size="12">
+  <text x="22" y="16" fill="#8E9195">iPhone</text><text x="338" y="16" fill="#8E9195" text-anchor="end">Time server</text>
+  <line x1="40" y1="28" x2="40" y2="160" stroke="#3A3D40"/><line x1="320" y1="28" x2="320" y2="160" stroke="#3A3D40"/>
+  <line x1="40" y1="48" x2="320" y2="88" stroke="#E8E6E1" stroke-width="1.5"/><polygon points="320,88 309,81 307,90" fill="#E8E6E1"/>
+  <line x1="320" y1="88" x2="40" y2="128" stroke="#E8E6E1" stroke-width="1.5"/><polygon points="40,128 51,121 53,130" fill="#E8E6E1"/>
+  <circle cx="320" cy="88" r="4" fill="#E8E6E1"/><text x="312" y="74" fill="#E8E6E1" text-anchor="end">Server time</text>
+  <text x="48" y="44" fill="#B5B3AE">Send</text><text x="48" y="146" fill="#B5B3AE">Receive</text>
+  <line x1="28" y1="48" x2="28" y2="128" stroke="#8E9195"/><text x="22" y="176" fill="#8E9195">Round trip</text>
+</svg></section>
+<section><h2>Just the clock</h2><p>Nothing but the digits. Tap to see the date and sync status. When the time may be off, ▲ (warning) or ■ (not synced) stays on screen.</p><div class="shot"><img src="/lp/std.webp" width="1221" height="570" alt="The app showing only the clock" loading="lazy"></div></section>
+<section><h2>Landscape or portrait</h2><p>The app opens in landscape. Tap, then “Portrait” to lock it upright. It remembers your choice.</p></section>
+<section><h2>Make it yours</h2><p>20 templates, 47 typefaces and 20 animated backgrounds. Change colors or use your own background image.</p><div class="pair"><img src="/lp/neon.webp" width="1221" height="570" alt="Neon template" loading="lazy"><img src="/lp/highvis.webp" width="1221" height="570" alt="High-visibility template" loading="lazy"></div></section>
+<section><h2>Collects nothing</h2><p>No account, no ads, no analytics. Your settings stay on your device.</p><p><a href="/en/privacy/">Privacy Policy</a></p></section>
+<section><h2>Japan Standard Time only</h2><p>onsec always shows Japan Standard Time (UTC+9), whatever your device’s time zone. The app is in Japanese.</p></section>
+</main>
+<div class="wrap"><footer><a href="/en/privacy/">Privacy Policy</a><a href="/en/support/">Support</a><span>© 2026 SEVENTHWELL</span></footer></div>
+</body>
+</html>

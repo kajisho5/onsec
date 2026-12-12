@@ -50,6 +50,8 @@ export type DisplayMode = 'digital' | 'analog';
 export const ANALOG_FACE_IDS = [
   'station', 'countdown', 'minimal', 'roman', 'numerals', 'bold',
   'dotsec', 'radar', 'quarter', 'h24', 'dual', 'outline',
+  // 実物風（Blender で描いた画像。色の設定は効かない）
+  'photo-studio', 'photo-steel', 'photo-glass',
 ] as const;
 export type AnalogFaceId = (typeof ANALOG_FACE_IDS)[number];
 /** 秒針の動き：1秒ごと（正しい秒の瞬間に1目盛り）／なめらか */

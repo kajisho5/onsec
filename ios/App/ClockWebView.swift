@@ -1,8 +1,10 @@
 import SwiftUI
 import WebKit
 
-/// 開く住所。WKAppBoundDomains（Info.plist）と同じ住所にすること
-let clockURL = URL(string: "https://onsec.kajisho5.workers.dev/")!
+/// 開く住所。画面のファイルはアプリに同梱していて、BundledWebHandler が返す
+let clockURL = URL(string: "\(BundledWebHandler.scheme)://app/")!
+/// 時刻サーバーと、プライバシーポリシー・サポートのページがある住所
+let siteOrigin = "https://onsec.kajisho5.workers.dev"
 
 @MainActor
 @Observable
@@ -29,7 +31,11 @@ struct ClockWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        config.limitsNavigationsToAppBoundDomains = true
+        let handler = BundledWebHandler()
+        if let handler { config.setURLSchemeHandler(handler, forURLScheme: BundledWebHandler.scheme) }
+        #if DEBUG
+        DebugHarness.shared.install(on: config)
+        #endif
         config.allowsInlineMediaPlayback = true
         config.allowsPictureInPictureMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
@@ -37,6 +43,10 @@ struct ClockWebView: UIViewRepresentable {
         // 時計の画面の「縦にする／横にする」ボタンから向きを変える窓口（iPhone だけ。iPad では出さない）
         if OrientationLock.shared.isAvailable {
             config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "onsecOrientation")
+        }
+        // フロート表示（本体のピクチャ・イン・ピクチャ）の窓口。対応していない端末では窓口を作らない（画面にボタンが出ない）
+        if ClockPip.shared.isSupported {
+            config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "onsecFloat")
         }
 
         // 電池の残量を読む窓口（iPhone の Safari には残量を読む機能がないため、アプリが答える）
@@ -57,6 +67,11 @@ struct ClockWebView: UIViewRepresentable {
         web.allowsBackForwardNavigationGestures = false
         web.navigationDelegate = context.coordinator
         model.webView = web
+        if handler == nil {
+            // 同梱の画面が見つからない＝ビルドの手順の誤り。開けないことを画面で知らせる（画面の更新中に状態を変えないよう、次の回で）
+            Task { @MainActor in model.state = .failed("アプリに時計の画面が入っていません（ビルドの誤り）。") }
+            return web
+        }
         web.load(URLRequest(url: clockURL))
         return web
     }
@@ -82,23 +97,50 @@ struct ClockWebView: UIViewRepresentable {
             fail(error)
         }
 
-        /// 時計の住所の外へは移らない（外の住所は Safari で開く）
+        /// 同梱の画面の外へは移らない（プライバシーポリシーなどの https のページは Safari で開く）
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
             guard let url = navigationAction.request.url else { return .cancel }
-            if url.host() == clockURL.host() || url.scheme == "about" || url.scheme == "blob" { return .allow }
-            await UIApplication.shared.open(url)
+            if url.scheme == BundledWebHandler.scheme || url.scheme == "about" || url.scheme == "blob" { return .allow }
+            if url.scheme == "https" || url.scheme == "mailto" {
+                await UIApplication.shared.open(url)
+            }
             return .cancel
         }
 
-        /// onsecBattery：{action: "get"} で電池の残量。onsecOrientation：画面の向き。{action: "get"} で今の向き、{action: "set", value: "portrait" | "landscape"} で変えた後の向きを返す
+        /// 画面の向き（onsecOrientation）、フロート表示（onsecFloat）、電池の残量（onsecBattery）の窓口
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
-            guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.host() == clockURL.host(),
+            guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.scheme == BundledWebHandler.scheme,
                   let body = message.body as? [String: Any], let action = body["action"] as? String
             else { return (nil, "受け付けない呼び出しです") }
+            if message.name == "onsecFloat" { return await floatMessage(action: action, body: body) }
             if message.name == "onsecBattery" {
                 guard action == "get" else { return (nil, "受け付けない呼び出しです") }
                 return (Self.battery(), nil)
             }
+            return orientationMessage(action: action, body: body)
+        }
+
+        /// フロート表示。{action: "update", params} で時刻と色を渡し、{action: "toggle", params} で開閉して "open" / "closed" を返す
+        private func floatMessage(action: String, body: [String: Any]) async -> (Any?, String?) {
+            guard let raw = body["params"] as? [String: Any] else { return (nil, "受け付けない呼び出しです") }
+            do {
+                let params = try ClockPip.Params(raw)
+                switch action {
+                case "update":
+                    ClockPip.shared.update(params)
+                    return (nil, nil)
+                case "toggle":
+                    return (try await ClockPip.shared.toggle(params), nil)
+                default:
+                    return (nil, "受け付けない呼び出しです")
+                }
+            } catch {
+                return (nil, error.localizedDescription)
+            }
+        }
+
+        /// 画面の向き。{action: "get"} で今の向き、{action: "set", value: "portrait" | "landscape"} で変えた後の向きを返す
+        private func orientationMessage(action: String, body: [String: Any]) -> (Any?, String?) {
             let lock = OrientationLock.shared
             switch action {
             case "get":
@@ -140,9 +182,7 @@ struct ClockWebView: UIViewRepresentable {
             // 読み込み中に別の読み込みが始まったときの取り消しは失敗ではない
             if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled { return }
             model.state = .failed(
-                ns.domain == NSURLErrorDomain && ns.code == NSURLErrorNotConnectedToInternet
-                    ? "インターネットにつながっていません。"
-                    : "読み込みに失敗しました（\(ns.localizedDescription)）"
+                "読み込みに失敗しました（\(ns.localizedDescription)）"
             )
         }
     }
