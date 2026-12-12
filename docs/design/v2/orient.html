@@ -1,0 +1,78 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>
+:root{--bg:#0B0C0D;--sf:#16181A;--tx:#E8E6E1;--sub:#8A8D90;--warn:#E0A82E;--stop:#E5484D}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#2b2d30;font-family:"Noto Sans CJK JP";color:var(--tx);padding:24px 32px;width:1900px}
+h2{font-size:24px;margin:8px 0 6px}h2 small{font-size:16px;color:#a5a8ab;font-weight:400;margin-left:12px}
+.row{display:flex;gap:28px;align-items:flex-start;margin:12px 0 28px}
+figure{margin:0}figcaption{font-size:15px;color:#a5a8ab;margin-top:8px}
+.ph{background:var(--bg);position:relative;overflow:hidden;border-radius:28px;border:6px solid #000}
+.p{width:393px;height:852px}.l{width:852px;height:393px}
+.num{font-family:Inter;font-feature-settings:"tnum" 1;letter-spacing:-0.02em;font-weight:600;line-height:1}
+.c{color:var(--sub);font-weight:400}
+.top{position:absolute;font-size:13px;color:var(--sub)}
+.tools{position:absolute;display:flex;gap:6px}.tools span{font-size:12px;border:1px solid #3A3E42;background:var(--sf);padding:5px 10px;border-radius:6px}
+.st{position:absolute;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+.dot{flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--sub)}
+.tri{flex:none;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:12px solid var(--warn)}
+.w{color:var(--warn)!important}
+.btn{font-size:13px;border:1px solid #3A3E42;background:var(--sf);padding:6px 12px;border-radius:6px;color:var(--tx)}
+.lab{font-size:14px;color:var(--sub);font-weight:400;font-family:"Noto Sans CJK JP";letter-spacing:0}
+</style></head><body>
+
+<div style="display:flex;gap:60px"><div><h2>縦画面 案P1：2段<small>主役＝秒。時:分は上に小さめ</small></h2>
+<div class="row">
+<figure><div class="ph p">
+ <div class="top" style="left:20px;top:100px">2026年12月12日（土）日本時間</div>
+ <div class="tools" style="right:16px;top:52px"><span>フロート表示</span><span>見た目</span></div>
+ <div class="num" style="position:absolute;left:0;right:0;top:170px;text-align:center;font-size:124px">16<span class="c">:</span>49</div>
+ <div class="num" style="position:absolute;left:0;right:0;top:340px;text-align:center;font-size:280px;letter-spacing:-0.04em">07</div>
+ <div class="st" style="left:20px;right:20px;bottom:44px;flex-wrap:wrap"><span class="dot"></span><span>同期済み　誤差 ±12ミリ秒</span><span style="margin-left:auto">16:40:02 に同期</span></div>
+</div><figcaption>正常</figcaption></figure>
+<figure><div class="ph p">
+ <div class="top" style="left:20px;top:100px">2026年12月12日（土）日本時間</div>
+ <div class="num" style="position:absolute;left:0;right:0;top:170px;text-align:center;font-size:124px">16<span class="c">:</span>49</div>
+ <div class="num" style="position:absolute;left:0;right:0;top:340px;text-align:center;font-size:280px;letter-spacing:-0.04em">07</div>
+ <div class="st w" style="left:20px;right:20px;bottom:36px;align-items:flex-start"><span class="tri" style="margin-top:3px"></span><span style="flex:1;line-height:1.5">同期が12分止まっています。最大 ±48ミリ秒 ずれている可能性</span><span class="btn">いま同期</span></div>
+</div><figcaption>注意（操作ボタンは4秒触らないと消える）</figcaption></figure>
+
+</div></div>
+<div>
+<h2>縦画面 案P2：3段積み<small>時・分・秒を同じ大きさで積む</small></h2>
+<div style="display:flex;gap:28px;margin-top:12px">
+<figure><div class="ph p">
+ <div class="top" style="left:20px;top:100px">2026年12月12日（土）日本時間</div>
+ <div class="tools" style="right:16px;top:52px"><span>フロート表示</span><span>見た目</span></div>
+ <div style="position:absolute;left:0;right:0;top:150px;display:flex;flex-direction:column;align-items:center;gap:4px">
+  <div class="num" style="font-size:196px;display:flex;align-items:flex-end;gap:10px">16<span class="lab" style="margin-bottom:24px">時</span></div>
+  <div class="num" style="font-size:196px;display:flex;align-items:flex-end;gap:10px">49<span class="lab" style="margin-bottom:24px">分</span></div>
+  <div class="num" style="font-size:196px;display:flex;align-items:flex-end;gap:10px">07<span class="lab" style="margin-bottom:24px">秒</span></div>
+ </div>
+ <div class="st" style="left:20px;right:20px;bottom:44px"><span class="dot"></span><span>同期済み　誤差 ±12ミリ秒</span><span style="margin-left:auto">16:40:02 に同期</span></div>
+</div><figcaption>正常</figcaption></figure>
+<figure><div class="ph p">
+ <div class="top" style="left:20px;top:100px">2026年12月12日（土）日本時間</div>
+ <div style="position:absolute;left:0;right:0;top:150px;display:flex;flex-direction:column;align-items:center;gap:4px">
+  <div class="num" style="font-size:196px;display:flex;align-items:flex-end;gap:10px">16<span class="lab" style="margin-bottom:24px">時</span></div>
+  <div class="num" style="font-size:196px;display:flex;align-items:flex-end;gap:10px">49<span class="lab" style="margin-bottom:24px">分</span></div>
+  <div class="num" style="font-size:196px;display:flex;align-items:flex-end;gap:10px">07<span class="lab" style="margin-bottom:24px">秒</span></div>
+ </div>
+ <div class="st" style="left:20px;right:20px;bottom:36px;color:var(--stop);align-items:flex-start"><span style="flex:none;width:12px;height:12px;background:var(--stop);margin-top:4px"></span><span style="flex:1;line-height:1.5">未同期：この端末の時計をそのまま表示しています</span><span class="btn">いま同期</span></div>
+</div><figcaption>未同期</figcaption></figure>
+</div></div>
+</div>
+
+<h2>横画面：今の画面（案A）を横向き用に整える<small>数字は横幅いっぱい。日付と状態は上下の端に1行ずつ</small></h2>
+<div class="row">
+<figure><div class="ph l">
+ <div class="top" style="left:64px;top:22px">2026年12月12日（土）日本時間</div>
+ <div class="tools" style="right:64px;top:16px"><span>フロート表示</span><span>見た目</span></div>
+ <div class="num" style="position:absolute;left:0;right:0;top:94px;text-align:center;font-size:178px">16<span class="c">:</span>49<span class="c">:</span>07</div>
+ <div class="st" style="left:64px;right:64px;bottom:22px"><span class="dot"></span><span>時刻サーバーと同期済み　誤差 ±12ミリ秒</span><span style="margin-left:auto">16:40:02 に同期</span></div>
+</div><figcaption>正常（左右はカメラ穴とホームバーを避けて余白を取る）</figcaption></figure>
+<figure><div class="ph l">
+ <div class="top" style="left:64px;top:22px">2026年12月12日（土）日本時間</div>
+ <div class="num" style="position:absolute;left:0;right:0;top:94px;text-align:center;font-size:178px">16<span class="c">:</span>49<span class="c">:</span>07</div>
+ <div class="st w" style="left:64px;right:64px;bottom:16px"><span class="tri"></span><span>回線が遅く、誤差が ±80ミリ秒 あります</span><span class="btn" style="margin-left:auto">いま同期</span></div>
+</div><figcaption>注意</figcaption></figure>
+</div>
+</body></html>
