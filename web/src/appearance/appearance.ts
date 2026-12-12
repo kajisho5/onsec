@@ -48,7 +48,7 @@ export const TRANSITION_LABEL: Record<Transition, string> = {
 export type DisplayMode = 'digital' | 'analog';
 /** アナログの文字盤（一覧は clock/analogFaces.ts） */
 export const ANALOG_FACE_IDS = [
-  'countdown', 'station', 'minimal', 'roman', 'numerals', 'bold',
+  'station', 'countdown', 'minimal', 'roman', 'numerals', 'bold',
   'dotsec', 'radar', 'quarter', 'h24', 'dual', 'outline',
 ] as const;
 export type AnalogFaceId = (typeof ANALOG_FACE_IDS)[number];
@@ -99,7 +99,7 @@ export const DEFAULT: Appearance = {
   effect: DEFAULT_EFFECT,
   transition: 'slide',
   display: 'digital',
-  analogFace: 'countdown',
+  analogFace: 'station',
   secondMotion: 'tick',
   hourFormat: 'h24',
 };

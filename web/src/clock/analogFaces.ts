@@ -66,16 +66,6 @@ const SECONDS = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '
 
 export const ANALOG_FACES: readonly FaceDef[] = [
   {
-    id: 'countdown',
-    label: '秒読み',
-    dial: ticks({ r: 140, major: 15, minor: 8, mw: 3, nw: 1.6 }) + labels(SECONDS, 108, 17, { color: '--sub', first: '--digit', weight: 600 }),
-    hour: bar(50, 7, '--sep', 0, 'round'),
-    minute: bar(74, 5, '--sep', 0, 'round'),
-    second: bar(136, 4.5, '--digit', 28, 'round'),
-    secondStyle: 'hand',
-    cap: dotCap(8),
-  },
-  {
     id: 'station',
     label: '駅・スタジオ',
     dial: Array.from({ length: 12 }, (_, i) => `<rect x="-3.5" y="-118" width="7" height="20" fill="var(--sep)" transform="rotate(${i * 30})"/>`).join(''),
@@ -83,6 +73,16 @@ export const ANALOG_FACES: readonly FaceDef[] = [
     minute: bar(104, 7, '--digit', 14),
     second: '',
     secondStyle: 'dots',
+    cap: dotCap(8),
+  },
+  {
+    id: 'countdown',
+    label: '秒読み',
+    dial: ticks({ r: 140, major: 15, minor: 8, mw: 3, nw: 1.6 }) + labels(SECONDS, 108, 17, { color: '--sub', first: '--digit', weight: 600 }),
+    hour: bar(50, 7, '--sep', 0, 'round'),
+    minute: bar(74, 5, '--sep', 0, 'round'),
+    second: bar(136, 4.5, '--digit', 28, 'round'),
+    secondStyle: 'hand',
     cap: dotCap(8),
   },
   {
