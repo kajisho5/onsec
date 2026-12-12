@@ -2,7 +2,6 @@
 import { EFFECTS, type EffectGroup } from '../effects/catalog';
 import {
   type Appearance,
-  type BundledFont,
   DEFAULT,
   type EffectSettings,
   PARTICLE_COUNTS,
@@ -12,7 +11,7 @@ import {
   effectColor,
   effectPeakRgb,
   MIN_CONTRAST,
-  PRESETS,
+  TEMPLATES,
   contrastRatio,
   fontFamily,
   fontLabel,
@@ -21,12 +20,13 @@ import {
   luminance,
 } from './appearance';
 import { averageColor, imageUrl } from './apply';
+import { FONTS, FONT_CATS, type FontCat } from './fontCatalog';
+import { ensureBundledFont } from './fontLoader';
 import { SLOT_COUNT, loadSlot, newId, putFile, saveSlot } from './store';
 
 type LocalFontData = { family: string };
 type WindowWithLocalFonts = Window & { queryLocalFonts?: () => Promise<LocalFontData[]> };
 
-const BUNDLED: BundledFont[] = ['Inter', 'JetBrains Mono', 'Noto Sans JP', 'DSEG7'];
 const FONT_EXT = /\.(ttf|otf|woff2?)$/i;
 const MAX_FILE = 20 * 1024 * 1024;
 
@@ -48,6 +48,10 @@ export class AppearancePanel {
   private body: HTMLElement;
   private localFonts: string[] = [];
   private message = '';
+  /** 書体の一覧を開いているか、そのときの絞り込み */
+  private view: 'main' | 'fonts' = 'main';
+  private fontCat: FontCat | 'all' = 'all';
+  private fontObserver: IntersectionObserver | null = null;
 
   constructor(
     private value: Appearance,
@@ -72,6 +76,7 @@ export class AppearancePanel {
 
   open(): void {
     this.root.hidden = false;
+    this.view = 'main';
     void this.render();
   }
   close(): void {
@@ -91,11 +96,19 @@ export class AppearancePanel {
     const scroll = b.scrollTop;
     b.replaceChildren();
 
-    // プリセットと保存枠
+    this.fontObserver?.disconnect();
+    this.fontObserver = null;
+    if (this.view === 'fonts') return this.renderFonts(scroll);
+
+    // テンプレート（4列×5段）
+    b.append(h('p', { class: 'sec' }, 'テンプレート'));
+    const grid = h('div', { class: 'tpl-grid' });
+    for (const t of TEMPLATES) grid.append(this.templateButton(t));
+    b.append(grid);
+
+    // 保存枠
+    b.append(h('p', { class: 'sec' }, '自分の設定'));
     const tiles = h('div', { class: 'tiles' });
-    // プリセットは色と書体だけを切り替え、エフェクトと切り替わり方は今のままにする
-    for (const p of PRESETS)
-      tiles.append(this.tile(p.label, p.value, () => this.change({ ...p.value, effect: this.value.effect, transition: this.value.transition })));
     for (let i = 0; i < SLOT_COUNT; i++) {
       const saved = loadSlot(i);
       if (saved) {
@@ -138,7 +151,6 @@ export class AppearancePanel {
     if (a.background.kind === 'image') b.append(this.dimRow(a.background.dim));
     b.append(...this.effectRows());
     b.append(this.fontRow());
-    b.append(this.fontButtons());
     b.append(this.weightRow());
     b.append(this.transitionRow());
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -160,6 +172,123 @@ export class AppearancePanel {
     btn.setAttribute('aria-label', `${label}の見た目にする`);
     btn.addEventListener('click', onClick);
     return h('div', { class: 'tile' }, btn, h('span', { class: 'tile-label' }, label));
+  }
+
+  private templateButton(t: (typeof TEMPLATES)[number]): HTMLElement {
+    const v = t.value;
+    const on = sameLook(this.value, v);
+    const btn = h('button', { class: on ? 'tpl on' : 'tpl', type: 'button' });
+    btn.style.background = v.bgColor;
+    const num = h('span', { class: 'tpl-num' }, '29');
+    num.style.color = v.digit;
+    num.style.fontFamily = fontFamily(v.font);
+    num.style.fontWeight = String(v.weight);
+    btn.append(num, h('span', { class: 'tpl-label' }, t.label));
+    btn.setAttribute('aria-label', `テンプレート「${t.label}」にする`);
+    btn.setAttribute('aria-pressed', String(on));
+    if (v.font.kind === 'bundled') ensureBundledFont(window, v.font.name).catch((e: unknown) => console.warn(e));
+    btn.addEventListener('click', () => {
+      const cur = this.value.effect;
+      const fx = v.effect;
+      // 切り替わり方と、粒子の数・省電力などの端末に合わせた設定は今のままにする
+      this.change({
+        ...v,
+        transition: this.value.transition,
+        effect: fx.id === 'none' ? { ...cur, id: 'none' } : { ...cur, id: fx.id, strength: fx.strength, speed: fx.speed, color: fx.color },
+      });
+    });
+    return btn;
+  }
+
+  /** 書体の一覧（種類で絞り込み、数字の見本で選ぶ） */
+  private renderFonts(scroll: number): void {
+    const b = this.body;
+    const a = this.value;
+    const back = h('button', { class: 'link back', type: 'button' }, '← 見た目の設定に戻る');
+    back.addEventListener('click', () => {
+      this.view = 'main';
+      void this.render();
+    });
+    b.append(back);
+    const chips = h('div', { class: 'chips', role: 'group' });
+    chips.setAttribute('aria-label', '書体の種類');
+    for (const c of ['all', ...FONT_CATS] as const) {
+      const on = this.fontCat === c;
+      const chip = h('button', { type: 'button', class: on ? 'chip on' : 'chip' }, c === 'all' ? 'すべて' : c);
+      chip.setAttribute('aria-pressed', String(on));
+      chip.addEventListener('click', () => {
+        this.fontCat = c;
+        this.body.scrollTop = 0;
+        void this.render();
+      });
+      chips.append(chip);
+    }
+    b.append(chips);
+    if (this.message) b.append(h('p', { class: 'note', role: 'status' }, this.message));
+
+    const obs = new IntersectionObserver(
+      (list) => {
+        for (const e of list) {
+          if (!e.isIntersecting) continue;
+          obs.unobserve(e.target);
+          const id = (e.target as HTMLElement).dataset.font!;
+          ensureBundledFont(window, id).catch((err: unknown) => console.warn(err));
+        }
+      },
+      { root: b, rootMargin: '200px 0px' },
+    );
+    this.fontObserver = obs;
+    const list = h('div', { class: 'font-list' });
+    let lastCat = '';
+    for (const f of FONTS) {
+      if (this.fontCat !== 'all' && f.cat !== this.fontCat) continue;
+      if (f.cat !== lastCat) {
+        list.append(h('p', { class: 'sec' }, f.cat));
+        lastCat = f.cat;
+      }
+      const on = a.font.kind === 'bundled' && a.font.name === f.id;
+      const row = h('button', { type: 'button', class: on ? 'font-row on' : 'font-row' });
+      row.dataset.font = f.id;
+      const smp = h('span', { class: 'font-smp' }, '17:38:29');
+      smp.style.fontFamily = fontFamily({ kind: 'bundled', name: f.id });
+      row.append(smp, h('span', { class: 'font-name' }, f.id === 'Inter' ? `${f.label}（標準）` : f.label));
+      if (on) row.append(h('span', { class: 'font-check' }, '✓'));
+      row.setAttribute('aria-pressed', String(on));
+      row.addEventListener('click', async () => {
+        try {
+          await ensureBundledFont(window, f.id);
+        } catch (e) {
+          this.message = e instanceof Error ? e.message : String(e);
+          return void this.render();
+        }
+        this.change({ font: { kind: 'bundled', name: f.id } });
+      });
+      obs.observe(row);
+      list.append(row);
+    }
+    b.append(list);
+    if (this.fontCat === 'all') {
+      b.append(h('p', { class: 'sec' }, 'ほかの書体'));
+      const locals = new Set(this.localFonts);
+      if (a.font.kind === 'local') locals.add(a.font.family);
+      for (const fam of [...locals].sort((x, y) => x.localeCompare(y, 'ja'))) {
+        const on = a.font.kind === 'local' && a.font.family === fam;
+        const row = h('button', { type: 'button', class: on ? 'font-row on' : 'font-row' });
+        const smp = h('span', { class: 'font-smp' }, '17:38:29');
+        smp.style.fontFamily = fontFamily({ kind: 'local', family: fam });
+        row.append(smp, h('span', { class: 'font-name' }, `${fam}（この端末）`));
+        if (on) row.append(h('span', { class: 'font-check' }, '✓'));
+        row.addEventListener('click', () => this.change({ font: { kind: 'local', family: fam } }));
+        list.append(row);
+      }
+      if (a.font.kind === 'file') {
+        const row = h('div', { class: 'font-row on' }, h('span', { class: 'font-smp' }, '17:38:29'), h('span', { class: 'font-name' }, fontLabel(a.font)), h('span', { class: 'font-check' }, '✓'));
+        (row.firstChild as HTMLElement).style.fontFamily = fontFamily(a.font);
+        b.append(row);
+      }
+      b.append(this.fontButtons());
+    }
+    b.scrollTop = scroll;
   }
 
   private colorRow(label: string, key: 'digit' | 'separator' | 'sub' | 'warn' | 'stop'): HTMLElement {
@@ -242,25 +371,16 @@ export class AppearancePanel {
   }
 
   private fontRow(): HTMLElement {
-    const a = this.value;
-    const sel = h('select', { id: 'font', class: 'sel' });
-    const opt = (value: string, label: string) => h('option', { value, textContent: label });
-    for (const n of BUNDLED) sel.append(opt(`b:${n}`, fontLabel({ kind: 'bundled', name: n })));
-    const locals = new Set(this.localFonts);
-    if (a.font.kind === 'local') locals.add(a.font.family);
-    if (locals.size) {
-      const g = h('optgroup', { label: 'この端末の書体' });
-      for (const f of [...locals].sort((x, y) => x.localeCompare(y, 'ja'))) g.append(opt(`l:${f}`, f));
-      sel.append(g);
-    }
-    if (a.font.kind === 'file') sel.append(opt('f:current', fontLabel(a.font)));
-    sel.value = a.font.kind === 'bundled' ? `b:${a.font.name}` : a.font.kind === 'local' ? `l:${a.font.family}` : 'f:current';
-    sel.addEventListener('change', () => {
-      const v = sel.value;
-      if (v.startsWith('b:')) this.change({ font: { kind: 'bundled', name: v.slice(2) as BundledFont } });
-      else if (v.startsWith('l:')) this.change({ font: { kind: 'local', family: v.slice(2) } });
+    const btn = h('button', { type: 'button', class: 'btn small' }, '一覧から選ぶ');
+    btn.addEventListener('click', () => {
+      this.view = 'fonts';
+      this.message = '';
+      this.body.scrollTop = 0;
+      void this.render();
     });
-    return h('div', { class: 'row' }, h('label', { class: 'k', htmlFor: 'font' }, '書体'), sel);
+    const cur = h('span', { class: 'font-cur' }, fontLabel(this.value.font));
+    cur.style.fontFamily = fontFamily(this.value.font);
+    return h('div', { class: 'row' }, h('span', { class: 'k' }, '書体'), cur, btn);
   }
 
   private fontButtons(): HTMLElement {
@@ -433,4 +553,10 @@ export class AppearancePanel {
     const peak = contrastRatio(fg, luminance(effectPeakRgb(bg, hexToRgb(effectColor(a)), a.effect.strength)));
     return peak < base ? { ratio: peak, byEffect: true } : { ratio: base, byEffect: false };
   }
+}
+
+/** 切り替わり方と、端末に合わせたエフェクトの設定を除いて同じ見た目か */
+function sameLook(a: Appearance, b: Appearance): boolean {
+  const pick = (x: Appearance) => [x.digit, x.separator, x.sub, x.warn, x.stop, x.bgColor, JSON.stringify(x.background), JSON.stringify(x.font), x.weight, x.effect.id, x.effect.id === 'none' ? '' : `${x.effect.strength}/${x.effect.color}`];
+  return JSON.stringify(pick(a)) === JSON.stringify(pick(b));
 }

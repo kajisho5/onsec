@@ -108,7 +108,7 @@ export class ClockView {
     }
     // 実際の表示と同じ設定（桁そろえ tnum を含む）で1文字ずつ測る
     const probe = doc.createElement('span');
-    probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font-size:100px;font-feature-settings:"tnum" 1;font-family:${family};font-weight:${weight}`;
+    probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font-size:100px;font-feature-settings:"tnum" 1,"lnum" 1;font-family:${family};font-weight:${weight}`;
     this.root.append(probe);
     let w = 0;
     for (const c of '0123456789') {

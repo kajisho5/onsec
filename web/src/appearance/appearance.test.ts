@@ -65,3 +65,39 @@ describe('エフェクトと切り替わりの設定', () => {
     expect(effectPeakRgb([0, 0, 0], [200, 100, 50], 0)).toEqual([0, 0, 0]);
   });
 });
+
+describe('テンプレートと書体', async () => {
+  const { TEMPLATES, MIN_CONTRAST, effectPeakRgb: peak, fontDef } = await import('./appearance');
+  const { FONTS } = await import('./fontCatalog');
+  const ratio = (a: string, b: readonly [number, number, number]) => contrastRatio(luminance(hexToRgb(a)), luminance(b));
+
+  it('書体は47種、id が重ならず、前からある4つの id が残っている', () => {
+    expect(FONTS).toHaveLength(47);
+    expect(new Set(FONTS.map((f) => f.id)).size).toBe(47);
+    for (const id of ['Inter', 'JetBrains Mono', 'Noto Sans JP', 'DSEG7']) expect(fontDef(id)?.preloaded).toBe(true);
+  });
+  it('あとから読む書体は、どれも読み込むファイルを持つ', () => {
+    for (const f of FONTS) if (!f.preloaded) expect(f.faces.length).toBeGreaterThan(0);
+  });
+  it('テンプレートは20個で、最初は「標準」＝初期値と同じ', () => {
+    expect(TEMPLATES).toHaveLength(20);
+    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(20);
+    expect(TEMPLATES[0]!.value).toEqual(DEFAULT);
+  });
+  it.each(TEMPLATES.map((t) => [t.label, t.value] as const))('%s：書体があり、保存しても同じ値で読み戻せる', (_, v) => {
+    expect(v.font.kind === 'bundled' && fontDef(v.font.name)).toBeTruthy();
+    expect(sanitize(JSON.parse(JSON.stringify(v)))).toEqual(v);
+  });
+  it.each(TEMPLATES.map((t) => [t.label, t.value] as const))('%s：数字・注意・未同期の色が背景から読める', (_, v) => {
+    const bg = hexToRgb(v.bgColor);
+    expect(ratio(v.digit, bg)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    // エフェクトがいちばん明るく光った所の上でも読める（設定画面の ▲ が出ない）
+    if (v.effect.id !== 'none') expect(ratio(v.digit, peak(bg, hexToRgb(v.effect.color ?? v.digit), v.effect.strength))).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    expect(ratio(v.warn, bg)).toBeGreaterThanOrEqual(3);
+    expect(ratio(v.stop, bg)).toBeGreaterThanOrEqual(3);
+  });
+  it('一覧にない書体名は初期値に戻す。新しい書体名はそのまま読める', () => {
+    expect(sanitize({ ...DEFAULT, font: { kind: 'bundled', name: 'Oswald' } }).font).toEqual({ kind: 'bundled', name: 'Oswald' });
+    expect(sanitize({ ...DEFAULT, font: { kind: 'bundled', name: 'Doto' } }).font).toEqual(DEFAULT.font);
+  });
+});
