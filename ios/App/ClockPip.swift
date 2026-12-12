@@ -27,6 +27,8 @@ final class ClockPip: NSObject {
     private var params: Params?
     /// アナログの部品の画像（Web が見た目の変わったときだけ送ってくる）
     private var layers: AnalogLayers?
+    /// デジタルの字の画像（画面で選んだ書体で Web が描いたもの。見た目の変わったときだけ届く）
+    private var glyphs: Glyphs?
     /// params を受け取った時点（端末が眠っている間も進む時計, ns）
     private var receivedAt: UInt64 = 0
     private var timer: Timer?
@@ -59,6 +61,10 @@ final class ClockPip: NSObject {
         if let l = p.analog {
             layers = l
             debugLog("layers \(l.secondStyle) \(Int(l.dial.size.width))px")
+        }
+        if let g = p.glyphs {
+            glyphs = g
+            debugLog("glyphs \(Int(g.height))px")
         }
         receivedAt = clock_gettime_nsec_np(CLOCK_MONOTONIC)
         if isActive { refill() }
@@ -128,15 +134,18 @@ final class ClockPip: NSObject {
         // アナログは、送られてきた部品の画像が今の見た目の物であるときだけ描く（違う文字盤を出さない）
         var analog: AnalogLayers?
         if let params, params.display == "analog", let l = layers, l.key == params.analogKey { analog = l }
+        // デジタルの字も、今の見た目の物であるときだけ使う
+        var digits: Glyphs?
+        if let params, params.display == "digital", let g = glyphs, g.key == params.glyphsKey { digits = g }
         // 今の秒の絵はすぐに出す
-        enqueue(render(Face.clock(at: currentSecond * 1000, p: params, ageExtraMs: elapsedMs()), analog: analog), at: hostNow)
+        enqueue(render(Face.clock(at: currentSecond * 1000, p: params, ageExtraMs: elapsedMs()), analog: analog, glyphs: digits), at: hostNow)
         for i in 1...Self.horizon {
             let secondMs = (currentSecond + Double(i)) * 1000
             let when = hostNow + (secondMs - nowMs) / 1000
-            enqueue(render(Face.clock(at: secondMs, p: params, ageExtraMs: elapsedMs() + (secondMs - nowMs)), analog: analog), at: when)
+            enqueue(render(Face.clock(at: secondMs, p: params, ageExtraMs: elapsedMs() + (secondMs - nowMs)), analog: analog, glyphs: digits), at: when)
         }
         let stopMs = (currentSecond + Double(Self.horizon + 1)) * 1000
-        enqueue(render(Face.stopped(p: params), analog: analog), at: hostNow + (stopMs - nowMs) / 1000)
+        enqueue(render(Face.stopped(p: params), analog: analog, glyphs: digits), at: hostNow + (stopMs - nowMs) / 1000)
     }
 
     private func elapsedMs() -> Double {
@@ -163,7 +172,7 @@ final class ClockPip: NSObject {
 
     // MARK: 絵を描く
 
-    private func render(_ face: Face, analog: AnalogLayers?) -> CVPixelBuffer? {
+    private func render(_ face: Face, analog: AnalogLayers?, glyphs: Glyphs?) -> CVPixelBuffer? {
         let size = analog == nil ? Self.digitalSize : Self.analogSize
         let w = Int(size.width), h = Int(size.height)
         var pb: CVPixelBuffer?
@@ -182,7 +191,13 @@ final class ClockPip: NSObject {
         UIGraphicsPushContext(ctx)
         defer { UIGraphicsPopContext() }
         let rect = CGRect(origin: .zero, size: size)
-        if let analog { face.drawAnalog(in: rect, layers: analog) } else { face.draw(in: rect) }
+        if let analog {
+            face.drawAnalog(in: rect, layers: analog)
+        } else if let glyphs {
+            face.draw(in: rect, glyphs: glyphs)
+        } else {
+            face.draw(in: rect)
+        }
         return pb
     }
 }
@@ -228,6 +243,10 @@ extension ClockPip {
         var analogKey: String
         /// 部品の画像（見た目が変わったときだけ届く）
         var analog: AnalogLayers?
+        /// デジタルのとき、どの字の画像で描くか
+        var glyphsKey: String
+        /// 字の画像（見た目が変わったときだけ届く）
+        var glyphs: Glyphs?
 
         init(_ body: [String: Any]) throws {
             func num(_ k: String) throws -> Double {
@@ -262,6 +281,12 @@ extension ClockPip {
             hourFormat = try choice("hourFormat", ["h24", "h12en", "h12ja"])
             guard let key = body["analogKey"] as? String else { throw PipError.failed("値が正しくありません（analogKey）") }
             analogKey = key
+            guard let gk = body["glyphsKey"] as? String else { throw PipError.failed("値が正しくありません（glyphsKey）") }
+            glyphsKey = gk
+            if let raw = body["glyphs"] {
+                guard let dict = raw as? [String: Any] else { throw PipError.failed("値が正しくありません（glyphs）") }
+                glyphs = try Glyphs(dict)
+            }
             if let raw = body["analog"] {
                 guard let dict = raw as? [String: Any] else { throw PipError.failed("値が正しくありません（analog）") }
                 analog = try AnalogLayers(dict)
@@ -318,6 +343,46 @@ extension ClockPip {
         }
     }
 
+    /// デジタルの字の画像（web/src/float/glyphs.ts の GlyphSet）。
+    /// アプリ側からは画面で選んだ書体を使えないので、画面側が書体どおりに描いた字を並べる
+    struct Glyphs {
+        var key: String
+        var height: CGFloat
+        var baseline: CGFloat
+        var normal: [Character: UIImage]
+        var stopped: [Character: UIImage]
+        var period: [String: UIImage]
+
+        init(_ body: [String: Any]) throws {
+            func decode(_ v: Any?, _ name: String) throws -> UIImage {
+                let prefix = "data:image/png;base64,"
+                guard let s = v as? String, s.hasPrefix(prefix),
+                      let data = Data(base64Encoded: String(s.dropFirst(prefix.count))), let img = UIImage(data: data)
+                else { throw PipError.failed("字の画像が正しくありません（\(name)）") }
+                return img
+            }
+            func charMap(_ k: String) throws -> [Character: UIImage] {
+                guard let d = body[k] as? [String: Any] else { throw PipError.failed("値が正しくありません（glyphs.\(k)）") }
+                var out: [Character: UIImage] = [:]
+                for ch in "0123456789:-" {
+                    out[ch] = try decode(d[String(ch)], "\(k).\(ch)")
+                }
+                return out
+            }
+            guard let key = body["key"] as? String,
+                  let h = (body["height"] as? NSNumber)?.doubleValue, h > 0,
+                  let b = (body["baseline"] as? NSNumber)?.doubleValue
+            else { throw PipError.failed("値が正しくありません（glyphs）") }
+            self.key = key
+            height = h
+            baseline = b
+            normal = try charMap("normal")
+            stopped = try charMap("stopped")
+            guard let p = body["period"] as? [String: Any] else { throw PipError.failed("値が正しくありません（glyphs.period）") }
+            period = try p.reduce(into: [:]) { $0[$1.key] = try decode($1.value, "period.\($1.key)") }
+        }
+    }
+
     /// 小窓の1枚の絵
     struct Face {
         enum Mark { case none, warn, stop }
@@ -351,6 +416,7 @@ extension ClockPip {
 
         private var background: UIColor { p?.bg ?? UIColor(red: 0.043, green: 0.047, blue: 0.051, alpha: 1) }
 
+        /// 字の画像がまだ届いていないとき（開いた直後の一瞬など）だけ使う。端末の書体で描く
         func draw(in rect: CGRect) {
             let stopped = unixMs == nil
             let format = p?.hourFormat ?? "h24"
@@ -388,6 +454,40 @@ extension ClockPip {
             }
             let ts = text.size()
             text.draw(at: CGPoint(x: (rect.width - ts.width) / 2, y: rect.height * 0.5 - ts.height / 2))
+        }
+
+        /// デジタルを、画面で選んだ書体の字の画像で描く。並べ方は draw(in:) と同じ
+        func draw(in rect: CGRect, glyphs g: Glyphs) {
+            let stopped = unixMs == nil
+            let format = p?.hourFormat ?? "h24"
+            let parts = unixMs.map { Jst($0) }
+            let hp = parts.map { Face.hourParts($0.h, format) }
+            let trust = trustSeconds
+            let digits = parts.map { "\(hp!.hour):" + String(format: "%02d:", $0.mi) + (trust ? String(format: "%02d", $0.s) : "--") } ?? "--:--:--"
+            let periodImage = (hp?.period).flatMap { g.period[$0] }
+            background.setFill()
+            UIRectFill(rect)
+
+            let set = stopped ? g.stopped : g.normal
+            let images = digits.compactMap { set[$0] }
+            let gap: CGFloat = periodImage == nil ? 0 : g.height * 0.08
+            let total = images.reduce(0) { $0 + $1.size.width } + (periodImage.map { $0.size.width + gap } ?? 0)
+            guard total > 0 else { return }
+            // 小窓の幅いっぱい（高さは 8 割まで）に縮める
+            let k = min(rect.width * 0.92 / total, rect.height * 0.8 / g.height)
+            let h = g.height * k
+            let top = rect.midY - h / 2
+            var x = (rect.width - total * k) / 2
+            // AM/PM・午前/午後は、数字の上端にそろえて時の左に置く
+            if let pi = periodImage {
+                pi.draw(in: CGRect(x: x, y: top, width: pi.size.width * k, height: pi.size.height * k))
+                x += (pi.size.width + gap) * k
+            }
+            for img in images {
+                let w = img.size.width * k
+                img.draw(in: CGRect(x: x, y: top, width: w, height: h))
+                x += w
+            }
         }
 
         /// アナログ（web/src/float/analogFrame.ts の drawAnalogDial と同じ並べ方）。
