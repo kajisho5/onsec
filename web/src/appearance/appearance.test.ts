@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT, contrastRatio, dimmedLuminance, fontFamily, hexToRgb, luminance, sanitize } from './appearance';
+import {
+  DEFAULT,
+  contrastRatio,
+  dimmedLuminance,
+  effectPeakRgb,
+  fontFamily,
+  hexToRgb,
+  luminance,
+  sanitize,
+} from './appearance';
 
 describe('contrast', () => {
   it('白と黒は 21 : 1', () => {
@@ -16,7 +25,10 @@ describe('contrast', () => {
 describe('sanitize', () => {
   it('壊れた値は初期値で埋める', () => {
     expect(sanitize(null)).toEqual(DEFAULT);
-    expect(sanitize({ digit: 'red', weight: 5000, font: { kind: 'bundled', name: 'Comic' } })).toEqual(DEFAULT);
+    expect(sanitize({ digit: 'red', weight: 5000, font: { kind: 'bundled', name: 'Comic' }, transition: 'spin' })).toEqual({
+      ...DEFAULT,
+      transition: 'instant',
+    });
   });
   it('正しい値はそのまま', () => {
     const a = sanitize({ ...DEFAULT, digit: '#112233', background: { kind: 'image', imageId: 'img-1', dim: 2 } });
@@ -25,5 +37,31 @@ describe('sanitize', () => {
   });
   it('書体名の引用符は取り除く', () => {
     expect(fontFamily({ kind: 'local', family: 'A"B' })).toBe('"AB", "Inter Variable", sans-serif');
+  });
+});
+
+describe('エフェクトと切り替わりの設定', () => {
+  it('項目がない古い設定は「エフェクトなし、瞬時」で読み込む', () => {
+    const { effect, transition, ...old } = DEFAULT;
+    void effect;
+    void transition;
+    const a = sanitize(old);
+    expect(a.effect.id).toBe('none');
+    expect(a.transition).toBe('instant');
+  });
+  it('はじめて使う人は「スライド」', () => {
+    expect(DEFAULT.transition).toBe('slide');
+  });
+  it('範囲外の値は範囲に収め、知らない種類は「なし」にする', () => {
+    const a = sanitize({ ...DEFAULT, effect: { id: 'fire', strength: 3, speed: 0, particles: 7, color: 'x' } });
+    expect(a.effect).toEqual({ ...DEFAULT.effect, id: 'none', strength: 1, speed: 0.25 });
+    const b = sanitize({ ...DEFAULT, effect: { ...DEFAULT.effect, id: 'galaxy', particles: 50000, color: '#112233' } });
+    expect(b.effect.id).toBe('galaxy');
+    expect(b.effect.particles).toBe(50000);
+    expect(b.effect.color).toBe('#112233');
+  });
+  it('いちばん明るい所は、背景から指定色へ「0.5 × 強さ」だけ寄る', () => {
+    expect(effectPeakRgb([0, 0, 0], [200, 100, 50], 1)).toEqual([100, 50, 25]);
+    expect(effectPeakRgb([0, 0, 0], [200, 100, 50], 0)).toEqual([0, 0, 0]);
   });
 });

@@ -1,5 +1,5 @@
 // 見た目の設定の保存。設定そのものは localStorage、背景画像や書体ファイルは IndexedDB に入れる。
-import { type Appearance, sanitize } from './appearance';
+import { type Appearance, DEFAULT, sanitize } from './appearance';
 
 const KEY = 'onsec.appearance.v1';
 const SLOT_KEY = (i: number) => `onsec.slot${i}.v1`;
@@ -7,7 +7,7 @@ export const SLOT_COUNT = 3;
 
 export function loadAppearance(): Appearance {
   const s = localStorage.getItem(KEY);
-  if (s === null) return sanitize(null);
+  if (s === null) return DEFAULT;
   try {
     return sanitize(JSON.parse(s));
   } catch {

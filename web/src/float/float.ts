@@ -6,6 +6,7 @@ import { fontFamily } from '../appearance/appearance';
 import { applyAppearance, imageUrl } from '../appearance/apply';
 import { ClockView } from '../clock/clockView';
 import { errorLabel, hms, sinceLabel, toJst } from '../clock/format';
+import { EffectHost } from '../effects/host';
 import type { TimeService } from '../time';
 
 type DocPip = { requestWindow(o?: { width?: number; height?: number }): Promise<Window>; window: Window | null };
@@ -21,6 +22,7 @@ export const floatSupported = (): boolean => docPip() !== undefined || canVideoP
 export class FloatController {
   private pipWin: Window | null = null;
   private view: ClockView | null = null;
+  private fx: EffectHost | null = null;
   private video: VideoPip | null = null;
 
   constructor(
@@ -51,6 +53,8 @@ export class FloatController {
     this.appearance = a;
     if (this.pipWin && this.view) {
       await applyAppearance(this.pipWin, a);
+      this.view.setTransition(a.transition);
+      this.fx?.set(a, a.effect.inFloat);
       await this.view.remeasure(fontFamily(a.font), a.weight);
     }
     this.video?.setAppearance(a);
@@ -69,11 +73,17 @@ export class FloatController {
     win.document.body.className = 'pip';
     this.pipWin = win;
     this.view = new ClockView(win, win.document.body, this.time, { compact: true });
+    this.view.setTransition(this.appearance.transition);
+    // 小窓のエフェクトは初期値オフ（設定の「フロート表示にも出す」でオン）
+    this.fx = new EffectHost(win, win.document.body, this.time, (t) => console.warn(t));
+    this.fx.set(this.appearance, this.appearance.effect.inFloat);
     await applyAppearance(win, this.appearance);
     await this.view.remeasure(fontFamily(this.appearance.font), this.appearance.weight);
     win.addEventListener('pagehide', () => {
       this.view?.destroy();
       this.view = null;
+      this.fx?.destroy();
+      this.fx = null;
       this.pipWin = null;
     });
   }

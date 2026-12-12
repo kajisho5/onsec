@@ -9,6 +9,38 @@ export type FontChoice =
 
 export type Background = { kind: 'color'; color: string } | { kind: 'image'; imageId: string; dim: number };
 
+/** 背景エフェクトの種類（一覧は effects/catalog.ts） */
+export const EFFECT_IDS = [
+  'ripple', 'swell', 'contour', 'aurora', 'caustic',
+  'moire', 'pulse', 'hex', 'voronoi', 'scan', 'radial', 'stripes',
+  'flow', 'stars', 'galaxy', 'snow', 'surface', 'attract',
+  'gradient', 'bokeh',
+] as const;
+export type EffectId = (typeof EFFECT_IDS)[number];
+export const PARTICLE_COUNTS = [5000, 20000, 50000] as const;
+export type ParticleCount = (typeof PARTICLE_COUNTS)[number];
+
+export type EffectSettings = {
+  id: EffectId | 'none';
+  strength: number; // 0〜1
+  speed: number; // 0.25〜2（1が標準）
+  color: string | null; // null は数字の色と同じ
+  particles: ParticleCount;
+  syncToSecond: boolean; // 正しい秒に合わせて動かす（秒に関係する種類だけ効く）
+  lowPower: boolean; // 30コマ／秒に抑える
+  inFloat: boolean; // フロート表示の小窓にも出す
+};
+
+export const TRANSITIONS = ['instant', 'fade', 'slide', 'roll', 'blur'] as const;
+export type Transition = (typeof TRANSITIONS)[number];
+export const TRANSITION_LABEL: Record<Transition, string> = {
+  instant: '瞬時',
+  fade: 'クロスフェード',
+  slide: 'スライド',
+  roll: 'ロール',
+  blur: 'ぼかし',
+};
+
 export type Appearance = {
   digit: string;
   separator: string;
@@ -19,6 +51,19 @@ export type Appearance = {
   background: Background;
   font: FontChoice;
   weight: number;
+  effect: EffectSettings;
+  transition: Transition;
+};
+
+export const DEFAULT_EFFECT: EffectSettings = {
+  id: 'none',
+  strength: 0.6,
+  speed: 1,
+  color: null,
+  particles: 20000,
+  syncToSecond: true,
+  lowPower: false,
+  inFloat: false,
 };
 
 export const DEFAULT: Appearance = {
@@ -31,6 +76,8 @@ export const DEFAULT: Appearance = {
   background: { kind: 'color', color: '#0B0C0D' },
   font: { kind: 'bundled', name: 'Inter' },
   weight: 600,
+  effect: DEFAULT_EFFECT,
+  transition: 'slide',
 };
 
 export const PRESETS: readonly { id: string; label: string; value: Appearance }[] = [
@@ -101,6 +148,13 @@ export function sanitize(raw: unknown): Appearance {
     background: DEFAULT.background,
     font: DEFAULT.font,
     weight: typeof r.weight === 'number' && r.weight >= 100 && r.weight <= 900 ? Math.round(r.weight) : DEFAULT.weight,
+    effect: sanitizeEffect(r.effect),
+    // この項目がない古い設定は、今までどおりの「瞬時」で読み込む
+    transition: TRANSITIONS.includes(r.transition as Transition)
+      ? (r.transition as Transition)
+      : raw && typeof raw === 'object'
+        ? 'instant'
+        : DEFAULT.transition,
   };
   const bg = r.background as Record<string, unknown> | undefined;
   if (bg?.kind === 'color' && isHex(bg.color)) out.background = { kind: 'color', color: bg.color };
@@ -113,6 +167,41 @@ export function sanitize(raw: unknown): Appearance {
   else if (f?.kind === 'file' && typeof f.fileId === 'string' && typeof f.family === 'string' && typeof f.label === 'string')
     out.font = { kind: 'file', fileId: f.fileId, family: f.family, label: f.label };
   return out;
+}
+
+const clamp = (v: unknown, lo: number, hi: number, d: number): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+
+function sanitizeEffect(raw: unknown): EffectSettings {
+  const e = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const d = DEFAULT_EFFECT;
+  return {
+    id: EFFECT_IDS.includes(e.id as EffectId) ? (e.id as EffectId) : 'none',
+    strength: clamp(e.strength, 0, 1, d.strength),
+    speed: clamp(e.speed, 0.25, 2, d.speed),
+    color: isHex(e.color) ? e.color : null,
+    particles: PARTICLE_COUNTS.includes(e.particles as ParticleCount) ? (e.particles as ParticleCount) : d.particles,
+    syncToSecond: typeof e.syncToSecond === 'boolean' ? e.syncToSecond : d.syncToSecond,
+    lowPower: typeof e.lowPower === 'boolean' ? e.lowPower : d.lowPower,
+    inFloat: typeof e.inFloat === 'boolean' ? e.inFloat : d.inFloat,
+  };
+}
+
+/** エフェクトの色（指定がなければ数字の色） */
+export const effectColor = (a: Appearance): string => a.effect.color ?? a.digit;
+
+/**
+ * エフェクトがいちばん明るく光った所の色。
+ * どの種類も背景から指定色へ「明るさの値 × 強さ」だけ寄せて描き、明るさの値は最大でおよそ 0.5（catalog.ts の決まり）。
+ */
+export const EFFECT_PEAK = 0.5;
+export function effectPeakRgb(
+  bg: readonly [number, number, number],
+  fx: readonly [number, number, number],
+  strength: number,
+): [number, number, number] {
+  const k = EFFECT_PEAK * strength;
+  return bg.map((c, i) => c + (fx[i]! - c) * k) as [number, number, number];
 }
 
 // ---- 見分けやすさ（WCAG のコントラスト比） ----

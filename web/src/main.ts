@@ -9,6 +9,7 @@ import { applyAppearance } from './appearance/apply';
 import { AppearancePanel } from './appearance/panel';
 import { SLOT_COUNT, collectGarbage, loadAppearance, loadSlot, saveAppearance } from './appearance/store';
 import { ClockView } from './clock/clockView';
+import { EffectHost, webgl2Supported } from './effects/host';
 import { FloatController, floatSupported } from './float/float';
 import { TimeService } from './time';
 import { keepScreenOn } from './wakeLock';
@@ -21,6 +22,21 @@ const stage = document.createElement('main');
 stage.className = 'stage';
 app.append(stage);
 const view = new ClockView(window, stage, time, { compact: false });
+
+// 背景エフェクト。重くて軽くしたときなどは、画面の下に短く知らせる
+const note = document.createElement('div');
+note.className = 'fx-note';
+note.setAttribute('role', 'status');
+note.hidden = true;
+stage.append(note);
+let noteTimer: ReturnType<typeof setTimeout> | undefined;
+const showNote = (text: string) => {
+  note.textContent = text;
+  note.hidden = false;
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => (note.hidden = true), 8000);
+};
+const fx = webgl2Supported() ? new EffectHost(window, stage, time, showNote) : null;
 const float = new FloatController(time, appearance);
 
 // 右上の操作ボタン（しばらく触らないと消える）
@@ -52,6 +68,8 @@ wake();
 
 const apply = async (a: Appearance) => {
   await applyAppearance(window, a);
+  view.setTransition(a.transition);
+  fx?.set(a, true);
   await view.remeasure(fontFamily(a.font), a.weight);
   await float.setAppearance(a);
 };
@@ -70,6 +88,7 @@ const panel = new AppearancePanel(
     document.body.classList.remove('panel-open');
     lookBtn.focus();
   },
+  { webgl2: fx !== null, floatEffects: fx !== null && 'documentPictureInPicture' in window },
 );
 app.append(panel.root);
 lookBtn.addEventListener('click', () => {
