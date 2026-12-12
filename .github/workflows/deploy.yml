@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+# 続けて反映したときに古い内容の公開が後から終わって上書きしないよう、公開は1本ずつ順番に行う
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 jobs:
   deploy:
     uses: kajisho5/tower/.github/workflows/deploy-workers.yml@main
