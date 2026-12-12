@@ -1,0 +1,29 @@
+# kajisho5/runway の共通ワークフローで iPhone アプリ（ios/）を TestFlight に送る（Secrets は runway の sync-secrets が配る）
+name: testflight
+
+on:
+  workflow_dispatch:      # GitHub の Actions タブ／iPhone の GitHub アプリから手動実行
+    inputs:
+      whats_new:
+        description: "TestFlight アプリに出す「テストの内容」（空なら最新コミットの説明）"
+        required: false
+  push:
+    tags: ["v*"]          # v1.0.0 などのタグを push しても実行
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    uses: kajisho5/runway/.github/workflows/apple-testflight.yml@main
+    with:
+      bundle_id: com.seventhwell.onsec
+      working_directory: ios
+      project: OnSec.xcodeproj
+      scheme: OnSec
+      whats_new: ${{ inputs.whats_new }}
+      # .xcodeproj はコミットせず、ios/project.yml から毎回つくる
+      pre_build: brew install xcodegen && xcodegen generate
+      xcode: "27.2"
+      runner: xcode-27
+    secrets: inherit
