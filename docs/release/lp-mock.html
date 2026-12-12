@@ -1,0 +1,130 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../node_modules/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource-variable/noto-sans-jp/index.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2a2c2e;display:flex;gap:40px;padding:40px;align-items:flex-start;font-family:"Inter Variable","Noto Sans JP Variable",sans-serif;-webkit-font-smoothing:antialiased}
+.col{width:390px;flex:none}
+.tag{color:#c9c7c2;font-size:15px;margin-bottom:12px;font-weight:600}
+.tag small{display:block;color:#8a8d90;font-weight:400;font-size:12px;margin-top:3px}
+.lp{width:390px;overflow:hidden;border-radius:4px}
+.num{font-variant-numeric:tabular-nums lining-nums;letter-spacing:-0.02em}
+img{display:block;width:100%}
+a{color:inherit}
+/* A */
+.a{background:#0B0C0D;color:#E8E6E1}
+.a .hero{height:620px;display:flex;flex-direction:column;justify-content:space-between;padding:22px 20px 26px}
+.a .top{display:flex;justify-content:space-between;font-size:14px;color:#8E9195}
+.a .top b{color:#E8E6E1;font-weight:700;letter-spacing:.02em}
+.a .clock{font-size:80px;font-weight:700;line-height:1;text-align:center}
+.a .clock i{font-style:normal;color:#8E9195}
+.a .status{font-size:13px;color:#8E9195;display:flex;gap:8px;align-items:center;justify-content:center}
+.a .status::before{content:"";width:9px;height:9px;border:1.5px solid #8E9195;border-radius:50%}
+.a h1{font-size:26px;line-height:1.45;font-weight:700;text-align:center}
+.a .lead{font-size:14px;color:#8E9195;text-align:center;margin-top:10px;line-height:1.7}
+.a .cta{display:flex;gap:10px;justify-content:center;margin-top:20px}
+.a .btn{border:1px solid #3a3d40;border-radius:8px;padding:11px 16px;font-size:14px}
+.a .btn.p{background:#E8E6E1;color:#0B0C0D;border-color:#E8E6E1;font-weight:700}
+.a section{padding:34px 20px;border-top:1px solid #1f2123}
+.a h2{font-size:19px;font-weight:700;margin-bottom:8px}
+.a p{font-size:14px;line-height:1.75;color:#B5B3AE}
+.a .shot{margin-top:16px;border:1px solid #24272a;border-radius:6px;overflow:hidden}
+.a .strip{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:16px}
+.a .strip img{border-radius:4px}
+.a footer{padding:22px 20px 30px;font-size:12px;color:#7d8084;display:flex;gap:16px;border-top:1px solid #1f2123}
+/* B */
+.b{background:#F2F0EB;color:#141516}
+.b .wall{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#000}
+.b .wall img{aspect-ratio:2442/1140;object-fit:cover}
+.b .intro{padding:26px 20px 30px}
+.b .brand{font-size:13px;font-weight:700;letter-spacing:.04em;color:#6b6d70}
+.b h1{font-size:30px;line-height:1.35;margin-top:8px;font-weight:800}
+.b .lead{font-size:14px;line-height:1.75;color:#45474a;margin-top:12px}
+.b .cta{display:flex;gap:10px;margin-top:20px}
+.b .btn{border:1.5px solid #141516;border-radius:8px;padding:11px 16px;font-size:14px;font-weight:600}
+.b .btn.p{background:#141516;color:#F2F0EB}
+.b .figs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1.5px solid #141516;border-bottom:1.5px solid #141516}
+.b .figs div{padding:16px 12px;border-right:1px solid #c9c6bf}
+.b .figs div:last-child{border:0}
+.b .figs b{display:block;font-size:34px;font-weight:800;line-height:1}
+.b .figs span{font-size:12px;color:#55575a}
+.b section{padding:28px 20px;border-bottom:1px solid #d6d3cc}
+.b h2{font-size:18px;font-weight:800;margin-bottom:6px}
+.b p{font-size:14px;line-height:1.75;color:#45474a}
+.b footer{padding:22px 20px 30px;font-size:12px;color:#6b6d70;display:flex;gap:16px}
+/* C */
+.c{background:#0E1113;color:#DCE3E6}
+.c .hero{padding:26px 20px 10px}
+.c .brand{font-size:13px;color:#7F8A90;display:flex;justify-content:space-between}
+.c .brand b{color:#DCE3E6}
+.c .clock{font-size:62px;font-weight:600;margin-top:40px}
+.c .clock small{font-size:26px;color:#7F8A90}
+.c .err{font-size:13px;color:#7F8A90;margin-top:6px}
+.c .err b{color:#DCE3E6;font-weight:600}
+.c h1{font-size:23px;line-height:1.5;margin-top:30px;font-weight:700}
+.c .lead{font-size:14px;line-height:1.75;color:#9AA5AB;margin-top:10px}
+.c .cta{display:flex;gap:10px;margin-top:20px}
+.c .btn{border:1px solid #33404a;border-radius:8px;padding:11px 16px;font-size:14px}
+.c .btn.p{background:#DCE3E6;color:#0E1113;font-weight:700}
+.c .diag{margin:30px 20px 0;border-top:1px solid #26313a;padding-top:22px}
+.c .diag h2,.c section h2{font-size:17px;font-weight:700;margin-bottom:12px}
+.c svg{display:block;width:100%}
+.c .diag p,.c section p{font-size:13.5px;line-height:1.75;color:#9AA5AB;margin-top:10px}
+.c section{margin:0 20px;padding:24px 0;border-top:1px solid #26313a}
+.c dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:13.5px}
+.c dt{color:#7F8A90}
+.c footer{padding:22px 20px 30px;font-size:12px;color:#7F8A90;display:flex;gap:16px;border-top:1px solid #26313a;margin-top:10px}
+</style></head><body>
+
+<div class="col"><div class="tag">A 動く時計<small>開いた瞬間、本物の時計が動いている。主役は時刻そのもの</small></div>
+<div class="lp a">
+ <div class="hero">
+  <div class="top"><b>onsec</b><span>2026年12月12日（土）</span></div>
+  <div><div class="clock num">18<i>:</i>52<i>:</i>01</div><div class="status" style="margin-top:14px">時刻サーバーと同期済み　誤差 ±12ミリ秒</div></div>
+  <div><h1>秒まで合った時計を、<br>現場に。</h1>
+  <p class="lead">上の時計はこのページで動いている本物です。<br>アプリでも同じ方法で合わせます。</p>
+  <div class="cta"><span class="btn p">App Store で入手</span><span class="btn">ブラウザで開く</span></div></div>
+ </div>
+ <section><h2>秒まで合わせる</h2><p>時刻サーバーに何回か問い合わせ、行き来にかかった時間を差し引いて合わせます。今の誤差は画面に数字で出ます。</p></section>
+ <section><h2>ふだんは時計だけ</h2><p>数字のほかは何も出しません。タップすると日付と同期の状態が出ます。ずれているときだけ、▲と■が消えずに残ります。</p><div class="shot"><img src="std.png"></div></section>
+ <section><h2>横でも縦でも</h2><p>開くと横画面。ボタンひとつで縦に固定できます。</p></section>
+ <section><h2>見た目は自由</h2><p>テンプレート20種、書体47種、背景の動き20種。</p><div class="strip"><img src="neon.png"><img src="highvis.png"></div></section>
+ <footer><span>プライバシーポリシー</span><span>サポート</span><span>© SEVENTHWELL</span></footer>
+</div></div>
+
+<div class="col"><div class="tag">B 見た目の壁<small>まず並んだ時計の多さで見せる。主役は選べる見た目</small></div>
+<div class="lp b">
+ <div class="wall"><img src="neon.png"><img src="highvis.png"><img src="std.png"><img src="nixie.png"><img src="aurora.png"><img src="starry.png"></div>
+ <div class="intro"><div class="brand">onsec</div><h1>現場に合わせて、<br>時計の見た目を選ぶ。</h1>
+ <p class="lead">秒まで合った時計を、iPhone で。卓の横でも、楽屋の壁でも読みやすい見た目にできます。</p>
+ <div class="cta"><span class="btn p">App Store で入手</span><span class="btn">ブラウザで開く</span></div></div>
+ <div class="figs"><div><b class="num">20</b><span>テンプレート</span></div><div><b class="num">47</b><span>書体</span></div><div><b class="num">20</b><span>背景の動き</span></div></div>
+ <section><h2>秒まで合わせる</h2><p>時刻サーバーとの行き来の時間を差し引いて合わせ、誤差を数字で出します。</p></section>
+ <section><h2>ふだんは時計だけ</h2><p>タップしたときだけ日付と状態が出ます。ずれたときの ▲ ■ だけは残ります。</p></section>
+ <section><h2>横でも縦でも</h2><p>開くと横。ボタンで縦に固定。</p></section>
+ <footer><span>プライバシーポリシー</span><span>サポート</span><span>© SEVENTHWELL</span></footer>
+</div></div>
+
+<div class="col"><div class="tag">C 1秒の仕組み<small>どう合わせているかを図で見せる。主役は合わせ方の正直さ</small></div>
+<div class="lp c">
+ <div class="hero"><div class="brand"><b>onsec</b><span>現場時計</span></div>
+ <div class="clock num">18:52:<span>01</span><small>.284</small></div>
+ <div class="err">誤差 <b>±12 ミリ秒</b>　行き来 24 ミリ秒</div>
+ <h1>何ミリ秒ずれているかまで、<br>正直に出す時計。</h1>
+ <p class="lead">合わせ方と誤差を隠しません。だから本番で信じられます。</p>
+ <div class="cta"><span class="btn p">App Store で入手</span><span class="btn">ブラウザで開く</span></div></div>
+ <div class="diag"><h2>合わせ方</h2>
+ <svg viewBox="0 0 350 170" font-family="Inter Variable, Noto Sans JP Variable" font-size="12">
+  <text x="0" y="16" fill="#7F8A90">iPhone</text><text x="350" y="16" fill="#7F8A90" text-anchor="end">時刻サーバー</text>
+  <line x1="20" y1="28" x2="20" y2="160" stroke="#33404a"/><line x1="330" y1="28" x2="330" y2="160" stroke="#33404a"/>
+  <line x1="20" y1="45" x2="330" y2="85" stroke="#DCE3E6" stroke-width="1.5"/><polygon points="330,85 320,78 318,86" fill="#DCE3E6"/>
+  <line x1="330" y1="85" x2="20" y2="125" stroke="#DCE3E6" stroke-width="1.5"/><polygon points="20,125 30,118 32,126" fill="#DCE3E6"/>
+  <circle cx="330" cy="85" r="4" fill="#DCE3E6"/><text x="322" y="70" fill="#DCE3E6" text-anchor="end">サーバーの時刻 t</text>
+  <text x="28" y="44" fill="#9AA5AB">送る</text><text x="28" y="142" fill="#9AA5AB">受け取る</text>
+  <line x1="8" y1="45" x2="8" y2="125" stroke="#7F8A90"/><text x="0" y="160" fill="#7F8A90">行き来の時間</text>
+ </svg>
+ <p>サーバーの時刻に、行き来にかかった時間の半分を足して今の時刻とします。8回のうち行き来がいちばん速かった1回を使い、誤差は行き来の時間の半分として画面に出します。</p></div>
+ <section><h2>できること</h2><dl><dt>表示</dt><dd>時:分:秒。タップで日付と状態</dd><dt>向き</dt><dd>開くと横、ボタンで縦</dd><dt>見た目</dt><dd>テンプレート20、書体47、背景の動き20</dd><dt>記録</dt><dd>集めません（設定は端末の中だけ）</dd></dl></section>
+ <footer><span>プライバシーポリシー</span><span>サポート</span><span>© SEVENTHWELL</span></footer>
+</div></div>
+</body></html>
