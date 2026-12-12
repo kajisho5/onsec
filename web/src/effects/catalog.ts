@@ -95,10 +95,12 @@ export const EFFECTS: readonly EffectDef[] = [
   float lines=.5+.5*sin(gl_FragCoord.y*1.2);float sweep=exp(-pow((uv.y-(1.-u_sec))*9.,2.));
   v=lines*.08+sweep*.35;`) },
   { id: 'radial', name: '分の放射線', group: '幾何学', usesSecond: true, kind: 'field', frag: field(`
-  // a：12時の方向を 0 に、時計回りに 0〜1。線は60本の細い線。今の分の位置を頭に、反時計回りへ尾を引いて明るくする
+  // a：12時の方向を 0 に、時計回りに 0〜1。線は60本の細い線で、0秒の線がちょうど12時の向き。
+  // 今の秒の線を頭にして、反時計回りへ尾を引いて明るくする。頭は秒ごとに1本ずつ進む（00秒で12時の線が光る）
   float a=fract(atan(p.x,p.y)/6.2832);float k=fract(a*60.);float r=length(p);
   float line=smoothstep(.40,.47,abs(k-.5));
-  float sweep=fract(u_min-a);float trail=exp(-sweep*10.)*smoothstep(0.,.006,sweep);
+  float head=(floor(u_min*60.)+.5)/60.;
+  float sweep=fract(head-a);float trail=exp(-sweep*10.);
   v=line*smoothstep(.15,.6,r)*(.08+trail*.32);`) },
   { id: 'stripes', name: '斜めの縞', group: '幾何学', usesSecond: false, kind: 'field', frag: field(`
   float s=(p.x+p.y)*10.+t*.4;float w=.5+.5*sin(s);
