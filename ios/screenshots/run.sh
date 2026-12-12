@@ -63,10 +63,22 @@ launch() { # 端末 ログ 起動引数...
   return 1
 }
 
+# 画面が開くまで待つ。画面は読み込みの 4 秒後に状態を記録する（DebugHarness）ので、その記録が出るまで最大 secs 秒待つ。
+# 起きたばかりのシミュレーターは開くのに 20 秒近くかかることがあり、決まった秒数だけ待つと読み込み中の画面を撮ってしまうため
+wait_ready() { # ログ 秒
+  local log="$1" secs="$2" t=0
+  until grep -q 'onsec-debug state' "$log" 2>/dev/null; do
+    [ "$t" -ge "$secs" ] && { step "画面が ${secs} 秒で開きませんでした: ${log##*/}"; return 1; }
+    sleep 1; t=$((t + 1))
+  done
+  step "画面が開いた（${t} 秒）: ${log##*/}"
+}
+
 step "1) 動作確認"
 # 1) 動作確認：初期の見た目で 15 秒動かし、画面の中の状態とエラーを見る
 run_app "$iphone" smoke landscape standard
-sleep 15
+wait_ready "$out/logs/smoke.log" 90 || true
+sleep 8
 lim 60 xcrun simctl io "$iphone" screenshot "$out/logs/smoke.png"
 cat "$out/logs/smoke.log" || true
 grep -q 'onsec-debug state' "$out/logs/smoke.log" || { echo "画面の状態が記録されていません（画面が開いていない可能性）"; exit 1; }
@@ -79,7 +91,8 @@ grep -v '^#' "$here/shots.txt" | while read -r kind name orient look; do
   [ -n "$kind" ] || continue
   dev="$iphone"; [ "$kind" = ipad ] && dev="$ipad"
   run_app "$dev" "$kind-$name" "$orient" "$look"
-  sleep 12
+  wait_ready "$out/logs/$kind-$name.log" 90 || { echo "$kind $name: 画面が開きませんでした"; exit 1; }
+  sleep 2
   mkdir -p "$out/shots/$kind"
   raw="$out/shots/$kind/$name.raw.png"
   lim 60 xcrun simctl io "$dev" screenshot "$raw"
@@ -94,7 +107,8 @@ step "3) フロート表示"
 # 3) フロート表示：開いてから、アプリを裏に回し（設定アプリを開く）、小窓の時計が進み続けるかを見る。
 #    シミュレーターが小窓に対応していないこともあるので、ここでは失敗にせず記録だけ残す（結果は人が見る）
 launch "$iphone" "$out/logs/float.log" -onsec.orientation landscape -onsecFloatTest YES || true
-sleep 14
+wait_ready "$out/logs/float.log" 90 || true
+sleep 10
 lim 60 xcrun simctl io "$iphone" screenshot "$out/logs/float-open.png"
 lim 60 xcrun simctl launch "$iphone" com.apple.Preferences >/dev/null || true
 sleep 10
@@ -109,7 +123,8 @@ step "4) フロート表示（アナログ）"
 # 4) フロート表示（アナログ）：文字盤の画像が小窓に届き、裏に回しても針が進むかを見る（3 と同じく記録だけ残す）
 analog_json="$(python3 -c "import json,sys,base64; print(base64.b64encode(json.dumps(json.load(open(sys.argv[1]))['analog']).encode()).decode())" "$here/appearances.json")"
 launch "$iphone" "$out/logs/float-analog.log" -onsec.orientation landscape -onsecFloatTest YES -onsecAppearance "$analog_json" || true
-sleep 14
+wait_ready "$out/logs/float-analog.log" 90 || true
+sleep 10
 lim 60 xcrun simctl io "$iphone" screenshot "$out/logs/float-analog-open.png"
 lim 60 xcrun simctl launch "$iphone" com.apple.Preferences >/dev/null || true
 sleep 10
