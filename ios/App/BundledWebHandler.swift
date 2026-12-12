@@ -6,7 +6,7 @@ import WebKit
 /// ネットから画面を読まないので、はじめて開くときも電波がいらない。時刻の問い合わせだけは時刻サーバーへ行く。
 @MainActor
 final class BundledWebHandler: NSObject, WKURLSchemeHandler {
-    static let scheme = "onsec"
+    nonisolated static let scheme = "onsec"
     private let root: URL
 
     /// 同梱の画面に付けるセキュリティの決まり。Web の web/public/_headers と同じにし、時刻サーバーへの問い合わせだけを足す
