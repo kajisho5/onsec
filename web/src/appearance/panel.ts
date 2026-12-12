@@ -94,6 +94,67 @@ export class AppearancePanel {
     void this.render();
   }
 
+  /** 今の見た目が、テンプレート・初期値・保存枠のどれかと同じか（＝切り替えても失われないか） */
+  private isKept(): boolean {
+    const a = this.value;
+    if (sameLook(a, DEFAULT) || TEMPLATES.some((t) => sameLook(a, t.value))) return true;
+    return Array.from({ length: SLOT_COUNT }, (_, i) => loadSlot(i)).some((s) => s !== null && sameLook(a, s));
+  }
+
+  /**
+   * テンプレート・保存枠・初期値に切り替える。今の見た目がどこにも保存されていなければ、
+   * 切り替える前に「保存するか」を聞く（自分で作った見た目を、押しまちがいで失わないため）
+   */
+  private switchTo(next: Appearance): void {
+    if (this.isKept()) return this.change(next);
+    this.askSave(next);
+  }
+
+  private askSave(next: Appearance): void {
+    const dlg = h('dialog', { class: 'confirm' });
+    dlg.setAttribute('aria-labelledby', 'confirm-title');
+    const done = () => {
+      dlg.close();
+      dlg.remove();
+    };
+    const slots = h('div', { class: 'tiles' });
+    for (let i = 0; i < SLOT_COUNT; i++) {
+      const saved = loadSlot(i);
+      const label = `保存${i + 1}`;
+      const btn = saved
+        ? this.tile(`${label}に上書き`, saved, () => {}).firstElementChild as HTMLButtonElement
+        : h('button', { class: 'tile-btn empty', type: 'button' }, '空き');
+      btn.setAttribute('aria-label', saved ? `${label}に上書きして切り替える` : `${label}に保存して切り替える`);
+      btn.addEventListener('click', () => {
+        saveSlot(i, this.value);
+        done();
+        this.change(next);
+        this.message = saved ? `前の見た目を${label}に上書きしました` : `前の見た目を${label}に保存しました`;
+        void this.render();
+      });
+      slots.append(h('div', { class: 'tile' }, btn, h('span', { class: 'tile-label' }, saved ? `${label}に上書き` : `${label}に保存`)));
+    }
+    const skip = h('button', { class: 'btn', type: 'button' }, '保存しないで切り替える');
+    skip.addEventListener('click', () => {
+      done();
+      this.change(next);
+    });
+    const cancel = h('button', { class: 'link', type: 'button' }, 'やめる');
+    cancel.addEventListener('click', done);
+    dlg.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      done();
+    });
+    dlg.append(
+      h('h3', { id: 'confirm-title' }, '今の見た目は保存されていません'),
+      h('p', { class: 'note' }, '切り替える前に保存しますか？ 保存先を選んでください'),
+      slots,
+      h('div', { class: 'confirm-actions' }, skip, cancel),
+    );
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
   private async render(): Promise<void> {
     const a = this.value;
     const b = this.body;
@@ -116,7 +177,7 @@ export class AppearancePanel {
     for (let i = 0; i < SLOT_COUNT; i++) {
       const saved = loadSlot(i);
       if (saved) {
-        const t = this.tile(`保存${i + 1}`, saved, () => this.change(saved));
+        const t = this.tile(`保存${i + 1}`, saved, () => this.switchTo(saved));
         const over = h('button', { class: 'link small', type: 'button' }, '上書き');
         over.addEventListener('click', () => {
           saveSlot(i, this.value);
@@ -164,7 +225,7 @@ export class AppearancePanel {
     b.append(this.colorRow('注意の色', 'warn'));
     b.append(this.colorRow('未同期の色', 'stop'));
     const reset = h('button', { class: 'link', type: 'button' }, '初期値に戻す');
-    reset.addEventListener('click', () => this.change(DEFAULT));
+    reset.addEventListener('click', () => this.switchTo(DEFAULT));
     b.append(h('div', { class: 'row-end' }, reset));
     // Apple の決まり（5.1.1）：プライバシーポリシーはアプリの中から開けること
     const link = (label: string, href: string) => h('a', { class: 'link small', href, target: '_blank', rel: 'noopener' }, label);
@@ -201,7 +262,7 @@ export class AppearancePanel {
       const fx = v.effect;
       // 切り替わり方と、粒子の数・省電力などの端末に合わせた設定は今のままにする
       // 切り替わり方・表示の形（デジタル／アナログ）・時刻の表し方も今のまま
-      this.change({
+      this.switchTo({
         ...v,
         transition: this.value.transition,
         display: this.value.display,

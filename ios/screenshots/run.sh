@@ -10,9 +10,12 @@ bundle_id="com.seventhwell.onsec"
 lim() { # 秒 コマンド...
   local secs="$1" rc=0; shift
   "$@" & local pid=$!
-  ( sleep "$secs"; kill -TERM "$pid" 2>/dev/null && echo "[$(date +%T)] 時間切れ（${secs}秒）: $*" >&2 ) >/dev/null & local w=$!
+  ( sleep "$secs"; kill -TERM "$pid" 2>/dev/null && echo "時間切れ（${secs}秒）: $*" >&2 ) >/dev/null & local w=$!
+  # 見張り役を止めたときの「Terminated」の表示を出さない
+  disown "$w" 2>/dev/null || true
   wait "$pid" || rc=$?
   kill "$w" 2>/dev/null || true
+  [ "$rc" -eq 0 ] || step "失敗（終了コード ${rc}）: $*"
   return "$rc"
 }
 step() { echo "[$(date +%T)] $*"; }

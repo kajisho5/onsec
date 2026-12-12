@@ -152,6 +152,13 @@ body.idle { cursor: none; }
 .check-row label { color: var(--ui-tx); font-size: 13px; }
 .check { width: 18px; height: 18px; accent-color: #E8E6E1; flex: none; }
 .row-end { padding-top: 12px; border-top: 1px solid var(--ui-line); }
+/* 切り替える前の確認（今の見た目を保存するか） */
+.confirm { width: min(340px, calc(100vw - 32px)); background: var(--ui-bg); color: var(--ui-tx); border: 1px solid var(--ui-line); border-radius: 10px;
+  padding: 18px 18px 14px; margin: auto; font-family: var(--jp); }
+.confirm::backdrop { background: rgba(0, 0, 0, .6); }
+.confirm h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.confirm .tiles { margin: 8px 0 14px; }
+.confirm-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .swatch { width: 30px; height: 30px; border: 1px solid #4a4d50; border-radius: 4px; padding: 0; background: none; cursor: pointer; }
 .swatch::-webkit-color-swatch-wrapper { padding: 0; }
 .swatch::-webkit-color-swatch { border: 0; border-radius: 3px; }
