@@ -46,6 +46,8 @@ jobs:
           # Apple シリコンのシミュレーターは、署名のないアプリを起動できない。その場で使う署名（-）が付いているかを見る
           codesign -dv build/Build/Products/Debug-iphonesimulator/OnSec.app
       - name: 動かして確かめ、画面写真を撮る
+        # 止まっても後の記録の保存は動くよう、この手順だけで打ち切る
+        timeout-minutes: 25
         run: ./screenshots/run.sh build/Build/Products/Debug-iphonesimulator/OnSec.app out
       - uses: actions/upload-artifact@v6
         if: always()

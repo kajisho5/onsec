@@ -5,6 +5,17 @@ set -euo pipefail
 app="$1"; out="$2"
 here="$(cd "$(dirname "$0")" && pwd)"
 bundle_id="com.seventhwell.onsec"
+
+# 1つの操作に時間の上限を付ける。シミュレーターの操作が返ってこないと、記録が残らないまま全体が打ち切られるため
+lim() { # 秒 コマンド...
+  local secs="$1" rc=0; shift
+  "$@" & local pid=$!
+  ( sleep "$secs"; kill -TERM "$pid" 2>/dev/null && echo "[$(date +%T)] 時間切れ（${secs}秒）: $*" >&2 ) >/dev/null & local w=$!
+  wait "$pid" || rc=$?
+  kill "$w" 2>/dev/null || true
+  return "$rc"
+}
+step() { echo "[$(date +%T)] $*"; }
 mkdir -p "$out/logs" "$out/shots" "$out/crash"
 # 記録の書き出し先（simctl launch --stderr）は絶対パスで渡す（相対パスだと、起動が「No such process」で失敗する疑いがあるため）
 out="$(cd "$out" && pwd)"
@@ -19,10 +30,10 @@ ipad="$(pick 'iPad Pro .*13')"
 [ -n "$iphone" ] && [ -n "$ipad" ] || { echo "使えるシミュレーターが見つかりません"; xcrun simctl list devices available; exit 1; }
 xcrun simctl list devices available | grep -E "$iphone|$ipad"
 
-boot() { xcrun simctl boot "$1" 2>/dev/null || true; xcrun simctl bootstatus "$1" -b >/dev/null; xcrun simctl install "$1" "$app"; }
+boot() { xcrun simctl boot "$1" 2>/dev/null || true; step "起動待ち $1"; lim 300 xcrun simctl bootstatus "$1" -b >/dev/null; step "アプリを入れる $1"; lim 180 xcrun simctl install "$1" "$app"; }
 boot "$iphone"; boot "$ipad"
 # 状態バーの時刻などをそろえる
-for d in "$iphone" "$ipad"; do xcrun simctl status_bar "$d" override --time "9:41" --batteryState charged --batteryLevel 100 || true; done
+for d in "$iphone" "$ipad"; do lim 30 xcrun simctl status_bar "$d" override --time "9:41" --batteryState charged --batteryLevel 100 || true; done
 
 run_app() { # 端末 ログ名 向き 見た目
   local dev="$1" name="$2" orient="$3" look="$4"
@@ -36,27 +47,30 @@ run_app() { # 端末 ログ名 向き 見た目
 launch() { # 端末 ログ 起動引数...
   local dev="$1" log="$2"; shift 2
   for try in 1 2 3; do
-    xcrun simctl terminate "$dev" "$bundle_id" 2>/dev/null || true
-    if xcrun simctl launch --terminate-running-process --stderr="$log" "$dev" "$bundle_id" "$@" >/dev/null; then return 0; fi
+    lim 30 xcrun simctl terminate "$dev" "$bundle_id" 2>/dev/null || true
+    step "起動 ${log##*/}（${try}回目）"
+    if lim 90 xcrun simctl launch --terminate-running-process --stderr="$log" "$dev" "$bundle_id" "$@" >/dev/null; then return 0; fi
     echo "起動に失敗（${try}回目）。待ってやり直します"
     sleep 15
   done
-  xcrun simctl listapps "$dev" | grep -A3 "$bundle_id" || echo "アプリが入っていません"
-  xcrun simctl spawn "$dev" log show --last 3m --style compact \
+  lim 30 xcrun simctl listapps "$dev" | grep -A3 "$bundle_id" || echo "アプリが入っていません"
+  lim 120 xcrun simctl spawn "$dev" log show --last 3m --style compact \
     --predicate 'process == "runningboardd" OR process == "SpringBoard" OR process == "launchd_sim" OR process == "OnSec"' \
     | grep -iE 'onsec|error|fail|deny' | tail -80 || true
   return 1
 }
 
+step "1) 動作確認"
 # 1) 動作確認：初期の見た目で 15 秒動かし、画面の中の状態とエラーを見る
 run_app "$iphone" smoke landscape standard
 sleep 15
-xcrun simctl io "$iphone" screenshot "$out/logs/smoke.png"
+lim 60 xcrun simctl io "$iphone" screenshot "$out/logs/smoke.png"
 cat "$out/logs/smoke.log" || true
 grep -q 'onsec-debug state' "$out/logs/smoke.log" || { echo "画面の状態が記録されていません（画面が開いていない可能性）"; exit 1; }
 if grep -E 'onsec-debug (error|rejection|csp|console.error)' "$out/logs/smoke.log"; then echo "画面の中でエラーが出ています"; exit 1; fi
 grep 'onsec-debug state' "$out/logs/smoke.log" | tail -1 | grep -q '同期済み' || { echo "時刻サーバーと同期できていません"; exit 1; }
 
+step "2) 画面写真"
 # 2) 画面写真
 grep -v '^#' "$here/shots.txt" | while read -r kind name orient look; do
   [ -n "$kind" ] || continue
@@ -65,7 +79,7 @@ grep -v '^#' "$here/shots.txt" | while read -r kind name orient look; do
   sleep 12
   mkdir -p "$out/shots/$kind"
   raw="$out/shots/$kind/$name.raw.png"
-  xcrun simctl io "$dev" screenshot "$raw"
+  lim 60 xcrun simctl io "$dev" screenshot "$raw"
   if grep -E 'onsec-debug (error|rejection|csp|console.error)' "$out/logs/$kind-$name.log"; then echo "$kind $name: 画面の中でエラー"; exit 1; fi
   # 横向きで撮った画像は縦の向きのまま保存されるので、横に直す
   python3 "$here/orient.py" "$raw" "$out/shots/$kind/$name.png" "$orient"
