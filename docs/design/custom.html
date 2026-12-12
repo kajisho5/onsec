@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>
+@font-face{font-family:DSEG7;src:url(DSEG7Classic-Bold.woff2)}
+:root{--bg:#0B0C0D;--sf:#16181A;--tx:#E8E6E1;--sub:#8A8D90;--line:#2A2D30;--warn:#E0A82E;--stop:#E5484D}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#2b2d30;font-family:"Noto Sans CJK JP";color:var(--tx);padding:24px 32px;width:1180px}
+h2{font-size:22px;margin:6px 0 12px}h2 small{font-size:15px;color:#a5a8ab;font-weight:400;margin-left:12px}
+.cap{font-size:14px;color:#a5a8ab;margin:6px 0 22px}
+.num{font-family:Inter;font-feature-settings:"tnum" 1;letter-spacing:-0.02em;font-weight:600;line-height:1}
+.c{color:var(--sub);font-weight:400}
+/* settings screen */
+.scr{width:1116px;height:560px;background:var(--bg);display:flex;border-radius:6px;overflow:hidden}
+.pv{flex:1;position:relative;border-right:1px solid var(--line)}
+.pv .date{position:absolute;left:28px;top:20px;font-size:14px;color:var(--sub)}
+.pv .num{position:absolute;left:0;right:0;top:190px;text-align:center;font-size:124px}
+.pv .st{position:absolute;left:28px;bottom:20px;font-size:13px;color:var(--sub);display:flex;gap:8px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--sub);display:inline-block}
+.pn{width:372px;background:var(--sf);padding:18px 22px;font-size:14px;overflow:hidden}
+.pn h3{font-size:16px;font-weight:600;margin-bottom:12px;display:flex}.pn h3 span{margin-left:auto;font-weight:400;color:var(--sub);font-size:14px}
+.f{display:flex;align-items:center;padding:9px 0;border-top:1px solid var(--line);gap:10px}
+.f .k{width:118px;color:var(--sub)}
+.sw{width:26px;height:26px;border-radius:4px;border:1px solid #4a4d50}
+.hex{font-family:Inter;font-size:13px;color:var(--tx)}
+.seg{display:flex;border:1px solid #3A3E42;border-radius:6px;overflow:hidden}.seg span{padding:4px 12px;font-size:13px;color:var(--sub)}.seg .on{background:#2a2d31;color:var(--tx)}
+.sel{flex:1;border:1px solid #3A3E42;border-radius:6px;padding:5px 10px;display:flex;font-size:13px}.sel:after{content:"▾";margin-left:auto;color:var(--sub)}
+.sl{flex:1;height:4px;background:#3A3E42;position:relative;border-radius:2px}.sl i{position:absolute;left:0;top:0;bottom:0;background:var(--tx);border-radius:2px}.sl b{position:absolute;top:-6px;width:16px;height:16px;border-radius:50%;background:var(--tx)}
+.pre{display:flex;gap:8px;margin-bottom:6px}
+.pre div{width:72px;height:44px;border-radius:5px;border:1px solid #3A3E42;display:flex;align-items:center;justify-content:center;font-size:15px}
+.pre .on{outline:2px solid var(--tx);outline-offset:1px}
+.pl{display:flex;gap:8px;font-size:11px;color:var(--sub);margin-bottom:8px}.pl span{width:72px;text-align:center}
+.w{color:var(--warn);font-size:12px;padding:2px 0 8px 128px;display:flex;gap:6px;align-items:flex-start}
+.tri{flex:none;margin-top:3px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid var(--warn)}
+.reset{margin-top:12px;font-size:13px;color:var(--sub);text-decoration:underline}
+/* examples */
+.ex{display:flex;gap:24px}
+.e{width:356px;height:200px;position:relative;border-radius:6px;overflow:hidden}
+.e .num{position:absolute;left:0;right:0;top:62px;text-align:center;font-size:66px}
+.e .st{position:absolute;left:16px;bottom:12px;font-size:11px;display:flex;gap:6px;align-items:center}
+</style></head><body>
+
+<h2>設定画面（デスクトップ）<small>左が実物どおりの見本。変えるとすぐ反映され、フロート表示にも同じ見た目で出る</small></h2>
+<div class="scr" id="s1">
+ <div class="pv"><div class="date">2026年12月12日（土）日本時間</div>
+  <div class="num">16<span class="c">:</span>42<span class="c">:</span>07</div>
+  <div class="st"><span class="dot"></span>時刻サーバーと同期済み　誤差 ±12ミリ秒</div></div>
+ <div class="pn">
+  <h3>見た目の設定<span>閉じる</span></h3>
+  <div class="pre"><div class="on" style="background:#0B0C0D"><span class="num" style="font-size:15px">12:00</span></div><div style="background:#F2F0EB;color:#111"><span class="num" style="font-size:15px">12:00</span></div><div style="background:#000;color:#FF9F1C;font-family:DSEG7;font-size:12px">12:00</div><div style="background:#16181A;color:var(--sub);font-size:12px">自分用</div></div>
+  <div class="pl"><span>標準</span><span>白地</span><span>7セグ</span><span>保存1</span></div>
+  <div class="f"><span class="k">数字の色</span><span class="sw" style="background:#E8E6E1"></span><span class="hex">#E8E6E1</span></div>
+  <div class="f"><span class="k">区切り（:）の色</span><span class="sw" style="background:#8A8D90"></span><span class="hex">#8A8D90</span></div>
+  <div class="f"><span class="k">背景</span><div class="seg"><span class="on">色</span><span>画像</span></div><span class="sw" style="background:#0B0C0D"></span><span class="hex">#0B0C0D</span></div>
+  <div class="f"><span class="k">書体</span><div class="sel">Inter（標準）</div></div>
+  <div class="f"><span class="k">太さ</span><div class="sl"><i style="width:60%"></i><b style="left:56%"></b></div><span class="hex" style="width:28px">600</span></div>
+  <div class="f"><span class="k">注意・未同期の色</span><span class="sw" style="background:#E0A82E"></span><span class="sw" style="background:#E5484D"></span></div>
+  <div class="reset">初期値に戻す</div>
+ </div>
+</div>
+<div class="cap">プリセット（見本の組み合わせ）を押すと一度に切り替わる。「保存1」は自分の設定を残しておく枠</div>
+
+<h2>読みにくい組み合わせのとき<small>数字と背景の差が小さいと、その場で知らせる（保存は止めない）</small></h2>
+<div class="scr" id="s2" style="height:300px">
+ <div class="pv" style="background:#3B4A5A"><div class="num" style="top:90px;color:#7F8C99;font-size:110px">16<span style="color:#5d6b78">:</span>42<span style="color:#5d6b78">:</span>07</div></div>
+ <div class="pn">
+  <h3>見た目の設定<span>閉じる</span></h3>
+  <div class="f"><span class="k">数字の色</span><span class="sw" style="background:#7F8C99"></span><span class="hex">#7F8C99</span></div>
+  <div class="w"><span class="tri"></span><span>背景との差が小さく、離れると読みにくい（2.6 : 1。4.5 : 1 以上がめやす）</span></div>
+  <div class="f"><span class="k">背景</span><div class="seg"><span class="on">色</span><span>画像</span></div><span class="sw" style="background:#3B4A5A"></span><span class="hex">#3B4A5A</span></div>
+  <div class="f"><span class="k">書体</span><div class="sel">Inter（標準）</div></div>
+ </div>
+</div>
+<div class="cap" style="margin-bottom:22px"></div>
+
+<h2>変えた例<small>どれも同期の状態の出し方（○ ▲ ■）は同じ</small></h2>
+<div class="ex">
+ <div><div class="e" style="background:#000"><div class="num" style="font-family:DSEG7;font-weight:700;color:#FF9F1C;font-size:50px;top:70px;letter-spacing:0">16:42:07</div><div class="st" style="color:#8a6a3a"><span class="dot" style="border-color:#8a6a3a"></span>同期済み ±12ミリ秒</div></div><div class="cap">7セグ書体・琥珀色</div></div>
+ <div><div class="e" style="background:#F2F0EB"><div class="num" style="color:#111">16<span style="color:#9a9890;font-weight:400">:</span>42<span style="color:#9a9890;font-weight:400">:</span>07</div><div class="st" style="color:#6b6a66"><span class="dot" style="border-color:#6b6a66"></span>同期済み ±12ミリ秒</div></div><div class="cap">白地（明るい会場・屋外）</div></div>
+ <div><div class="e" style="background:radial-gradient(120% 90% at 20% 10%,#2c3e3a 0,#0f1716 55%,#070909 100%)"><div style="position:absolute;inset:0;background:rgba(0,0,0,.35)"></div><div class="num" style="color:#fff;font-family:'JetBrains Mono';font-weight:700;letter-spacing:-0.04em">16:42:07</div><div class="st" style="color:#c9d1cf"><span class="dot" style="border-color:#c9d1cf"></span>同期済み ±12ミリ秒</div></div><div class="cap">背景画像（例・暗さ 35%）・別の書体</div></div>
+</div>
+</body></html>

@@ -16,6 +16,7 @@ TOOL POCKET は今のセッションから見つけられなかった（未確�
 | 端末 | iPhone 横向き・縦向き、iPad、PC ブラウザ（会場の PC やモニターでも使える） |
 | 時刻帯 | 端末の設定に関係なく常に日本時間（Asia/Tokyo）で表示 |
 | フロート表示 | デスクトップで、他のソフトの上に常に出る小窓で時計を表示できる（窓の大きさは自由、数字は窓に合わせて伸び縮み） |
+| 見た目の変更 | 数字・区切り・補足文字・背景（色または画像）・書体・太さ・注意／未同期の色を自由に変えられる。フロート表示にも同じ見た目で出る |
 | オフライン | 同期できないときも表示は止めない。最後の補正値で表示し続け、色と文で知らせる |
 | 対象外（今回入れない） | キュー・カウントダウン管理、複数会場の時差表示、アラーム音。必要なら後で相談 |
 
@@ -97,6 +98,37 @@ t1 = performance.now() ◀── {s} ────────
 
 ![フロート表示](design/float.png)
 
+## 4.6 見た目の変更（色・背景・書体）
+
+**変えられるもの**
+| 項目 | 内容 |
+|---|---|
+| プリセット | 標準（暗い地）／白地／7セグ の3つと、自分の設定を残す枠「保存1〜3」 |
+| 色 | 数字、区切り（:）、補足の文字、注意、未同期。色の選び方はブラウザ標準の色選び（`<input type="color">`）と16進入力 |
+| 背景 | 「色」か「画像」。画像は端末から選び、暗さ（0〜80%）を重ねて数字を読みやすくする |
+| 書体 | 同梱：Inter（標準）、JetBrains Mono、Noto Sans JP、DSEG7（7セグ風）。ほかに「この端末の書体」「書体ファイルを読み込む（.ttf/.otf/.woff2）」 |
+| 太さ | 書体が持つ範囲で調整 |
+
+**書体の取り込み方と対応**
+- 書体ファイルの読み込み：`FontFace` API（Chrome 35・Safari 10・Firefox 41 以上）なので全ブラウザで使える。
+- この端末に入っている書体の一覧から選ぶ：Local Font Access API（`queryLocalFonts`）。**Chrome・Edge 103 以上のデスクトップだけ**。Safari・Firefox・スマホでは項目自体を出さない。初回は書体一覧を読む許可をブラウザが聞く。
+- 根拠：MDN 互換性データ（https://github.com/mdn/browser-compat-data の `api/FontFace.json`、`api/Window.json` の `queryLocalFonts`、2026-12-12 確認）
+- DSEG7 は SIL Open Font License 1.1（npm `dseg` 0.46.0 の license 欄、https://www.npmjs.com/package/dseg）。同梱して配布してよい。ライセンス文を一緒に置く。
+
+**崩れ・読みにくさを防ぐ決まり**
+- 数字の幅そろえ：書体によっては数字ごとに幅が違い、秒が変わるたびに全体が左右に揺れる。各桁を「その書体で一番幅の広い数字」の幅の枠に入れて描くので、どの書体でも揺れない。
+- 見分けにくい組み合わせの警告：数字の色と背景の明るさの差（コントラスト比）が 4.5 : 1 未満なら、その場で黄色の▲で知らせる。保存は止めない（会場の都合で暗くしたいこともあるため）。背景が画像のときは画像の平均の明るさで計算する。
+- 同期の状態の形（○ ▲ ■）は、色を変えても必ず残す。色だけで状態を伝えない。
+- 「初期値に戻す」をいつでも押せる。
+
+**保存場所**
+- 設定は端末の中（localStorage）に保存。背景画像と読み込んだ書体ファイルはサイズが大きいので IndexedDB に保存。サーバーには送らない。
+- 端末ごとの設定になる（別の端末へは引き継がない）。引き継ぎが要るなら、設定の書き出し・読み込みを後で足す。
+
+見本：`docs/design/custom.png`
+
+![見た目の設定](design/custom.png)
+
 ## 5. 画面構成
 1画面のみ。横向き・縦向きどちらでも数字が画面幅いっぱいになるよう、文字の大きさは画面幅から決める。
 - 上：日付・「日本時間」
@@ -122,6 +154,8 @@ t1 = performance.now() ◀── {s} ────────
 | `DriftBar`（C案のみ） | 端末とのずれの棒 |
 | `useTimeSync` | 同期処理（問い合わせ・最良値選び・状態判定） |
 | `useWakeLock` | 画面を消さない |
+| `AppearancePanel` | 見た目の設定画面（プリセット・色・背景・書体・太さ、見分けにくさの警告） |
+| `useAppearance` | 見た目の設定の読み書き（localStorage／IndexedDB）と画面への反映 |
 | `FloatWindow` | 小窓を開く・閉じる、小窓用の時計の描画（Document PiP／動画の小窓機能の切り替え） |
 
 ## 8. 状態管理・データ構造
@@ -134,6 +168,13 @@ type SyncState = {
   lastSyncAt: number | null; // 最終同期（performance.now の値）
   status: 'synced' | 'stale' | 'unsynced';
   syncing: boolean;
+};
+type Appearance = {
+  digit: string; separator: string; sub: string; warn: string; stop: string; // 16進の色
+  background: { kind: 'color'; color: string } | { kind: 'image'; imageId: string; dim: number };
+  font: { kind: 'bundled'; name: 'Inter' | 'JetBrains Mono' | 'Noto Sans JP' | 'DSEG7' }
+      | { kind: 'local'; family: string } | { kind: 'file'; fileId: string; family: string };
+  weight: number;
 };
 // /api/time の応答
 type TimeResponse = { t: number }; // ミリ秒（UNIX）。キャッシュ禁止ヘッダー付き
