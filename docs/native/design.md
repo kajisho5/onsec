@@ -117,7 +117,7 @@ ios/
     Appearance/   Appearance, Templates, AppearanceStore, Contrast, FontCatalog, FontRegistry
     Panel/        AppearancePanel と各 Section
     Effects/      EffectCatalog, EffectBackground, Shaders.metal, Particles.metal
-    System/       ClockPip, OrientationLock, Battery, Haptics なし
+    System/       ClockPip, OrientationLock, Battery
     Resources/    Fonts/, Faces/, Localizable.xcstrings, Assets.xcassets
   Tests/          TimeSyncTests, TimeFormatTests, ContrastTests, TemplatesTests
 ```
