@@ -1,10 +1,10 @@
 import OnSecCore
+import PhotosUI
 import SwiftUI
 import UIKit
 
 /// 見た目の設定（Web の web/src/appearance/panel.ts と同じ並び）。
 /// 横長の画面では右に幅 380、縦長の画面では下に 62% の高さで出す。
-/// まだ入れていないもの：背景の画像、背景エフェクト（3回目で入れる）。
 struct AppearancePanel: View {
     static let sideWidth: CGFloat = 380
 
@@ -17,6 +17,8 @@ struct AppearancePanel: View {
     @State private var showFonts = false
     /// 保存されていない見た目から切り替えるとき、先に保存するかを聞く
     @State private var pending: Appearance?
+    @State private var pickingPhoto = false
+    @State private var photoItem: PhotosPickerItem?
 
     private var a: Appearance { store.appearance }
 
@@ -75,16 +77,23 @@ struct AppearancePanel: View {
         zoneRow
 
         colorRow(L("数字の色", "Digits"), \.digit)
-        let ratio = Contrast.ratio(fg: a.digit, bg: a.backgroundColor)
-        if ratio < Contrast.minimum {
-            WarnLine(text: L(
-                "背景との差が小さく、離れると読みにくい（\(String(format: "%.1f", ratio)) : 1。\(String(format: "%.1f", Contrast.minimum)) : 1 以上がめやす）",
-                "Low contrast with the background; hard to read from a distance (\(String(format: "%.1f", ratio)) : 1; aim for \(String(format: "%.1f", Contrast.minimum)) : 1 or more)"
-            ))
+        if let c = contrast, c.ratio < Contrast.minimum {
+            let r = String(format: "%.1f", c.ratio), m = String(format: "%.1f", Contrast.minimum)
+            WarnLine(text: c.byEffect
+                ? L("背景エフェクトの明るい所との差が小さく、離れると読みにくい（\(r) : 1。\(m) : 1 以上がめやす）",
+                    "Low contrast with the bright parts of the effect; hard to read from a distance (\(r) : 1; aim for \(m) : 1 or more)")
+                : L("背景との差が小さく、離れると読みにくい（\(r) : 1。\(m) : 1 以上がめやす）",
+                    "Low contrast with the background; hard to read from a distance (\(r) : 1; aim for \(m) : 1 or more)"))
         }
         colorRow(L("区切り（:）の色", "Separator (:)"), \.separator)
         colorRow(L("補足の文字の色", "Secondary text"), \.sub)
         backgroundRow
+        if case let .image(_, dim) = a.background {
+            SliderRow(label: L("画像の暗さ", "Image dimming"), value: dim * 100, range: 0...80, step: 5, unit: "%") { v in
+                set { if case let .image(id, _) = $0.background { $0.background = .image(id: id, dim: v / 100) } }
+            }
+        }
+        effectRows
         row(L("書体", "Font")) {
             Text(a.font.label).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
             ToolButton(title: L("一覧から選ぶ", "Choose"), small: true) { showFonts = true }
@@ -254,21 +263,158 @@ struct AppearancePanel: View {
         }
     }
 
-    /// 背景（1回目は色だけ。画像は3回目で入れる）
+    /// 背景：色か画像（Web の panel.ts の backgroundRow）
     private var backgroundRow: some View {
-        row(L("背景", "Background")) {
-            ColorPicker("", selection: Binding(
-                get: { Color(hex: a.backgroundColor) },
-                set: { c in set { $0.background = .color(c.hexString); $0.bgColor = c.hexString } }
-            ), supportsOpacity: false)
-            .labelsHidden()
-            .accessibilityLabel(L("背景の色", "Background color"))
-            // 形が正しくなければ元の値に戻す（Web と同じく知らせは出さない）
-            HexField(value: a.backgroundColor, label: L("背景の色", "Background color")) { v in
-                if let v { set { $0.background = .color(v); $0.bgColor = v } }
+        let isImage: Bool = { if case .image = a.background { return true } else { return false } }()
+        return row(L("背景", "Background")) {
+            Picker("", selection: Binding(
+                get: { isImage },
+                set: { img in
+                    if img { pickingPhoto = true } else { set { $0.background = .color($0.bgColor) } }
+                }
+            )) {
+                Text(L("色", "Color")).tag(false)
+                Text(L("画像", "Image")).tag(true)
+            }
+            .pickerStyle(.segmented).fixedSize()
+            .accessibilityLabel(L("背景の種類", "Background type"))
+            if isImage {
+                ToolButton(title: L("別の画像", "Change image"), small: true) { pickingPhoto = true }
+            } else {
+                ColorPicker("", selection: Binding(
+                    get: { Color(hex: a.backgroundColor) },
+                    set: { c in set { $0.background = .color(c.hexString); $0.bgColor = c.hexString } }
+                ), supportsOpacity: false)
+                .labelsHidden()
+                .accessibilityLabel(L("背景の色", "Background color"))
+                // 形が正しくなければ元の値に戻す（Web と同じく知らせは出さない）
+                HexField(value: a.backgroundColor, label: L("背景の色", "Background color")) { v in
+                    if let v { set { $0.background = .color(v); $0.bgColor = v } }
+                }
             }
             Spacer(minLength: 0)
         }
+        .photosPicker(isPresented: $pickingPhoto, selection: $photoItem, matching: .images)
+        .onChange(of: photoItem) {
+            guard let item = photoItem else { return }
+            photoItem = nil
+            Task { await usePhoto(item) }
+        }
+    }
+
+    /// 選んだ写真をアプリの中に保存して背景にする（20MB まで。Web と同じ）
+    private func usePhoto(_ item: PhotosPickerItem) async {
+        do {
+            guard let data = try await item.loadTransferable(type: Data.self) else {
+                message = L("画像を読み込めませんでした", "Could not load the image")
+                return
+            }
+            if data.count > FileStore.maxBytes {
+                message = L("画像が大きすぎます（20MBまで）", "Image is too large (20 MB max)")
+                return
+            }
+            guard UIImage(data: data) != nil else {
+                message = L("画像を読み込めませんでした", "Could not load the image")
+                return
+            }
+            let id = FileStore.newId("img")
+            try FileStore.put(data: data, id: id, ext: "img")
+            set { $0.background = .image(id: id, dim: 0.35) }
+        } catch {
+            message = L("画像を読み込めませんでした", "Could not load the image") + "（\(error.localizedDescription)）"
+        }
+    }
+
+    /// 背景エフェクト（Web の panel.ts の effectRows）
+    @ViewBuilder
+    private var effectRows: some View {
+        let e = a.effect
+        row(L("背景エフェクト", "Background effect")) {
+            Picker("", selection: Binding(get: { e.id }, set: { v in setEffect { $0.id = v } })) {
+                Text(L("なし", "None")).tag("none")
+                ForEach(EffectGroup.allCases, id: \.self) { g in
+                    Section(g.label()) {
+                        ForEach(EffectDef.all.filter { $0.group == g }, id: \.id) { d in Text(d.name()).tag(d.id) }
+                    }
+                }
+            }
+            .pickerStyle(.menu).tint(UI.text).frame(maxWidth: .infinity, alignment: .leading)
+            .disabled(!EffectSupport.available)
+        }
+        if !EffectSupport.available {
+            note(L("この端末では背景エフェクトを使えません", "Background effects are not available on this device")).padding(.leading, 124)
+        } else if let def = EffectDef.find(e.id) {
+            SliderRow(label: L("強さ", "Strength"), value: (e.strength * 100).rounded(), range: 0...100, step: 5, unit: "%") { v in
+                setEffect { $0.strength = v / 100 }
+            }
+            SliderRow(label: L("速さ", "Speed"), value: (e.speed * 100).rounded(), range: 25...200, step: 25, unit: "%") { v in
+                setEffect { $0.speed = v / 100 }
+            }
+            row(L("エフェクトの色", "Effect color")) {
+                Picker("", selection: Binding(
+                    get: { e.color == nil },
+                    set: { same in setEffect { $0.color = same ? nil : a.effectColor } }
+                )) {
+                    Text(L("数字と同じ", "Same as digits")).tag(true)
+                    Text(L("指定", "Custom")).tag(false)
+                }
+                .pickerStyle(.segmented).fixedSize()
+                .accessibilityLabel(L("エフェクトの色", "Effect color"))
+                if e.color != nil {
+                    ColorPicker("", selection: Binding(
+                        get: { Color(hex: a.effectColor) },
+                        set: { c in setEffect { $0.color = c.hexString } }
+                    ), supportsOpacity: false)
+                    .labelsHidden()
+                    .accessibilityLabel(L("エフェクトの色を選ぶ", "Pick effect color"))
+                }
+                Spacer(minLength: 0)
+            }
+            if def.points {
+                row(L("粒子の数", "Particles")) {
+                    Picker("", selection: Binding(get: { e.particles }, set: { n in setEffect { $0.particles = n } })) {
+                        ForEach(EffectCatalog.particleCounts, id: \.self) { n in
+                            Text(Lang.ja ? (n >= 10000 ? "\(n / 10000)万" : "\(n / 1000)千") : "\(n / 1000)k").tag(n)
+                        }
+                    }
+                    .pickerStyle(.segmented).fixedSize()
+                    .accessibilityLabel(L("粒子の数", "Particles"))
+                    Spacer(minLength: 0)
+                }
+            }
+            if def.usesSecond {
+                checkRow(L("正しい秒に合わせて動かす", "Move on the exact second"), e.syncToSecond) { v in setEffect { $0.syncToSecond = v } }
+            }
+            checkRow(L("省電力（1秒に30コマまで）", "Power saving (30 fps max)"), e.lowPower) { v in setEffect { $0.lowPower = v } }
+        }
+    }
+
+    private func setEffect(_ f: (inout EffectSettings) -> Void) {
+        set { f(&$0.effect) }
+    }
+
+    private func checkRow(_ label: String, _ value: Bool, _ commit: @escaping (Bool) -> Void) -> some View {
+        Toggle(label, isOn: Binding(get: { value }, set: commit))
+            .tint(UI.text)
+            .padding(.leading, 124)
+            .frame(minHeight: 40)
+    }
+
+    /// 数字と背景の見分けやすさ。背景が画像なら平均の明るさ。エフェクトがあれば、いちばん明るく光った所とも比べて低いほう
+    private var contrast: (ratio: Double, byEffect: Bool)? {
+        let fg = Contrast.luminance(Contrast.rgb(a.digit))
+        let bg: (Double, Double, Double)
+        switch a.background {
+        case .color(let c):
+            bg = Contrast.rgb(c)
+        case let .image(id, dim):
+            guard let avg = BackgroundImages.averageRGB(id) else { return nil }
+            bg = (avg.0 * (1 - dim), avg.1 * (1 - dim), avg.2 * (1 - dim))
+        }
+        let base = Contrast.ratio(fg, Contrast.luminance(bg))
+        if a.effect.id == "none" || !EffectSupport.available { return (base, false) }
+        let peak = Contrast.ratio(fg, Contrast.luminance(Contrast.effectPeak(bg: bg, fx: Contrast.rgb(a.effectColor), strength: a.effect.strength)))
+        return peak < base ? (peak, true) : (base, false)
     }
 
     private var weightRow: some View {
@@ -485,6 +631,32 @@ struct WeightRow: View {
         .frame(minHeight: 48)
         .onAppear { value = Double(weight) }
         .onChange(of: weight) { value = Double(weight) }
+    }
+}
+
+/// つまみで値を選ぶ行。離したときに決める（Web の rangeRow）
+struct SliderRow: View {
+    let label: String
+    let value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    let unit: String
+    let commit: (Double) -> Void
+    @State private var v: Double = 0
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(label).foregroundStyle(UI.sub).frame(width: 114, alignment: .leading)
+            Slider(value: $v, in: range, step: step) { editing in
+                if !editing { commit(v) }
+            }
+            .tint(UI.text)
+            .accessibilityLabel(label)
+            Text("\(Int(v))\(unit)").font(.system(size: 13).monospacedDigit()).frame(width: 48, alignment: .trailing)
+        }
+        .frame(minHeight: 48)
+        .onAppear { v = value }
+        .onChange(of: value) { v = value }
     }
 }
 

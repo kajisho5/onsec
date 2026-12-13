@@ -184,8 +184,8 @@
     },
     "weight": 600,
     "effect": {
-      "id": "none",
-      "strength": 0.6,
+      "id": "galaxy",
+      "strength": 0.7,
       "speed": 1,
       "color": null,
       "particles": 20000,
@@ -247,8 +247,8 @@
     },
     "weight": 600,
     "effect": {
-      "id": "none",
-      "strength": 0.6,
+      "id": "radial",
+      "strength": 0.8,
       "speed": 1,
       "color": null,
       "particles": 20000,

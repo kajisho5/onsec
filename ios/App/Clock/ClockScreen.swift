@@ -44,7 +44,10 @@ struct ClockScreen: View {
             }
         }
         .ignoresSafeArea()
-        .background(Color(hex: look.backgroundColor).ignoresSafeArea())
+        .background(
+            BackgroundLayer(look: look, now: { time.now() }, onNote: { s in Task { @MainActor in showNote(s) } })
+                .ignoresSafeArea()
+        )
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .onAppear {
