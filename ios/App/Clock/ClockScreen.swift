@@ -25,25 +25,30 @@ struct ClockScreen: View {
 
     var body: some View {
         let look = store.appearance
-        GeometryReader { geo in
-            let narrow = geo.size.width <= 720
-            let panelBottom = narrow
-            if panelOpen && panelBottom {
-                VStack(spacing: 0) {
-                    stage(look: look, size: CGSize(width: geo.size.width, height: geo.size.height * 0.38), safe: geo.safeAreaInsets, bottomPanel: true)
-                        .frame(height: geo.size.height * 0.38)
-                    panel.frame(height: geo.size.height * 0.62)
-                }
-            } else {
-                HStack(spacing: 0) {
-                    let w = panelOpen ? geo.size.width - AppearancePanel.sideWidth : geo.size.width
-                    stage(look: look, size: CGSize(width: w, height: geo.size.height), safe: geo.safeAreaInsets, bottomPanel: false)
-                        .frame(width: w)
-                    if panelOpen { panel.frame(width: AppearancePanel.sideWidth) }
+        // カメラ部分（Dynamic Island）や角の丸みの幅は、安全な領域を無視する前の外側で読む
+        // （ignoresSafeArea の内側の GeometryReader では、いつも 0 になる）
+        GeometryReader { outer in
+            let safe = outer.safeAreaInsets
+            GeometryReader { geo in
+                let narrow = geo.size.width <= 720
+                let panelBottom = narrow
+                if panelOpen && panelBottom {
+                    VStack(spacing: 0) {
+                        stage(look: look, size: CGSize(width: geo.size.width, height: geo.size.height * 0.38), safe: safe, bottomPanel: true)
+                            .frame(height: geo.size.height * 0.38)
+                        panel.frame(height: geo.size.height * 0.62)
+                    }
+                } else {
+                    HStack(spacing: 0) {
+                        let w = panelOpen ? geo.size.width - AppearancePanel.sideWidth : geo.size.width
+                        stage(look: look, size: CGSize(width: w, height: geo.size.height), safe: safe, bottomPanel: false)
+                            .frame(width: w)
+                        if panelOpen { panel.frame(width: AppearancePanel.sideWidth) }
+                    }
                 }
             }
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea()
         .background(
             BackgroundLayer(look: look, now: { time.now() }, onNote: { s in Task { @MainActor in showNote(s) } })
                 .ignoresSafeArea()
