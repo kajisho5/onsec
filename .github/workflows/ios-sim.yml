@@ -54,8 +54,9 @@ jobs:
             ios/out/crash
             ios/build.log
           if-no-files-found: ignore
+      # 途中で止まっても、撮れた分の画面写真は残す
       - uses: actions/upload-artifact@v6
-        if: success()
+        if: always()
         with:
           name: ios-screenshots
           path: ios/out/shots
