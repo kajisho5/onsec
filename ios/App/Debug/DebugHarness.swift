@@ -1,0 +1,36 @@
+#if DEBUG
+import Foundation
+import OnSecCore
+
+/// 開発用（Debug ビルドだけ。TestFlight・App Store のビルドには入らない）。
+/// CI のシミュレーターで、画面の状態を記録し、画面写真の見た目を決める（ios/screenshots/run.sh が読む）。
+/// - 起動引数 `-onsecAppearance <JSON を base64 にしたもの>`：見た目の設定を最初に入れる（UserDefaults の onsec.appearance.v1）。
+///   JSON のままだと起動引数が plist として読まれてしまうため base64 にする
+/// - 起動引数 `-onsec.orientation portrait|landscape`：向き（OrientationLock が UserDefaults から読む）
+/// - 起動引数 `-onsecFloatTest YES`：開いて 8 秒後に「フロート表示」を押す（小窓の確認用）
+@MainActor
+enum DebugHarness {
+    /// 見た目の設定を読む前に呼ぶ
+    static func prepare() {
+        guard let b64 = UserDefaults.standard.string(forKey: "onsecAppearance") else { return }
+        guard let raw = Data(base64Encoded: b64), let json = String(data: raw, encoding: .utf8), Appearance.decode(raw) != nil else {
+            log("error: 起動引数 onsecAppearance が読めません")
+            return
+        }
+        UserDefaults.standard.set(json, forKey: AppearanceStore.key)
+    }
+
+    static var floatTest: Bool { UserDefaults.standard.bool(forKey: "onsecFloatTest") }
+
+    static func log(_ s: String) {
+        FileHandle.standardError.write(Data("onsec-debug \(s)\n".utf8))
+    }
+
+    /// 画面の状態を1行の JSON で記録する
+    static func report(status: StatusText, synced: Bool, face: String, font: String) {
+        let o: [String: Any] = ["level": status.level.rawValue, "status": status.text, "synced": synced, "face": face, "font": font]
+        let data = (try? JSONSerialization.data(withJSONObject: o, options: [.sortedKeys])) ?? Data()
+        log("state \(String(decoding: data, as: UTF8.self))")
+    }
+}
+#endif

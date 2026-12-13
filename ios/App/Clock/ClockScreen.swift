@@ -1,0 +1,437 @@
+import OnSecCore
+import SwiftUI
+import UIKit
+
+/// 時計の画面（Web の web/src/main.ts と clockView.ts の役目）。
+/// ふだんは時計だけ。タップすると日付・地域・電池・同期の1行・右上のボタンが出て、4秒で消える。
+/// ▲（注意）と ■（未同期）の同期の行と、電池が少ないときの知らせは、隠さずに出し続ける。
+struct ClockScreen: View {
+    let time: TimeService
+    let zones: ZoneStore
+    let store: AppearanceStore
+    let battery: BatteryMonitor
+    let orientation: OrientationLock
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var idle = true
+    @State private var idleTask: Task<Void, Never>?
+    @State private var panelOpen = false
+    @State private var metrics = DigitMetrics.fallback
+    @State private var metricsKey = ""
+    @State private var note: String?
+    @State private var floatBusy = false
+
+    private static let idleSeconds: Double = 4
+
+    var body: some View {
+        let look = store.appearance
+        GeometryReader { geo in
+            let narrow = geo.size.width <= 720
+            let panelBottom = narrow
+            if panelOpen && panelBottom {
+                VStack(spacing: 0) {
+                    stage(look: look, size: CGSize(width: geo.size.width, height: geo.size.height * 0.38), safe: geo.safeAreaInsets, bottomPanel: true)
+                        .frame(height: geo.size.height * 0.38)
+                    panel.frame(height: geo.size.height * 0.62)
+                }
+            } else {
+                HStack(spacing: 0) {
+                    let w = panelOpen ? geo.size.width - AppearancePanel.sideWidth : geo.size.width
+                    stage(look: look, size: CGSize(width: w, height: geo.size.height), safe: geo.safeAreaInsets, bottomPanel: false)
+                        .frame(width: w)
+                    if panelOpen { panel.frame(width: AppearancePanel.sideWidth) }
+                }
+            }
+        }
+        .ignoresSafeArea()
+        .background(Color(hex: look.backgroundColor).ignoresSafeArea())
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
+        .onAppear {
+            remeasure(look)
+            #if DEBUG
+            debugReports()
+            #endif
+        }
+        .onChange(of: "\(look.font)|\(look.weight)") { remeasure(store.appearance) }
+        .onChange(of: time.revision) { sendFloat() }
+        .onChange(of: look) { sendFloat() }
+        .onChange(of: zones.zone) { sendFloat() }
+    }
+
+    private var panel: some View {
+        AppearancePanel(store: store, zones: zones, onClose: {
+            panelOpen = false
+            hideSoon()
+        })
+    }
+
+    // MARK: 時計の面
+
+    private func stage(look: Appearance, size: CGSize, safe: EdgeInsets, bottomPanel: Bool) -> some View {
+        let palette = Palette(look)
+        let narrow = size.width <= 720
+        let side = narrow ? 16 : 32.0
+        let pad = EdgeInsets(
+            top: bottomPanel ? 20 : max(20, safe.top),
+            leading: max(side, safe.leading),
+            bottom: bottomPanel ? 20 : max(20, safe.bottom),
+            trailing: panelOpen && !bottomPanel ? side : max(side, safe.trailing)
+        )
+        let schedule = ClockSchedule(shiftMs: time.shiftFromDeviceClock(), animating: !(reduceMotion || look.transition == .instant))
+        return ZStack(alignment: .topTrailing) {
+            TimelineView(schedule) { _ in
+                let now = time.now()
+                let zone = zones.zone
+                let parts = TimeFormat.zoned(now, zone)
+                let st = time.status()
+                let lastSync = time.lastSyncAt().map { TimeFormat.timeLabel(TimeFormat.zoned($0, zone), look.hourFormat) }
+                let status = StatusText.make(st, compact: narrow, lastSync: lastSync, syncing: time.syncing)
+                VStack(spacing: 0) {
+                    if !panelOpen {
+                        topBar(parts: parts, zone: zone, now: now, palette: palette, narrow: narrow)
+                            .opacity(idle ? 0 : 1)
+                    }
+                    GeometryReader { face in
+                        let hd = TimeFormat.digits(parts, look.hourFormat).hourDigits
+                        if let layout = DigitalLayout.fit(
+                            rootWidth: size.width, rootHeight: size.height, faceHeight: face.size.height,
+                            digitEm: metrics.digitEm, sepEm: metrics.sepEm, hourFormat: look.hourFormat, hourDigits: hd, compact: false
+                        ) {
+                            DigitalClock(nowMs: now, zone: zone, look: look, metrics: metrics, layout: layout, reduceMotion: reduceMotion)
+                                .frame(width: face.size.width, height: face.size.height)
+                                .accessibilityLabel("\(Zone.label(zone, at: Date(timeIntervalSince1970: now / 1000))) \(TimeFormat.spoken(parts, look.hourFormat))")
+                        }
+                    }
+                    if !(panelOpen && bottomPanel) {
+                        statusLine(status, palette: palette, narrow: narrow)
+                            .opacity(status.level == .ok && idle ? 0 : 1)
+                    }
+                }
+                .padding(pad)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { toggleChrome() }
+
+            tools(narrow: narrow, safe: safe, bottomPanel: bottomPanel)
+                .opacity(idle && !panelOpen ? 0 : 1)
+                .allowsHitTesting(!(idle && !panelOpen))
+
+            if let r = battery.reading, r.isLow, idle, !panelOpen {
+                lowBattery(r, palette: palette)
+                    .padding(.top, safe.top + 14)
+                    .padding(.trailing, safe.trailing + 18)
+                    .allowsHitTesting(false)
+            }
+            if let note {
+                Text(note)
+                    .font(.system(size: 13))
+                    .foregroundStyle(UI.text)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(UI.bg, in: RoundedRectangle(cornerRadius: 6))
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(UI.line))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, max(64, safe.bottom + 48))
+                    .padding(.horizontal, 16)
+            }
+            PipHost().frame(width: 2, height: 2).opacity(0.01).allowsHitTesting(false)
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: idle)
+    }
+
+    private func topBar(parts: TimeParts, zone: TimeZone, now: Double, palette: Palette, narrow: Bool) -> some View {
+        HStack(alignment: .center, spacing: 0.6 * (narrow ? 13 : 15)) {
+            Text(TimeFormat.dateLabel(parts))
+            Text(Zone.label(zone, at: Date(timeIntervalSince1970: now / 1000)))
+            if let r = battery.reading {
+                BatteryBadge(reading: r, color: r.isLow ? palette.warn : palette.sub)
+                    .padding(.leading, 0.4 * (narrow ? 13 : 15))
+            }
+            Spacer(minLength: 0)
+        }
+        .font(.system(size: narrow ? 13 : 15).monospacedDigit())
+        .foregroundStyle(palette.sub)
+        .lineLimit(1)
+        .frame(minHeight: narrow ? 0 : 40, alignment: .top)
+        .padding(.top, narrow ? 52 : 0)
+    }
+
+    private func statusLine(_ s: StatusText, palette: Palette, narrow: Bool) -> some View {
+        let color = s.level == .warn ? palette.warn : s.level == .stop ? palette.stop : palette.sub
+        return HStack(spacing: 10) {
+            StatusMark(level: s.level, color: color)
+            Text(s.text).lineLimit(narrow ? 2 : 1)
+            Spacer(minLength: 0)
+            if !s.right.isEmpty { Text(s.right).lineLimit(1) }
+            if s.level != .ok {
+                ToolButton(title: L("いま同期", "Sync now"), small: false) { time.sync() }
+                    .disabled(time.syncing)
+            }
+        }
+        .font(.system(size: narrow ? 13 : 15).monospacedDigit())
+        .foregroundStyle(color)
+        .frame(minHeight: 36)
+    }
+
+    private func tools(narrow: Bool, safe: EdgeInsets, bottomPanel: Bool) -> some View {
+        HStack(spacing: 8) {
+            if ClockPip.shared.isSupported {
+                ToolButton(title: L("フロート表示", "Float"), small: false, floatIcon: true) { toggleFloat() }
+                    .disabled(floatBusy)
+            }
+            if orientation.isAvailable {
+                ToolButton(title: orientation.current == .landscape ? L("縦にする", "Portrait") : L("横にする", "Landscape"), small: false) {
+                    orientation.set(orientation.current == .landscape ? .portrait : .landscape)
+                    hideSoon()
+                }
+            }
+            ToolButton(title: L("見た目", "Appearance"), small: false) {
+                panelOpen.toggle()
+                if panelOpen {
+                    idleTask?.cancel()
+                    idle = false
+                } else {
+                    hideSoon()
+                }
+            }
+        }
+        .padding(.top, bottomPanel ? 16 : max(16, safe.top))
+        .padding(.trailing, panelOpen && !bottomPanel ? (narrow ? 16 : 32) : max(narrow ? 16 : 32, safe.trailing))
+    }
+
+    private func lowBattery(_ r: BatteryReading, palette: Palette) -> some View {
+        HStack(spacing: 6) {
+            Text("▲").font(.system(size: 13.5))
+            BatteryBadge(reading: r, color: palette.warn, showPercent: false)
+            Text(L("電池 \(r.percent)%", "Battery \(r.percent)%"))
+        }
+        .font(.system(size: 15, weight: .semibold).monospacedDigit())
+        .foregroundStyle(palette.warn)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: 動き
+
+    private func toggleChrome() {
+        if idle {
+            idle = false
+            hideSoon()
+        } else if !panelOpen {
+            idleTask?.cancel()
+            idle = true
+        }
+    }
+
+    private func hideSoon() {
+        idleTask?.cancel()
+        idleTask = Task {
+            try? await Task.sleep(for: .seconds(Self.idleSeconds))
+            if !Task.isCancelled, !panelOpen { idle = true }
+        }
+    }
+
+    private func remeasure(_ a: Appearance) {
+        let key = "\(a.font)|\(a.weight)"
+        guard key != metricsKey else { return }
+        metricsKey = key
+        metrics = DigitMetrics.measure(a.font, weight: a.weight)
+    }
+
+    private func showNote(_ s: String) {
+        note = s
+        Task {
+            try? await Task.sleep(for: .seconds(8))
+            if note == s { note = nil }
+        }
+    }
+
+    #if DEBUG
+    /// 開いて 4 秒後と 10 秒後に画面の状態を記録する。小窓の確認では 8 秒後に「フロート表示」を押す
+    private func debugReports() {
+        Task {
+            for wait in [4.0, 6.0] {
+                try? await Task.sleep(for: .seconds(wait))
+                let a = store.appearance
+                let parts = TimeFormat.zoned(time.now(), zones.zone)
+                let st = StatusText.make(time.status(), compact: false, lastSync: nil, syncing: false)
+                DebugHarness.report(status: st, synced: time.estimate != nil, face: TimeFormat.timeLabel(parts, a.hourFormat), font: a.font.label)
+                if wait == 4, DebugHarness.floatTest {
+                    Task {
+                        try? await Task.sleep(for: .seconds(4))
+                        DebugHarness.log("float-button: \(ClockPip.shared.isSupported ? "found" : "missing")")
+                        if ClockPip.shared.isSupported { toggleFloat() }
+                    }
+                }
+            }
+        }
+    }
+    #endif
+
+    // MARK: フロート表示
+
+    @State private var glyphs: ClockPip.Glyphs?
+
+    private func floatParams() -> ClockPip.Params {
+        let a = store.appearance
+        let key = ClockPip.Glyphs.key(a)
+        if glyphs?.key != key { glyphs = ClockPip.Glyphs.make(a) }
+        let s = time.snapshot()
+        let p = Palette(a)
+        return ClockPip.Params(
+            nowMs: s.nowMs, synced: s.synced, attempted: s.attempted, errorMs: s.errorMs, syncAgeMs: s.syncAgeMs,
+            digit: UIColor(p.digit), separator: UIColor(p.separator), sub: UIColor(p.sub), warn: UIColor(p.warn),
+            stop: UIColor(p.stop), bg: UIColor(p.bg), weight: a.weight,
+            // アナログは2回目で入れる。1回目はデジタルだけ
+            display: "digital", hourFormat: a.hourFormat.rawValue, timeZone: zones.zone,
+            analogKey: "", analog: nil, glyphsKey: key, glyphs: glyphs
+        )
+    }
+
+    private func sendFloat() {
+        guard ClockPip.shared.isActive else { return }
+        ClockPip.shared.update(floatParams())
+    }
+
+    private func toggleFloat() {
+        floatBusy = true
+        hideSoon()
+        Task {
+            defer { floatBusy = false }
+            do {
+                _ = try await ClockPip.shared.toggle(floatParams())
+            } catch {
+                print("onsec: フロート表示を開けませんでした: \(error)")
+                showNote(L("フロート表示を開けませんでした", "Could not open the floating window") + "（\(error.localizedDescription)）")
+            }
+        }
+    }
+}
+
+/// 正しい秒の頭（と、数字が動いている 120 ミリ秒の間）に描き直す予定
+struct ClockSchedule: TimelineSchedule {
+    var shiftMs: Double
+    var animating: Bool
+
+    func entries(from start: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        var t = start.timeIntervalSince1970 * 1000
+        var first = true
+        let shift = shiftMs, anim = animating && mode == .normal
+        return AnyIterator {
+            if first {
+                first = false
+                return start
+            }
+            t = DigitAnim.nextDraw(afterDeviceMs: t, shiftMs: shift, animating: anim)
+            return Date(timeIntervalSince1970: t / 1000)
+        }
+    }
+}
+
+/// 同期の状態の印：○ 正常、▲ 注意、■ 未同期（色だけに頼らず形でも伝える）
+struct StatusMark: View {
+    let level: SyncStatus.Level
+    let color: Color
+
+    var body: some View {
+        switch level {
+        case .ok:
+            Circle().stroke(color, lineWidth: 1.5).frame(width: 10, height: 10)
+        case .warn:
+            Triangle().fill(color).frame(width: 16, height: 14)
+        case .stop:
+            Rectangle().fill(color).frame(width: 13, height: 13)
+        }
+    }
+}
+
+struct Triangle: Shape {
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            p.move(to: CGPoint(x: r.midX, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+            p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+            p.closeSubpath()
+        }
+    }
+}
+
+/// 電池の絵と残量（Web の batteryIcon と同じ形。26×13）
+struct BatteryBadge: View {
+    let reading: BatteryReading
+    let color: Color
+    var showPercent = true
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Canvas { ctx, _ in
+                ctx.stroke(Path(roundedRect: CGRect(x: 0.75, y: 0.75, width: 21.5, height: 11.5), cornerRadius: 3), with: .color(color.opacity(0.6)), lineWidth: 1.5)
+                ctx.fill(Path(roundedRect: CGRect(x: 23.5, y: 4, width: 2, height: 5), cornerRadius: 1), with: .color(color.opacity(0.6)))
+                ctx.fill(Path(roundedRect: CGRect(x: 2.5, y: 2.5, width: max(1.5, 18 * reading.level), height: 8), cornerRadius: 1.5), with: .color(color))
+                if reading.charging {
+                    var bolt = Path()
+                    bolt.move(to: CGPoint(x: 12.6, y: 1.6))
+                    bolt.addLine(to: CGPoint(x: 8.4, y: 7))
+                    bolt.addLine(to: CGPoint(x: 11.4, y: 7))
+                    bolt.addLine(to: CGPoint(x: 10.4, y: 11.4))
+                    bolt.addLine(to: CGPoint(x: 14.6, y: 6))
+                    bolt.addLine(to: CGPoint(x: 11.6, y: 6))
+                    bolt.closeSubpath()
+                    ctx.fill(bolt, with: .color(.black))
+                    ctx.stroke(bolt, with: .color(color), lineWidth: 0.8)
+                }
+            }
+            .frame(width: 26, height: 13)
+            if showPercent { Text("\(reading.percent)%") }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("電池 \(reading.percent)%\(reading.charging ? "、充電中" : "")", "Battery \(reading.percent)%\(reading.charging ? ", charging" : "")"))
+    }
+}
+
+/// 右上のボタン（枠 #3A3E42、地 #16181A、角 6）
+struct ToolButton: View {
+    let title: String
+    var small = false
+    var floatIcon = false
+    let action: () -> Void
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if floatIcon {
+                    ZStack(alignment: .bottomTrailing) {
+                        RoundedRectangle(cornerRadius: 2).stroke(lineWidth: 1.5).frame(width: 16, height: 12)
+                        Rectangle().frame(width: 7, height: 5).padding(2)
+                    }
+                    .frame(width: 16, height: 12)
+                }
+                Text(title).lineLimit(1).fixedSize()
+            }
+            .font(.system(size: small ? 13 : 14))
+            .foregroundStyle(UI.text)
+            .padding(.horizontal, small ? 10 : 14)
+            .padding(.vertical, small ? 5 : 7)
+            .background(UI.bg, in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(UI.button, lineWidth: 1))
+            .opacity(enabled ? 1 : 0.5)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// フロート表示の元になる層を画面に置く（層が画面の中にないと小窓を開けない）
+struct PipHost: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let v = UIView()
+        v.isUserInteractionEnabled = false
+        let layer = ClockPip.shared.displayLayer
+        layer.frame = CGRect(x: 0, y: 0, width: 2, height: 2)
+        v.layer.addSublayer(layer)
+        ClockPip.shared.attach()
+        return v
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {}
+}

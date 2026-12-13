@@ -6,6 +6,10 @@ options:
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
+# 時刻合わせ・見た目の設定など、画面に関わらない部分（Linux でも swift test で確かめられる）
+packages:
+  OnSecCore:
+    path: OnSecCore
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -19,10 +23,12 @@ targets:
     platform: iOS
     sources:
       - App
-      # 時計の画面（Web と同じもの）。CI で `npm run build` の dist をここへコピーしてから xcodegen generate する（コミットしない）
-      - path: Web
+      # 同梱の書体（scripts/ios-fonts.py で作る。中のファイルはそのままの名前でアプリに入れる）
+      - path: Fonts
         type: folder
         buildPhase: resources
+    dependencies:
+      - package: OnSecCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.seventhwell.onsec
@@ -53,6 +59,6 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         # フロート表示（ピクチャ・イン・ピクチャ）で、アプリを裏に回しても小窓の時計を進めるため
         UIBackgroundModes: [audio]
-        # 120Hz の画面で WebView も滑らかに描けるようにする
+        # 120Hz の画面で、数字の切り替わりも滑らかに描けるようにする
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false

@@ -67,7 +67,7 @@ launch() { # 端末 ログ 起動引数...
   return 1
 }
 
-# 画面が開くまで待つ。画面は読み込みの 4 秒後に状態を記録する（DebugHarness）ので、その記録が出るまで最大 secs 秒待つ。
+# 画面が開くまで待つ。画面は開いた 4 秒後に状態を記録する（DebugHarness）ので、その記録が出るまで最大 secs 秒待つ。
 # 起きたばかりのシミュレーターは開くのに 20 秒近くかかることがあり、決まった秒数だけ待つと読み込み中の画面を撮ってしまうため
 wait_ready() { # ログ 秒
   local log="$1" secs="$2" t=0
@@ -87,7 +87,7 @@ lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/smoke.png"
 cat "$out/logs/smoke.log" || true
 grep -q 'onsec-debug state' "$out/logs/smoke.log" || { echo "画面の状態が記録されていません（画面が開いていない可能性）"; exit 1; }
 if grep -E 'onsec-debug (error|rejection|csp|console.error)' "$out/logs/smoke.log"; then echo "画面の中でエラーが出ています"; exit 1; fi
-grep 'onsec-debug state' "$out/logs/smoke.log" | tail -1 | grep -q '同期済み' || { echo "時刻サーバーと同期できていません"; exit 1; }
+grep 'onsec-debug state' "$out/logs/smoke.log" | tail -1 | grep -q '"synced":true' || { echo "時刻サーバーと同期できていません"; exit 1; }
 
 step "2) 画面写真"
 # 2) 画面写真
@@ -122,17 +122,3 @@ lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-bg-2.png
 sleep 20
 lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-bg-3.png"
 grep -E 'onsec-(pip|debug float)' "$out/logs/float.log" || echo "小窓の記録がありません"
-
-step "4) フロート表示（アナログ）"
-# 4) フロート表示（アナログ）：文字盤の画像が小窓に届き、裏に回しても針が進むかを見る（3 と同じく記録だけ残す）
-analog_json="$(python3 -c "import json,sys,base64; print(base64.b64encode(json.dumps(json.load(open(sys.argv[1]))['analog']).encode()).decode())" "$here/appearances.json")"
-launch "$iphone" "$out/logs/float-analog.log" -onsec.orientation landscape -onsecFloatTest YES -onsecAppearance "$analog_json" || true
-wait_ready "$out/logs/float-analog.log" 90 || true
-sleep 10
-lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-analog-open.png"
-lim 60 xcrun simctl launch "$iphone" com.apple.Preferences >/dev/null || true
-sleep 10
-lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-analog-bg-1.png"
-sleep 3
-lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-analog-bg-2.png"
-grep -E 'onsec-(pip|debug (float|error|rejection|console))' "$out/logs/float-analog.log" || echo "小窓（アナログ）の記録がありません"
