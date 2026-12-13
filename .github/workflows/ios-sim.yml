@@ -5,7 +5,7 @@ name: ios-sim
 
 on:
   pull_request:
-    paths: ["ios/**", "web/**", "package.json", "package-lock.json", "vite.config.ts", ".github/workflows/ios-sim.yml"]
+    paths: ["ios/**", ".github/workflows/ios-sim.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -24,10 +24,6 @@ jobs:
         working-directory: ios
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with: { node-version: "22" }
-      - name: 時計の画面をビルドしてアプリに入れる
-        run: ./prepare-web.sh
       - name: 準備（Xcode を選ぶ、XcodeGen でプロジェクトを作る）
         env:
           XCODEGEN_VERSION: "2.46.0"

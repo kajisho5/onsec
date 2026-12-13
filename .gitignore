@@ -4,4 +4,3 @@ dist/
 *.log
 ios/OnSec.xcodeproj/
 ios/build/
-ios/Web/
