@@ -19,6 +19,8 @@ struct AppearancePanel: View {
     @State private var pending: Appearance?
     @State private var pickingPhoto = false
     @State private var photoItem: PhotosPickerItem?
+    /// 電池の残量を、タップしなくても出し続けるか（見た目のテンプレートとは別に、この端末に覚える）
+    @AppStorage(BatterySetting.key) private var batteryAlways = false
 
     private var a: Appearance { store.appearance }
 
@@ -75,6 +77,7 @@ struct AppearancePanel: View {
             .pickerStyle(.menu).tint(UI.text).frame(maxWidth: .infinity, alignment: .leading)
         }
         zoneRow
+        batteryRow
 
         colorRow(L("数字の色", "Digits"), \.digit)
         if let c = contrast, c.ratio < Contrast.minimum {
@@ -242,6 +245,17 @@ struct AppearancePanel: View {
                 }
             }
             .pickerStyle(.menu).tint(UI.text).frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var batteryRow: some View {
+        row(L("電池の残量", "Battery")) {
+            Picker("", selection: $batteryAlways) {
+                Text(L("タップしたとき", "On tap")).tag(false)
+                Text(L("常に出す", "Always")).tag(true)
+            }
+            .pickerStyle(.segmented).fixedSize()
+            Spacer(minLength: 0)
         }
     }
 

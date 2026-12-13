@@ -20,6 +20,7 @@ struct ClockScreen: View {
     @State private var metricsKey = ""
     @State private var note: String?
     @State private var floatBusy = false
+    @AppStorage(BatterySetting.key) private var batteryAlways = false
 
     private static let idleSeconds: Double = 4
 
@@ -143,7 +144,7 @@ struct ClockScreen: View {
                 .opacity(idle && !panelOpen ? 0 : 1)
                 .allowsHitTesting(!(idle && !panelOpen))
 
-            if let r = battery.reading, r.isLow, idle, !panelOpen {
+            if let r = battery.reading, idle, !panelOpen, r.isLow || batteryAlways {
                 lowBattery(r, palette: palette)
                     .padding(.top, safe.top + 14)
                     .padding(.trailing, safe.trailing + 18)
@@ -225,14 +226,16 @@ struct ClockScreen: View {
         .padding(.trailing, panelOpen && !bottomPanel ? (narrow ? 16 : 32) : max(narrow ? 16 : 32, safe.trailing))
     }
 
+    /// 右上の電池。少ないときは注意の色と ▲。「常に出す」のときは、ふだんは補足の色で控えめに出す
     private func lowBattery(_ r: BatteryReading, palette: Palette) -> some View {
-        HStack(spacing: 6) {
-            Text("▲").font(.system(size: 13.5))
-            BatteryBadge(reading: r, color: palette.warn, showPercent: false)
-            Text(L("電池 \(r.percent)%", "Battery \(r.percent)%"))
+        let color = r.isLow ? palette.warn : palette.sub
+        return HStack(spacing: 6) {
+            if r.isLow { Text("▲").font(.system(size: 13.5)) }
+            BatteryBadge(reading: r, color: color, showPercent: false)
+            Text(r.isLow ? L("電池 \(r.percent)%", "Battery \(r.percent)%") : "\(r.percent)%")
         }
-        .font(.system(size: 15, weight: .semibold).monospacedDigit())
-        .foregroundStyle(palette.warn)
+        .font(.system(size: 15, weight: r.isLow ? .semibold : .regular).monospacedDigit())
+        .foregroundStyle(color)
         .accessibilityElement(children: .combine)
     }
 

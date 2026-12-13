@@ -27,3 +27,8 @@ final class BatteryMonitor {
         reading = BatteryReading(level: Double(d.batteryLevel), charging: d.batteryState != .unplugged)
     }
 }
+
+/// 電池の残量の出し方の設定（UserDefaults のキー）
+enum BatterySetting {
+    static let key = "onsec.battery.always"
+}
