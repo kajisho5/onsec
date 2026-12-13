@@ -78,14 +78,9 @@ public enum DisplayMode: String, Sendable { case digital, analog }
 /// 秒針の動き：1秒ごと（正しい秒の瞬間に1目盛り）／なめらか
 public enum SecondMotion: String, Sendable { case tick, sweep }
 
-/// アナログの文字盤（一覧は Web の clock/analogFaces.ts）
+/// アナログの文字盤の一覧（AnalogFaceDefs.swift）
 public enum AnalogFaces {
-    public static let ids = [
-        "station", "countdown", "minimal", "roman", "numerals", "bold",
-        "dotsec", "radar", "quarter", "h24", "dual", "outline",
-        // 実物風（Blender で描いた画像。色の設定は効かない）
-        "photo-studio", "photo-steel", "photo-glass",
-    ]
+    public static let ids = AnalogFaceDef.all.map(\.id)
 }
 
 public struct Appearance: Equatable, Sendable {

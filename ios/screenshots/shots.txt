@@ -7,3 +7,6 @@ iphone 05-nixie landscape nixie
 ipad 01-standard landscape standard
 ipad 02-aurora landscape aurora
 ipad 03-seg portrait seg
+iphone 06-analog landscape analog
+iphone 07-analog-steel portrait analog-steel
+iphone 08-analog-roman landscape analog-roman

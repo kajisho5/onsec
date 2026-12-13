@@ -4,7 +4,7 @@ import UIKit
 
 /// 見た目の設定（Web の web/src/appearance/panel.ts と同じ並び）。
 /// 横長の画面では右に幅 380、縦長の画面では下に 62% の高さで出す。
-/// 1回目に入れないもの：表示（アナログ）、背景の画像、背景エフェクト。2回目と3回目で入れる。
+/// まだ入れていないもの：背景の画像、背景エフェクト（3回目で入れる）。
 struct AppearancePanel: View {
     static let sideWidth: CGFloat = 380
 
@@ -64,6 +64,8 @@ struct AppearancePanel: View {
         .padding(.top, 6).padding(.bottom, 10)
         if let message { note(message) }
 
+        displayRows
+
         row(L("時刻の表し方", "Time format")) {
             Picker("", selection: Binding(get: { a.hourFormat }, set: { v in set { $0.hourFormat = v } })) {
                 ForEach(HourFormat.allCases, id: \.self) { Text($0.label).tag($0) }
@@ -116,6 +118,77 @@ struct AppearancePanel: View {
         .padding(.top, 14)
         .overlay(alignment: .top) { Rectangle().fill(UI.line).frame(height: 1) }
         .padding(.top, 22)
+    }
+
+    /// 表示の形（デジタル／アナログ）、アナログの文字盤と秒針（Web の panel.ts の displayRows）
+    @ViewBuilder
+    private var displayRows: some View {
+        row(L("表示", "Display")) {
+            Picker("", selection: Binding(get: { a.display }, set: { v in set { $0.display = v } })) {
+                Text(L("デジタル", "Digital")).tag(DisplayMode.digital)
+                Text(L("アナログ", "Analog")).tag(DisplayMode.analog)
+            }
+            .pickerStyle(.segmented).fixedSize()
+            Spacer(minLength: 0)
+        }
+        if a.display == .analog {
+            section(L("文字盤", "Dials"))
+            faceGrid(AnalogFaceDef.all.filter { $0.photo == nil })
+            section(L("実物風", "Realistic"))
+            note(L("画像で描いた文字盤です。色の設定は効きません（背景とエフェクトは効きます）。", "These dials are images. Color settings do not apply (background and effects do)."))
+            faceGrid(AnalogFaceDef.all.filter { $0.photo != nil })
+            row(L("秒針の動き", "Second hand")) {
+                Picker("", selection: Binding(get: { a.secondMotion }, set: { v in set { $0.secondMotion = v } })) {
+                    Text(L("1秒ごと", "Tick")).tag(SecondMotion.tick)
+                    Text(L("なめらか", "Sweep")).tag(SecondMotion.sweep)
+                }
+                .pickerStyle(.segmented).fixedSize()
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    private func faceGrid(_ faces: [AnalogFaceDef]) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+            ForEach(faces, id: \.id) { f in faceTile(f) }
+        }
+    }
+
+    private func faceTile(_ f: AnalogFaceDef) -> some View {
+        let on = f.id == a.analogFace
+        return Button {
+            set { $0.analogFace = f.id }
+        } label: {
+            ZStack(alignment: .bottom) {
+                Group {
+                    if let dir = f.photo {
+                        // 実物風は縮めた見本の1枚だけを出す
+                        if let img = PhotoFaces.image(dir, "thumb") {
+                            Image(uiImage: img).resizable().aspectRatio(1, contentMode: .fit).clipShape(Circle())
+                        }
+                    } else {
+                        AnalogClock(face: f, look: a, time: nil)
+                    }
+                }
+                .padding(.top, 6).padding(.bottom, 22)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(f.label())
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Color(hex: "#E8E6E1"))
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+                    .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 3))
+                    .padding(4)
+            }
+            .frame(height: 96)
+            .background(Color(hex: a.backgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(UI.line, lineWidth: 1))
+            .overlay { if on { RoundedRectangle(cornerRadius: 9).stroke(UI.text, lineWidth: 2).padding(-2) } }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L("文字盤「\(f.label())」にする", "Use dial \(f.label())"))
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     /// 公開しているページ（日本語以外は英語のページ）

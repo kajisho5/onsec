@@ -25,7 +25,7 @@ final class ClockPip: NSObject {
     let displayLayer = AVSampleBufferDisplayLayer()
     private var controller: AVPictureInPictureController?
     private var params: Params?
-    /// アナログの部品の画像（見た目の変わったときだけ届く。2回目のアナログで使う）
+    /// アナログの部品の画像（見た目の変わったときだけ届く）
     private var layers: AnalogLayers?
     /// デジタルの字の画像（画面で選んだ書体で描いたもの。PipGlyphs.swift。見た目の変わったときだけ届く）
     private var glyphs: Glyphs?
@@ -298,32 +298,22 @@ extension ClockPip {
         var digitalY: Double?
         var digitalSize: Double?
 
-        init(_ body: [String: Any]) throws {
-            func image(_ k: String) throws -> UIImage {
-                let prefix = "data:image/png;base64,"
-                guard let s = body[k] as? String, s.hasPrefix(prefix),
-                      let data = Data(base64Encoded: String(s.dropFirst(prefix.count))), let img = UIImage(data: data)
-                else { throw PipError.failed("文字盤の画像が正しくありません（\(k)）") }
-                return img
-            }
-            guard let key = body["key"] as? String else { throw PipError.failed("値が正しくありません（analog.key）") }
-            guard let style = body["secondStyle"] as? String, ["hand", "dots", "dot", "sector", "lit"].contains(style) else {
-                throw PipError.failed("値が正しくありません（secondStyle）")
-            }
-            guard let h24 = body["h24"] as? Bool else { throw PipError.failed("値が正しくありません（h24）") }
+        init(
+            key: String, dial: UIImage, hour: UIImage, minute: UIImage, second: UIImage, cap: UIImage, dialOn: UIImage?,
+            secondStyle: String, handShadow: Bool, h24: Bool, digitalY: Double?, digitalSize: Double?
+        ) {
             self.key = key
-            dial = try image("dial")
-            hour = try image("hour")
-            minute = try image("minute")
-            second = try image("second")
-            cap = try image("cap")
-            if body["dialOn"] != nil { dialOn = try image("dialOn") } else { dialOn = nil }
-            if style == "lit", dialOn == nil { throw PipError.failed("値が正しくありません（dialOn）") }
-            secondStyle = style
-            handShadow = (body["handShadow"] as? Bool) ?? false
+            self.dial = dial
+            self.hour = hour
+            self.minute = minute
+            self.second = second
+            self.cap = cap
+            self.dialOn = dialOn
+            self.secondStyle = secondStyle
+            self.handShadow = handShadow
             self.h24 = h24
-            digitalY = (body["digitalY"] as? NSNumber)?.doubleValue
-            digitalSize = (body["digitalSize"] as? NSNumber)?.doubleValue
+            self.digitalY = digitalY
+            self.digitalSize = digitalSize
         }
     }
 
