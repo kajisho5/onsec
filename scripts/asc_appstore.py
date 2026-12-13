@@ -1329,6 +1329,47 @@ def step_build(c):
 SUBMISSION_OPEN = ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES")
 
 
+def step_withdraw(c):
+    """Take this version back out of App Review (only with --withdraw), so a new build can be attached.
+    Apple: PATCH /v1/reviewSubmissions/{id} with canceled=true; the version then becomes Developer Rejected.
+    Only a submission that holds this version number is cancelled; nothing else is touched."""
+    step = "Withdraw from App Review"
+    versions, _ = c.api.get_all(f"/v1/apps/{c.app_id}/appStoreVersions",
+                                {"filter[platform]": "IOS", "limit": "200"}, "App Store versions")
+    target = next((v for v in versions if v["attributes"].get("versionString") == c.version_string), None)
+    if target is None or vstate(target) in EDITABLE_VERSION:
+        c.report.ok(step, f"version {c.version_string} is not in review "
+                          f"({vstate(target) if target else 'no such version'}); nothing changed")
+        return
+    subs, _ = c.api.get_all("/v1/reviewSubmissions", {
+        "filter[app]": c.app_id, "filter[platform]": "IOS",
+        "filter[state]": "WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES", "limit": "50"}, "review submissions")
+    cancelled = 0
+    for sub in subs:
+        items, _ = c.api.get_all(f"/v1/reviewSubmissions/{sub['id']}/items",
+                                 {"include": "appStoreVersion", "limit": "50"}, "submission items")
+        if not any((((i.get("relationships") or {}).get("appStoreVersion") or {}).get("data") or {}).get("id")
+                   == target["id"] for i in items):
+            continue
+        ok, status, _, err = c.api.write("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {
+            "data": {"type": "reviewSubmissions", "id": sub["id"], "attributes": {"canceled": True}}})
+        if not ok:
+            raise Fatal(f"Cancelling the review submission {sub['id']} failed: HTTP {status} {err}")
+        print(f"  review submission {sub['id']} ({(sub.get('attributes') or {}).get('state')}) cancelled")
+        cancelled += 1
+    if not cancelled:
+        raise Fatal(f"Version {c.version_string} is {vstate(target)}, but no open review submission holds it. "
+                    "Nothing was changed.")
+    for _ in range(40):  # Apple turns the version back into an editable one within a few minutes
+        v = c.api.get_ok(f"/v1/appStoreVersions/{target['id']}", what="App Store version")["data"]
+        if vstate(v) in EDITABLE_VERSION:
+            c.report.ok(step, f"version {c.version_string} is back to {vstate(v)}")
+            return
+        print(f"  waiting: version is {vstate(v)}")
+        c.api.sleep(15)
+    raise Fatal(f"Version {c.version_string} did not become editable within 10 minutes after cancelling.")
+
+
 def step_submit(c):
     """Submit the version for App Review (only with --submit, and only after every other step was OK).
     Apple: POST /v1/reviewSubmissions, POST /v1/reviewSubmissionItems, PATCH /v1/reviewSubmissions/{id}
@@ -1430,6 +1471,8 @@ def main(argv=None):
     ap.add_argument("--build-wait-minutes", type=float, default=30.0)
     ap.add_argument("--check", action="store_true", help="only check listing.json and the screenshots (offline)")
     ap.add_argument("--dry-run", action="store_true", help="print the planned requests against a made-up new app")
+    ap.add_argument("--withdraw", action="store_true",
+                    help="first take this version back out of App Review (to attach a new build)")
     ap.add_argument("--submit", action="store_true",
                     help="after every step is OK, submit the version for App Review (release stays manual)")
     args = ap.parse_args(argv)
@@ -1471,7 +1514,10 @@ def main(argv=None):
           + ("preparing it and submitting it for App Review" if args.submit
              else "preparing for App Review without submitting"))
 
-    steps = [("App", step_app, True), ("App Store version", step_version, True),
+    steps = [("App", step_app, True)]
+    if args.withdraw:
+        steps.append(("Withdraw from App Review", step_withdraw, True))
+    steps += [("App Store version", step_version, True),
              ("App information", step_app_info, False), ("Version information", step_version_locs, False),
              ("Primary language and content rights", step_app_level, False), ("Price", step_price, False),
              ("Availability", step_availability, False), ("App Review information", step_review, False),

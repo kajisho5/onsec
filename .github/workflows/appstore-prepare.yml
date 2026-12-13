@@ -1,7 +1,8 @@
-# App Store：onsec を「審査に出す直前」まで用意する（scripts/asc_appstore.py）。審査には出さない。
+# App Store：onsec を「審査に出す直前」まで用意する（scripts/asc_appstore.py）。ふだんは審査には出さない。
 # docs/appstore/listing.json の中身（日本語・英語の説明文、カテゴリ、年齢区分、著作権、審査メモ、EU を除く配る国）と、
 # 価格、画面写真（docs/appstore/screenshots/）、ビルドを App Store Connect に入れる。何回動かしても大丈夫。
 # 「審査用に追加」→「審査へ提出」は持ち主が App Store Connect で押す（runway の決まり）。
+# 持ち主に頼まれたときだけ submit を入れて、ここから審査に出す。withdraw は審査中のバージョンを取り下げてからビルドを差し替える。
 name: appstore-prepare
 
 on:
@@ -19,6 +20,14 @@ on:
         description: "価格（円。日本を基準に、ほかの国は Apple が自動で決める）"
         type: string
         required: true
+      withdraw:
+        description: "審査中のこのバージョンを先に取り下げる（新しいビルドに差し替えるとき）"
+        type: boolean
+        default: false
+      submit:
+        description: "全部うまくいったら審査に出す（持ち主に頼まれたときだけ。公開は手動のまま）"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -49,6 +58,11 @@ jobs:
           VERSION: ${{ inputs.version }}
           BUILD: ${{ inputs.build }}
           PRICE_JPY: ${{ inputs.price_jpy }}
+          WITHDRAW: ${{ inputs.withdraw }}
+          SUBMIT: ${{ inputs.submit }}
         run: |
+          extra=()
+          if [ "$WITHDRAW" = "true" ]; then extra+=(--withdraw); fi
+          if [ "$SUBMIT" = "true" ]; then extra+=(--submit); fi
           "$RUNNER_TEMP/venv/bin/python" -I scripts/asc_appstore.py --listing docs/appstore/listing.json \
-            --version "$VERSION" --build "$BUILD" --price-jpy "$PRICE_JPY"
+            --version "$VERSION" --build "$BUILD" --price-jpy "$PRICE_JPY" "${extra[@]}"
