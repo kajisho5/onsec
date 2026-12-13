@@ -25,26 +25,34 @@ struct ClockScreen: View {
 
     var body: some View {
         let look = store.appearance
-        GeometryReader { geo in
-            let narrow = geo.size.width <= 720
-            let panelBottom = narrow
-            if panelOpen && panelBottom {
-                VStack(spacing: 0) {
-                    stage(look: look, size: CGSize(width: geo.size.width, height: geo.size.height * 0.38), safe: geo.safeAreaInsets, bottomPanel: true)
-                        .frame(height: geo.size.height * 0.38)
-                    panel.frame(height: geo.size.height * 0.62)
-                }
-            } else {
-                HStack(spacing: 0) {
-                    let w = panelOpen ? geo.size.width - AppearancePanel.sideWidth : geo.size.width
-                    stage(look: look, size: CGSize(width: w, height: geo.size.height), safe: geo.safeAreaInsets, bottomPanel: false)
-                        .frame(width: w)
-                    if panelOpen { panel.frame(width: AppearancePanel.sideWidth) }
+        // カメラ部分（Dynamic Island）や角の丸みの幅は、安全な領域を無視する前の外側で読む
+        // （ignoresSafeArea の内側の GeometryReader では、いつも 0 になる）
+        GeometryReader { outer in
+            let safe = outer.safeAreaInsets
+            GeometryReader { geo in
+                let narrow = geo.size.width <= 720
+                let panelBottom = narrow
+                if panelOpen && panelBottom {
+                    VStack(spacing: 0) {
+                        stage(look: look, size: CGSize(width: geo.size.width, height: geo.size.height * 0.38), safe: safe, bottomPanel: true)
+                            .frame(height: geo.size.height * 0.38)
+                        panel.frame(height: geo.size.height * 0.62)
+                    }
+                } else {
+                    HStack(spacing: 0) {
+                        let w = panelOpen ? geo.size.width - AppearancePanel.sideWidth : geo.size.width
+                        stage(look: look, size: CGSize(width: w, height: geo.size.height), safe: safe, bottomPanel: false)
+                            .frame(width: w)
+                        if panelOpen { panel.frame(width: AppearancePanel.sideWidth) }
+                    }
                 }
             }
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea()
-        .background(Color(hex: look.backgroundColor).ignoresSafeArea())
+        .background(
+            BackgroundLayer(look: look, now: { time.now() }, onNote: { s in Task { @MainActor in showNote(s) } })
+                .ignoresSafeArea()
+        )
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .onAppear {
@@ -78,7 +86,12 @@ struct ClockScreen: View {
             bottom: bottomPanel ? 20 : max(20, safe.bottom),
             trailing: panelOpen && !bottomPanel ? side : max(side, safe.trailing)
         )
-        let schedule = ClockSchedule(shiftMs: time.shiftFromDeviceClock(), animating: !(reduceMotion || look.transition == .instant))
+        let analog = look.display == .analog
+        let schedule = ClockSchedule(
+            shiftMs: time.shiftFromDeviceClock(),
+            animating: !analog && !(reduceMotion || look.transition == .instant),
+            continuous: analog && look.secondMotion == .sweep
+        )
         return ZStack(alignment: .topTrailing) {
             TimelineView(schedule) { _ in
                 let now = time.now()
@@ -93,6 +106,18 @@ struct ClockScreen: View {
                             .opacity(idle ? 0 : 1)
                     }
                     GeometryReader { face in
+                        if analog {
+                            AnalogClock(
+                                face: AnalogFaceDef.find(look.analogFace), look: look,
+                                time: AnalogTime(
+                                    parts: parts, ms: now.rounded(.down).truncatingRemainder(dividingBy: 1000),
+                                    motion: look.secondMotion, hourFormat: look.hourFormat, trustSeconds: st != .unsynced
+                                )
+                            )
+                            .frame(width: face.size.width, height: face.size.height)
+                            .accessibilityElement()
+                            .accessibilityLabel("\(Zone.label(zone, at: Date(timeIntervalSince1970: now / 1000))) \(TimeFormat.spoken(parts, look.hourFormat))")
+                        } else {
                         let hd = TimeFormat.digits(parts, look.hourFormat).hourDigits
                         if let layout = DigitalLayout.fit(
                             rootWidth: size.width, rootHeight: size.height, faceHeight: face.size.height,
@@ -101,6 +126,7 @@ struct ClockScreen: View {
                             DigitalClock(nowMs: now, zone: zone, look: look, metrics: metrics, layout: layout, reduceMotion: reduceMotion)
                                 .frame(width: face.size.width, height: face.size.height)
                                 .accessibilityLabel("\(Zone.label(zone, at: Date(timeIntervalSince1970: now / 1000))) \(TimeFormat.spoken(parts, look.hourFormat))")
+                        }
                         }
                     }
                     if !(panelOpen && bottomPanel) {
@@ -270,20 +296,21 @@ struct ClockScreen: View {
     // MARK: フロート表示
 
     @State private var glyphs: ClockPip.Glyphs?
+    @State private var analogLayers: ClockPip.AnalogLayers?
 
     private func floatParams() -> ClockPip.Params {
         let a = store.appearance
         let key = ClockPip.Glyphs.key(a)
         if glyphs?.key != key { glyphs = ClockPip.Glyphs.make(a) }
+        if a.display == .analog, analogLayers?.key != ClockPip.AnalogLayers.key(a) { analogLayers = ClockPip.AnalogLayers.make(a) }
         let s = time.snapshot()
         let p = Palette(a)
         return ClockPip.Params(
             nowMs: s.nowMs, synced: s.synced, attempted: s.attempted, errorMs: s.errorMs, syncAgeMs: s.syncAgeMs,
             digit: UIColor(p.digit), separator: UIColor(p.separator), sub: UIColor(p.sub), warn: UIColor(p.warn),
             stop: UIColor(p.stop), bg: UIColor(p.bg), weight: a.weight,
-            // アナログは2回目で入れる。1回目はデジタルだけ
-            display: "digital", hourFormat: a.hourFormat.rawValue, timeZone: zones.zone,
-            analogKey: "", analog: nil, glyphsKey: key, glyphs: glyphs
+            display: a.display.rawValue, hourFormat: a.hourFormat.rawValue, timeZone: zones.zone,
+            analogKey: analogLayers?.key ?? "", analog: analogLayers, glyphsKey: key, glyphs: glyphs
         )
     }
 
@@ -311,15 +338,22 @@ struct ClockScreen: View {
 struct ClockSchedule: TimelineSchedule {
     var shiftMs: Double
     var animating: Bool
+    /// アナログの「なめらか」：1秒に60回描き続ける
+    var continuous = false
 
     func entries(from start: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
         var t = start.timeIntervalSince1970 * 1000
         var first = true
         let shift = shiftMs, anim = animating && mode == .normal
+        let smooth = continuous && mode == .normal
         return AnyIterator {
             if first {
                 first = false
                 return start
+            }
+            if smooth {
+                t += 1000.0 / 60
+                return Date(timeIntervalSince1970: t / 1000)
             }
             t = DigitAnim.nextDraw(afterDeviceMs: t, shiftMs: shift, animating: anim)
             return Date(timeIntervalSince1970: t / 1000)

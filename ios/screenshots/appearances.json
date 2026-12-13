@@ -184,8 +184,8 @@
     },
     "weight": 600,
     "effect": {
-      "id": "none",
-      "strength": 0.6,
+      "id": "galaxy",
+      "strength": 0.7,
       "speed": 1,
       "color": null,
       "particles": 20000,
@@ -198,5 +198,66 @@
     "analogFace": "station",
     "secondMotion": "tick",
     "hourFormat": "h24"
+  },
+  "analog-steel": {
+    "digit": "#E8E6E1",
+    "separator": "#8A8D90",
+    "sub": "#8A8D90",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#0B0C0D",
+    "background": {
+      "kind": "color",
+      "color": "#0B0C0D"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "Inter"
+    },
+    "weight": 600,
+    "effect": {
+      "id": "none",
+      "strength": 0.6,
+      "speed": 1,
+      "color": null,
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide",
+    "display": "analog",
+    "analogFace": "photo-steel",
+    "secondMotion": "sweep"
+  },
+  "analog-roman": {
+    "digit": "#E8E6E1",
+    "separator": "#8A8D90",
+    "sub": "#8A8D90",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#0B0C0D",
+    "background": {
+      "kind": "color",
+      "color": "#0B0C0D"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "Inter"
+    },
+    "weight": 600,
+    "effect": {
+      "id": "radial",
+      "strength": 0.8,
+      "speed": 1,
+      "color": null,
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide",
+    "display": "analog",
+    "analogFace": "roman"
   }
 }

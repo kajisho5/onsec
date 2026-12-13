@@ -91,6 +91,12 @@ enum FileStore {
         return dest
     }
 
+    /// 中身を保存する（背景の画像）
+    static func put(data: Data, id: String, ext: String) throws {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try data.write(to: dir.appendingPathComponent(id).appendingPathExtension(ext), options: .atomic)
+    }
+
     static func removeAll(except used: Set<String>) {
         let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
         for f in files where !used.contains(f.deletingPathExtension().lastPathComponent) {
