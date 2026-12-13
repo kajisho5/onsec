@@ -67,6 +67,7 @@ final class AppearanceStore {
 }
 
 /// 読み込んだ書体ファイルと背景の画像の置き場（アプリの中だけ。Application Support/onsec）
+@MainActor
 enum FileStore {
     static let maxBytes = 20 * 1024 * 1024
 

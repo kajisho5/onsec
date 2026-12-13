@@ -17,7 +17,7 @@ final class ZoneStore {
         NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                TimeZone.resetSystemTimeZone()
+                NSTimeZone.resetSystemTimeZone()
                 self.deviceRevision += 1
             }
         }
