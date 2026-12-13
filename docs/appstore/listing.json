@@ -27,7 +27,8 @@
     "_about": [
       "Every App Store country or region except the 27 EU member states (decided 2026-12-12, as for TwinKeys Remote).",
       "Apple: distributing 'on the App Store only outside the EU' is not acting as a trader on the App Store.",
-      "https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements"
+      "https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements",
+      "China mainland (CHN) is excluded too (decided 2026-12-13): it asks for an ICP filing number, a security assessment and an AI-generated content form, which onsec does not have."
     ],
     "availableInNewTerritories": true,
     "excludeTerritories": [
@@ -57,7 +58,8 @@
       "SVK",
       "SVN",
       "ESP",
-      "SWE"
+      "SWE",
+      "CHN"
     ]
   },
   "categories": {
