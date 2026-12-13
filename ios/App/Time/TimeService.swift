@@ -11,7 +11,7 @@ import OnSecCore
 @Observable
 final class TimeService {
     /// 時刻サーバー（Web 版と同じ。記録は残さない作り。docs/release/design.md）
-    static let endpoint = URL(string: "https://onsec.kajisho5.workers.dev/api/time")!
+    nonisolated static let endpoint = URL(string: "https://onsec.kajisho5.workers.dev/api/time")!
     private static let resyncSeconds: Double = 60
     /// 単調時計と端末の時計の差がこれ以上変わったら、スリープ明けなどとみなして合わせ直す
     private static let jumpMs: Double = 1000

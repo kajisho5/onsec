@@ -19,7 +19,7 @@ struct DigitalClock: View {
         let cur = TimeFormat.digits(TimeFormat.zoned(sec * 1000, zone), look.hourFormat)
         let prev = TimeFormat.digits(TimeFormat.zoned((sec - 1) * 1000, zone), look.hourFormat)
         let elapsed = nowMs - sec * 1000
-        let tr: Transition = reduceMotion ? .instant : look.transition
+        let tr: OnSecCore.Transition = reduceMotion ? .instant : look.transition
         let palette = Palette(look)
 
         let cells = (0..<6).map { i in
@@ -88,11 +88,12 @@ struct DigitalClock: View {
 }
 
 /// 1桁。古い数字と新しい数字を重ね、切り替わりの動きを付ける
+@MainActor
 struct DigitCell {
     let cur: Character
     let prev: Character
     let elapsedMs: Double
-    let transition: Transition
+    let transition: OnSecCore.Transition
     let look: Appearance
     let metrics: DigitMetrics
     let color: Color

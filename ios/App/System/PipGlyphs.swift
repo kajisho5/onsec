@@ -5,6 +5,7 @@ import UIKit
 /// - 数字はどれも「いちばん幅の広い数字」の幅にそろえる（桁が動かない）
 /// - 高さは書体の上端〜下端に、上下 4% の余白
 /// - 通常の色と、更新が止まったときの色（停止の色）の2組。AM/PM・午前/午後は 0.3 倍の太字で補足の色
+@MainActor
 extension ClockPip.Glyphs {
     static let fontPx: CGFloat = 160
     static let chars = "0123456789:-"

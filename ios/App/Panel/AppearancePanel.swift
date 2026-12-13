@@ -90,7 +90,7 @@ struct AppearancePanel: View {
         weightRow
         row(L("数字の切り替わり", "Digit transition")) {
             Picker("", selection: Binding(get: { a.transition }, set: { v in set { $0.transition = v } })) {
-                ForEach(Transition.allCases, id: \.self) { Text($0.label).tag($0) }
+                ForEach(OnSecCore.Transition.allCases, id: \.self) { Text($0.label).tag($0) }
             }
             .pickerStyle(.menu).tint(UI.text).frame(maxWidth: .infinity, alignment: .leading)
         }
