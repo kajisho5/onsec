@@ -43,7 +43,7 @@ struct FontList: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.font]) { result in
             switch result {
             case .success(let url): importFont(url)
-            case .failure(let e): message = L("書体ファイルを開けませんでした", "Could not open the font file") + "（\(e.localizedDescription)）"
+            case .failure(let e): message = L("書体ファイルを開けませんでした（\(e.localizedDescription)）", "Could not open the font file (\(e.localizedDescription))")
             }
         }
     }
@@ -144,7 +144,7 @@ struct FontList: View {
         do {
             saved = try FileStore.put(from: url, id: id)
         } catch {
-            message = L("書体ファイルを保存できませんでした", "Could not save the font file") + "（\(error.localizedDescription)）"
+            message = L("書体ファイルを保存できませんでした（\(error.localizedDescription)）", "Could not save the font file (\(error.localizedDescription))")
             return
         }
         guard let descs = CTFontManagerCreateFontDescriptorsFromURL(saved as CFURL) as? [CTFontDescriptor],

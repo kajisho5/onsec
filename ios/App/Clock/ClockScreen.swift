@@ -41,10 +41,12 @@ struct ClockScreen: View {
                     }
                 } else {
                     HStack(spacing: 0) {
-                        let w = panelOpen ? geo.size.width - AppearancePanel.sideWidth : geo.size.width
+                        let panelW = AppearancePanel.sideWidth + safe.trailing
+                        let w = panelOpen ? geo.size.width - panelW : geo.size.width
                         stage(look: look, size: CGSize(width: w, height: geo.size.height), safe: safe, bottomPanel: false)
                             .frame(width: w)
-                        if panelOpen { panel.frame(width: AppearancePanel.sideWidth) }
+                        // 横画面で右にカメラ部分や角の丸みがあるとき、パネルの中身がその下に入らないようにする
+                        if panelOpen { panel.padding(.trailing, safe.trailing).background(UI.bg).frame(width: panelW) }
                     }
                 }
             }
@@ -82,7 +84,7 @@ struct ClockScreen: View {
         let narrow = size.width <= 720
         let side = narrow ? 16 : 32.0
         let pad = EdgeInsets(
-            top: bottomPanel ? 20 : max(20, safe.top),
+            top: max(20, safe.top),
             leading: max(side, safe.leading),
             bottom: bottomPanel ? 20 : max(20, safe.bottom),
             trailing: panelOpen && !bottomPanel ? side : max(side, safe.trailing)
@@ -108,10 +110,13 @@ struct ClockScreen: View {
                     if !panelOpen {
                         topBar(parts: parts, zone: zone, now: now, palette: palette, narrow: narrow)
                             .opacity(idle ? 0 : 1)
+                    } else {
+                        // パネルを出しているあいだは、右上のボタンが時計に重ならないよう、その高さをあける
+                        Color.clear.frame(height: 40)
                     }
                     GeometryReader { face in
                         if studio {
-                            StudioClock(nowMs: now, parts: parts, look: look, trustSeconds: st != .unsynced)
+                            StudioClock(nowMs: now, parts: parts, look: look, trustSeconds: st != .unsynced, metrics: metrics)
                                 .frame(width: face.size.width, height: face.size.height)
                                 .accessibilityElement()
                                 .accessibilityLabel("\(Zone.label(zone, at: Date(timeIntervalSince1970: now / 1000))) \(TimeFormat.spoken(parts, look.hourFormat))")
@@ -129,7 +134,8 @@ struct ClockScreen: View {
                         } else {
                         let hd = TimeFormat.digits(parts, look.hourFormat).hourDigits
                         if let layout = DigitalLayout.fit(
-                            rootWidth: size.width, rootHeight: size.height, faceHeight: face.size.height,
+                            // 数字は枠の 9 割に収めるが、カメラ部分や角の丸みをよけた幅も超えない
+                            rootWidth: min(size.width, face.size.width / 0.9), rootHeight: size.height, faceHeight: face.size.height,
                             digitEm: metrics.digitEm, sepEm: metrics.sepEm, hourFormat: look.hourFormat, hourDigits: hd, compact: false
                         ) {
                             DigitalClock(nowMs: now, zone: zone, look: look, metrics: metrics, layout: layout, reduceMotion: reduceMotion)
@@ -138,7 +144,8 @@ struct ClockScreen: View {
                         }
                         }
                     }
-                    if !(panelOpen && bottomPanel) {
+                    // 下にパネルを出しているあいだも、▲ と ■ の行は隠さない
+                    if !(panelOpen && bottomPanel) || status.level != .ok {
                         statusLine(status, palette: palette, narrow: narrow)
                             .opacity(status.level == .ok && idle ? 0 : 1)
                     }
@@ -230,7 +237,7 @@ struct ClockScreen: View {
                 }
             }
         }
-        .padding(.top, bottomPanel ? 16 : max(16, safe.top))
+        .padding(.top, max(16, safe.top))
         .padding(.trailing, panelOpen && !bottomPanel ? (narrow ? 16 : 32) : max(narrow ? 16 : 32, safe.trailing))
     }
 
@@ -263,7 +270,8 @@ struct ClockScreen: View {
         idleTask?.cancel()
         idleTask = Task {
             try? await Task.sleep(for: .seconds(Self.idleSeconds))
-            if !Task.isCancelled, !panelOpen { idle = true }
+            // VoiceOver で操作しているあいだは、ボタンにたどり着く前に消えないよう、出したままにする（時計をもう一度タップすると消える）
+            if !Task.isCancelled, !panelOpen, !UIAccessibility.isVoiceOverRunning { idle = true }
         }
     }
 
@@ -327,7 +335,8 @@ struct ClockScreen: View {
     }
 
     private func sendFloat() {
-        guard ClockPip.shared.isActive else { return }
+        // 開いている途中（floatBusy）にも送る。途中で時刻が合ったとき、小窓が古い状態のまま開かないように
+        guard ClockPip.shared.isActive || floatBusy else { return }
         ClockPip.shared.update(floatParams())
     }
 
@@ -340,7 +349,7 @@ struct ClockScreen: View {
                 _ = try await ClockPip.shared.toggle(floatParams())
             } catch {
                 print("onsec: フロート表示を開けませんでした: \(error)")
-                showNote(L("フロート表示を開けませんでした", "Could not open the floating window") + "（\(error.localizedDescription)）")
+                showNote(L("フロート表示を開けませんでした（\(error.localizedDescription)）", "Could not open the floating window (\(error.localizedDescription))"))
             }
         }
     }

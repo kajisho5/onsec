@@ -13,6 +13,8 @@ struct StudioClock: View {
     let look: Appearance
     /// 秒を信用できるか（一度も合わせられていなければ false）
     let trustSeconds: Bool
+    /// 数字 1 文字と「:」の幅。数字は 1 桁ずつ同じ幅の枠に置く（幅がそろっていない書体でも、数字が左右に動かない）
+    let metrics: DigitMetrics
 
     var body: some View {
         GeometryReader { geo in
@@ -38,28 +40,53 @@ struct StudioClock: View {
         var period: String, hour: String, minute: String, second: String, fraction: String
     }
 
-    private func font(_ size: CGFloat) -> Font {
-        Font(FontRegistry.shared.font(look.font, weight: look.weight, size: size)).monospacedDigit()
+    private func font(_ size: CGFloat, weight: Int? = nil) -> Font {
+        Font(FontRegistry.shared.font(look.font, weight: weight ?? look.weight, size: size))
     }
 
+    /// 数字の並び。1 桁ずつ、いちばん広い数字の幅の枠に置く。空白の桁は幅だけ取る
+    private func digits(_ s: String, _ size: CGFloat, _ p: Palette) -> some View {
+        HStack(alignment: .lastTextBaseline, spacing: 0) {
+            ForEach(Array(s.enumerated()), id: \.offset) { _, c in
+                Text(c == " " ? "0" : String(c))
+                    .font(font(size)).foregroundStyle(p.digit)
+                    .fixedSize()
+                    .frame(width: metrics.digitEm * size)
+                    .opacity(c == " " ? 0 : 1)
+            }
+        }
+    }
+
+    /// 「:」と「.」。デジタルと同じく太さ 400 で、「:」の幅の枠に置く
     private func sep(_ size: CGFloat, _ p: Palette, _ s: String = ":") -> some View {
-        Text(s).font(font(size)).foregroundStyle(p.separator)
+        Text(s).font(font(size, weight: 400)).foregroundStyle(p.separator)
+            .fixedSize()
+            .frame(width: metrics.sepEm * size)
     }
 
     @ViewBuilder
     private func period(_ s: String, size: CGFloat, _ p: Palette) -> some View {
         if !s.isEmpty {
             Text(s).font(.system(size: size * 0.3, weight: .semibold)).foregroundStyle(p.sub)
+                .lineLimit(1).fixedSize()
                 .frame(height: size, alignment: .top).padding(.top, size * 0.12).padding(.trailing, size * 0.08)
         }
+    }
+
+    /// AM/PM・午前/午後の幅（数字の大きさに対する割合）
+    private var periodEm: Double { DigitalLayout.periodEm(look.hourFormat) }
+    /// 秒の下の桁の幅（「.」を含む。数字の大きさに対する割合）
+    private func fractionEm(_ count: Int) -> Double {
+        count == 0 ? 0 : metrics.sepEm + Double(count) * metrics.digitEm
     }
 
     // MARK: 60 点の輪
 
     private func ring(_ size: CGSize, _ t: Texts, lit: Int, palette p: Palette) -> some View {
         let side = min(size.width, size.height)
-        let hm = side * 0.2
-        let sec = side * 0.11
+        // 時:分は輪の内側（幅の 7 割）に収める。時はいつも 2 桁ぶんで計算する（1 時と 10 時で大きさが変わらないように）
+        let hm = min(side * 0.2, side * 0.7 / (4 * metrics.digitEm + metrics.sepEm + periodEm))
+        let sec = hm * 0.55
         return ZStack {
             Canvas { ctx, sz in
                 let c = CGPoint(x: sz.width / 2, y: sz.height / 2)
@@ -84,21 +111,18 @@ struct StudioClock: View {
             VStack(spacing: side * 0.03) {
                 HStack(spacing: 0) {
                     period(t.period, size: hm, p)
-                    Text(t.hour).font(font(hm)).foregroundStyle(p.digit)
+                    digits(t.hour, hm, p)
                     sep(hm, p)
-                    Text(t.minute).font(font(hm)).foregroundStyle(p.digit)
+                    digits(t.minute, hm, p)
                 }
                 HStack(alignment: .lastTextBaseline, spacing: 0) {
-                    Text(t.second).font(font(sec)).foregroundStyle(p.digit)
+                    digits(t.second, sec, p)
                     if !t.fraction.isEmpty {
                         sep(sec * 0.62, p, ".")
-                        Text(t.fraction).font(font(sec * 0.62)).foregroundStyle(p.digit)
+                        digits(t.fraction, sec * 0.62, p)
                     }
                 }
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.3)
-            .frame(maxWidth: side * 0.7)
         }
         .frame(width: size.width, height: size.height)
     }
@@ -106,24 +130,24 @@ struct StudioClock: View {
     // MARK: 大きな数字と 60 目盛りのバー
 
     private func bar(_ size: CGSize, _ t: Texts, lit: Int, palette p: Palette) -> some View {
-        let big = min(size.height * 0.45, size.width * 0.17)
+        let d = metrics.digitEm, s = metrics.sepEm
+        let rowEm = 6 * d + 2 * s + periodEm + 0.45 * fractionEm(t.fraction.count)
+        let big = min(size.height * 0.45, size.width * 0.94 / rowEm)
         let small = big * 0.45
         let barH = max(6, size.height * 0.035)
         return VStack(spacing: size.height * 0.08) {
             HStack(alignment: .lastTextBaseline, spacing: 0) {
                 period(t.period, size: big, p)
-                Text(t.hour).font(font(big)).foregroundStyle(p.digit)
+                digits(t.hour, big, p)
                 sep(big, p)
-                Text(t.minute).font(font(big)).foregroundStyle(p.digit)
+                digits(t.minute, big, p)
                 sep(big, p)
-                Text(t.second).font(font(big)).foregroundStyle(p.digit)
+                digits(t.second, big, p)
                 if !t.fraction.isEmpty {
                     sep(small, p, ".")
-                    Text(t.fraction).font(font(small)).foregroundStyle(p.digit)
+                    digits(t.fraction, small, p)
                 }
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.2)
             VStack(spacing: barH * 0.6) {
                 HStack(alignment: .bottom, spacing: max(1.5, size.width * 0.003)) {
                     ForEach(0..<60, id: \.self) { i in
@@ -151,8 +175,8 @@ struct StudioClock: View {
     // MARK: タイムコード風
 
     private func timecode(_ size: CGSize, _ t: Texts, palette p: Palette) -> some View {
-        let cols = 6 + 1 + Double(t.fraction.count) * 1.0 + (t.fraction.isEmpty ? 0 : 0.4)
-        let s = min(size.height * 0.42, size.width / (cols * 0.66 + 1.4))
+        let rowEm = 6 * metrics.digitEm + 2 * metrics.sepEm + periodEm + fractionEm(t.fraction.count)
+        let s = min(size.height * 0.42, size.width * 0.94 / rowEm)
         let label = max(11, s * 0.13)
         let fracLabel = look.msDigits == 2 ? L("1/100秒", "1/100 s") : L("ミリ秒", "ms")
         return HStack(alignment: .bottom, spacing: 0) {
@@ -167,8 +191,6 @@ struct StudioClock: View {
                 group(fracLabel, t.fraction, s, label, p)
             }
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.2)
         .frame(width: size.width, height: size.height)
         .accessibilityElement(children: .ignore)
     }
@@ -176,7 +198,8 @@ struct StudioClock: View {
     private func group(_ name: String, _ value: String, _ s: CGFloat, _ label: CGFloat, _ p: Palette) -> some View {
         VStack(spacing: s * 0.06) {
             Text(name).font(.system(size: label, weight: .semibold)).tracking(label * 0.15).foregroundStyle(p.sub)
-            Text(value).font(font(s)).foregroundStyle(p.digit)
+                .lineLimit(1).fixedSize()
+            digits(value, s, p)
         }
     }
 }

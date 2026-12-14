@@ -45,6 +45,9 @@ public enum TimeSync {
     public static let maxGoodErrorMs: Double = 50
     /// 1回の同期で問い合わせる回数
     public static let rounds = 8
+    /// いちばん新しい答えより、これより古い答えは使わない。
+    /// 同期の途中でアプリが止められ（裏に回るなど）、何時間も後に続きが動いたとき、止まる前の答えで合わせないため
+    public static let maxSampleAgeMs: Double = 30_000
 
     /// 往復時間が一番短い1回だけを使う。
     /// サーバーの時刻はリクエスト到着時点の値なので、往復の真ん中の時点の時刻とみなす。
@@ -96,7 +99,9 @@ public enum TimeSync {
                 lastError = error
             }
         }
-        if let e = estimate(samples, origin: origin) { return e }
+        let newest = samples.map(\.receivedAt).max() ?? 0
+        let fresh = samples.filter { newest - $0.receivedAt <= maxSampleAgeMs }
+        if let e = estimate(fresh, origin: origin) { return e }
         throw lastError ?? TimeSyncError.unreachable
     }
 

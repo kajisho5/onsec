@@ -81,15 +81,21 @@ final class ClockPip: NSObject {
         // 小窓は音の再生と同じ扱い。ほかのアプリの音は止めない
         try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback, options: [.mixWithOthers])
         try AVAudioSession.sharedInstance().setActive(true)
-        refill()
-        // 層に絵が入ってから開けるようになるまで、少し待つ
-        for _ in 0..<30 where !controller.isPictureInPicturePossible {
-            try await Task.sleep(for: .milliseconds(100))
-        }
-        guard controller.isPictureInPicturePossible else { throw PipError.notPossible }
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, any Error>) in
-            startWaiter = cont
-            controller.startPictureInPicture()
+        do {
+            refill()
+            // 層に絵が入ってから開けるようになるまで、少し待つ
+            for _ in 0..<30 where !controller.isPictureInPicturePossible {
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            guard controller.isPictureInPicturePossible else { throw PipError.notPossible }
+            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, any Error>) in
+                startWaiter = cont
+                controller.startPictureInPicture()
+            }
+        } catch {
+            // 開けなかったときは、音の扱いを元に戻す（開けたときは、閉じたときに戻している）
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            throw error
         }
         startTimer()
         return "open"

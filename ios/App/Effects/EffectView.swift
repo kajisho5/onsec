@@ -128,6 +128,10 @@ final class EffectRenderer: NSObject, @preconcurrency MTKViewDelegate {
             nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.updateRunning() }
             },
+            // 表に戻る知らせの時点では、まだ「裏にいる」と読めることがある。表に出きった所でも確かめる
+            nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateRunning() }
+            },
         ]
         updateRunning()
     }

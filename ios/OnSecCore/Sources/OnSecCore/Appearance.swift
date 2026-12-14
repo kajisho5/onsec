@@ -118,7 +118,8 @@ public struct Appearance: Equatable, Sendable {
 
     /// 数字の色（16進）が正しい形か
     public static func isHex(_ s: String) -> Bool {
-        s.count == 7 && s.hasPrefix("#") && s.dropFirst().allSatisfy(\.isHexDigit)
+        // 全角の英数字は通さない（isHexDigit は全角も真にするが、色に直すときは読めない）
+        s.count == 7 && s.hasPrefix("#") && s.dropFirst().allSatisfy { $0.isASCII && $0.isHexDigit }
     }
 
     /// 背景の色（画像のときは bgColor）
@@ -163,7 +164,7 @@ extension Appearance {
         )
         if let w = number(r["weight"]), w >= 100, w <= 900 { out.weight = Int(w.rounded()) }
         if let f = (r["studioFace"] as? String).flatMap(StudioFace.init(rawValue:)) { out.studioFace = f }
-        if let n = number(r["msDigits"]), msDigitChoices.contains(Int(n)), Double(Int(n)) == n { out.msDigits = Int(n) }
+        if let n = number(r["msDigits"]).flatMap({ Int(exactly: $0) }), msDigitChoices.contains(n) { out.msDigits = n }
         if let bg = r["background"] as? [String: Any] {
             if bg["kind"] as? String == "color", let c = bg["color"] as? String, isHex(c) {
                 out.background = .color(c)
@@ -248,7 +249,8 @@ extension Appearance {
             guard let x = number(v) else { return def }
             return min(hi, max(lo, x))
         }
-        let particles = number(e["particles"]).map { Int($0) }
+        // Int に入らない大きな数（壊れた保存データ）で落ちないよう、範囲を確かめてから直す
+        let particles = number(e["particles"]).flatMap { Int(exactly: $0.rounded(.towardZero)) }
         return EffectSettings(
             id: (e["id"] as? String).flatMap { EffectCatalog.ids.contains($0) ? $0 : nil } ?? "none",
             strength: clamp(e["strength"], 0, 1, d.strength),
