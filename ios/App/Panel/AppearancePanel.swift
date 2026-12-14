@@ -32,9 +32,16 @@ struct AppearancePanel: View {
                 HStack {
                     Text(L("見た目の設定", "Appearance")).font(.system(size: 16, weight: .semibold))
                     Spacer()
-                    Button(L("閉じる", "Close"), action: onClose)
-                        .font(.system(size: 14))
-                        .foregroundStyle(UI.sub)
+                    // 見た目はそのままで、押せる範囲だけ広げる
+                    Button(action: onClose) {
+                        Text(L("閉じる", "Close"))
+                            .font(.system(size: 14))
+                            .foregroundStyle(UI.sub)
+                            .padding(.horizontal, 12).padding(.vertical, 14)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, -12).padding(.vertical, -14)
                 }
                 .padding(.horizontal, 22).padding(.top, 16).padding(.bottom, 8)
                 ScrollView {
@@ -71,7 +78,7 @@ struct AppearancePanel: View {
         displayRows
 
         row(L("時刻の表し方", "Time format")) {
-            Picker("", selection: Binding(get: { a.hourFormat }, set: { v in set { $0.hourFormat = v } })) {
+            Picker(L("時刻の表し方", "Time format"), selection: Binding(get: { a.hourFormat }, set: { v in set { $0.hourFormat = v } })) {
                 ForEach(HourFormat.allCases, id: \.self) { Text($0.label).tag($0) }
             }
             .pickerStyle(.menu).tint(UI.text).frame(maxWidth: .infinity, alignment: .leading)
@@ -102,14 +109,18 @@ struct AppearancePanel: View {
             ToolButton(title: L("一覧から選ぶ", "Choose"), small: true) { showFonts = true }
         }
         weightRow
-        row(L("数字の切り替わり", "Digit transition")) {
-            Picker("", selection: Binding(get: { a.transition }, set: { v in set { $0.transition = v } })) {
-                ForEach(OnSecCore.Transition.allCases, id: \.self) { Text($0.label).tag($0) }
+        // 数字の切り替わりは、デジタルのときだけ効く
+        if a.display == .digital {
+            row(L("数字の切り替わり", "Digit transition")) {
+                Picker(L("数字の切り替わり", "Digit transition"), selection: Binding(get: { a.transition }, set: { v in set { $0.transition = v } })) {
+                    ForEach(OnSecCore.Transition.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu).tint(UI.text).frame(maxWidth: .infinity, alignment: .leading)
             }
-            .pickerStyle(.menu).tint(UI.text).frame(maxWidth: .infinity, alignment: .leading)
-        }
-        if reduceMotion {
-            note(L("端末の設定で動きを減らしているため、数字は瞬時に切り替えています", "Reduce Motion is on, so digits change instantly")).padding(.leading, 124)
+            if reduceMotion {
+                note(L("端末の設定で動きを減らしているため、数字は瞬時に切り替えています", "Reduce Motion is on, so digits change instantly")).padding(.leading, 124)
+            }
         }
         colorRow(L("注意の色", "Warning"), \.warn)
         colorRow(L("未同期の色", "Not synced"), \.stop)
@@ -136,9 +147,10 @@ struct AppearancePanel: View {
     @ViewBuilder
     private var displayRows: some View {
         row(L("表示", "Display")) {
-            Picker("", selection: Binding(get: { a.display }, set: { v in set { $0.display = v } })) {
+            Picker(L("表示", "Display"), selection: Binding(get: { a.display }, set: { v in set { $0.display = v } })) {
                 Text(L("デジタル", "Digital")).tag(DisplayMode.digital)
                 Text(L("アナログ", "Analog")).tag(DisplayMode.analog)
+                Text(L("スタジオ", "Studio")).tag(DisplayMode.studio)
             }
             .pickerStyle(.segmented).fixedSize()
             Spacer(minLength: 0)
@@ -150,7 +162,7 @@ struct AppearancePanel: View {
             note(L("画像で描いた文字盤です。色の設定は効きません（背景とエフェクトは効きます）。", "These dials are images. Color settings do not apply (background and effects do)."))
             faceGrid(AnalogFaceDef.all.filter { $0.photo != nil })
             row(L("秒針の動き", "Second hand")) {
-                Picker("", selection: Binding(get: { a.secondMotion }, set: { v in set { $0.secondMotion = v } })) {
+                Picker(L("秒針の動き", "Second hand"), selection: Binding(get: { a.secondMotion }, set: { v in set { $0.secondMotion = v } })) {
                     Text(L("1秒ごと", "Tick")).tag(SecondMotion.tick)
                     Text(L("なめらか", "Sweep")).tag(SecondMotion.sweep)
                 }
@@ -158,6 +170,28 @@ struct AppearancePanel: View {
                 Spacer(minLength: 0)
             }
             .padding(.top, 8)
+        }
+        if a.display == .studio {
+            row(L("見た目", "Style")) {
+                Picker(L("見た目", "Style"), selection: Binding(get: { a.studioFace }, set: { v in set { $0.studioFace = v } })) {
+                    Text(L("輪", "Ring")).tag(StudioFace.ring)
+                    Text(L("バー", "Bar")).tag(StudioFace.bar)
+                    Text(L("タイムコード", "Timecode")).tag(StudioFace.timecode)
+                }
+                .pickerStyle(.segmented).fixedSize()
+                Spacer(minLength: 0)
+            }
+            row(L("秒の下の桁", "Fraction")) {
+                Picker(L("秒の下の桁", "Fraction"), selection: Binding(get: { a.msDigits }, set: { v in set { $0.msDigits = v } })) {
+                    Text(L("ミリ秒", "ms")).tag(3)
+                    Text(L("1/100秒", "1/100 s")).tag(2)
+                    Text(L("なし", "None")).tag(0)
+                }
+                .pickerStyle(.segmented).fixedSize()
+                Spacer(minLength: 0)
+            }
+            note(L("画面は1秒に60〜120回描き替わるため、いちばん下の桁は飛び飛びに進みます。時刻の誤差（ふだん数ミリ秒〜十数ミリ秒）より細かい桁は目安です。",
+                   "The screen redraws 60 to 120 times a second, so the last digit skips. Digits finer than the sync error (usually a few to a dozen ms) are approximate."))
         }
     }
 
@@ -222,7 +256,8 @@ struct AppearancePanel: View {
     private func row<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
         HStack(spacing: 10) {
             Text(label).foregroundStyle(UI.sub).frame(width: 114, alignment: .leading)
-            content()
+            // 選ぶ部品の名前は読み上げ用。画面には左の見出しだけを出す
+            content().labelsHidden()
         }
         .frame(minHeight: 48)
         .overlay(alignment: .top) { Rectangle().fill(UI.line).frame(height: 1) }
@@ -237,7 +272,7 @@ struct AppearancePanel: View {
     private var zoneRow: some View {
         let now = Date()
         return row(L("時刻の地域", "Time zone")) {
-            Picker("", selection: Binding(get: { zones.choice }, set: { zones.set($0) })) {
+            Picker(L("時刻の地域", "Time zone"), selection: Binding(get: { zones.choice }, set: { zones.set($0) })) {
                 Text(L("この端末の地域（\(Zone.label(.current, at: now))）", "This device (\(Zone.label(.current, at: now)))")).tag(Zone.device)
                 ForEach(Zone.fixed, id: \.self) { z in Text(Zone.label(TimeZone(identifier: z)!, at: now)).tag(z) }
                 Section(L("ほかの地域", "Other regions")) {
@@ -250,7 +285,7 @@ struct AppearancePanel: View {
 
     private var batteryRow: some View {
         row(L("電池の残量", "Battery")) {
-            Picker("", selection: $batteryAlways) {
+            Picker(L("電池の残量", "Battery"), selection: $batteryAlways) {
                 Text(L("タップしたとき", "On tap")).tag(false)
                 Text(L("常に出す", "Always")).tag(true)
             }
@@ -261,7 +296,7 @@ struct AppearancePanel: View {
 
     private func colorRow(_ label: String, _ key: WritableKeyPath<Appearance, String>) -> some View {
         row(label) {
-            ColorPicker("", selection: Binding(
+            ColorPicker(label, selection: Binding(
                 get: { Color(hex: a[keyPath: key]) },
                 set: { c in set { $0[keyPath: key] = c.hexString } }
             ), supportsOpacity: false)
@@ -281,7 +316,7 @@ struct AppearancePanel: View {
     private var backgroundRow: some View {
         let isImage: Bool = { if case .image = a.background { return true } else { return false } }()
         return row(L("背景", "Background")) {
-            Picker("", selection: Binding(
+            Picker(L("背景", "Background"), selection: Binding(
                 get: { isImage },
                 set: { img in
                     if img { pickingPhoto = true } else { set { $0.background = .color($0.bgColor) } }
@@ -335,7 +370,7 @@ struct AppearancePanel: View {
             try FileStore.put(data: data, id: id, ext: "img")
             set { $0.background = .image(id: id, dim: 0.35) }
         } catch {
-            message = L("画像を読み込めませんでした", "Could not load the image") + "（\(error.localizedDescription)）"
+            message = L("画像を読み込めませんでした（\(error.localizedDescription)）", "Could not load the image (\(error.localizedDescription))")
         }
     }
 
@@ -344,7 +379,7 @@ struct AppearancePanel: View {
     private var effectRows: some View {
         let e = a.effect
         row(L("背景エフェクト", "Background effect")) {
-            Picker("", selection: Binding(get: { e.id }, set: { v in setEffect { $0.id = v } })) {
+            Picker(L("背景エフェクト", "Background effect"), selection: Binding(get: { e.id }, set: { v in setEffect { $0.id = v } })) {
                 Text(L("なし", "None")).tag("none")
                 ForEach(EffectGroup.allCases, id: \.self) { g in
                     Section(g.label()) {
@@ -365,7 +400,7 @@ struct AppearancePanel: View {
                 setEffect { $0.speed = v / 100 }
             }
             row(L("エフェクトの色", "Effect color")) {
-                Picker("", selection: Binding(
+                Picker(L("エフェクトの色", "Effect color"), selection: Binding(
                     get: { e.color == nil },
                     set: { same in setEffect { $0.color = same ? nil : a.effectColor } }
                 )) {
@@ -386,7 +421,7 @@ struct AppearancePanel: View {
             }
             if def.points {
                 row(L("粒子の数", "Particles")) {
-                    Picker("", selection: Binding(get: { e.particles }, set: { n in setEffect { $0.particles = n } })) {
+                    Picker(L("粒子の数", "Particles"), selection: Binding(get: { e.particles }, set: { n in setEffect { $0.particles = n } })) {
                         ForEach(EffectCatalog.particleCounts, id: \.self) { n in
                             Text(Lang.ja ? (n >= 10000 ? "\(n / 10000)万" : "\(n / 1000)千") : "\(n / 1000)k").tag(n)
                         }
@@ -631,13 +666,17 @@ struct WeightRow: View {
     let weight: Int
     let commit: (Int) -> Void
     @State private var value: Double = 600
+    @State private var dragging = false
 
     var body: some View {
         HStack(spacing: 10) {
             Text(L("太さ", "Weight")).foregroundStyle(UI.sub).frame(width: 114, alignment: .leading)
             Slider(value: $value, in: 100...900, step: 100) { editing in
+                dragging = editing
                 if !editing { commit(Int(value)) }
             }
+            // 指で動かさない変え方（VoiceOver やキーボード）では「離した」が来ないので、変わった所で決める
+            .onChange(of: value) { if !dragging, Int(value) != weight { commit(Int(value)) } }
             .tint(UI.text)
             .accessibilityLabel(L("太さ", "Weight"))
             Text("\(Int(value))").font(.system(size: 13).monospacedDigit()).frame(width: 40, alignment: .trailing)
@@ -657,13 +696,17 @@ struct SliderRow: View {
     let unit: String
     let commit: (Double) -> Void
     @State private var v: Double = 0
+    @State private var dragging = false
 
     var body: some View {
         HStack(spacing: 10) {
             Text(label).foregroundStyle(UI.sub).frame(width: 114, alignment: .leading)
             Slider(value: $v, in: range, step: step) { editing in
+                dragging = editing
                 if !editing { commit(v) }
             }
+            // 指で動かさない変え方（VoiceOver やキーボード）では「離した」が来ないので、変わった所で決める
+            .onChange(of: v) { if !dragging, v != value { commit(v) } }
             .tint(UI.text)
             .accessibilityLabel(label)
             Text("\(Int(v))\(unit)").font(.system(size: 13).monospacedDigit()).frame(width: 48, alignment: .trailing)

@@ -118,3 +118,16 @@ import Testing
         #expect(BatteryReading(level: 0.825, charging: false).percent == 83)
     }
 }
+
+@Suite struct BrokenDataTests {
+    @Test func とても大きな数が入っていても落ちずに初期値に戻す() {
+        let a = Appearance.sanitize(["msDigits": 1e30, "effect": ["id": "snow", "particles": 1e300]])
+        #expect(a.msDigits == Appearance.default.msDigits)
+        #expect(a.effect.particles == Appearance.sanitize(["effect": ["id": "snow"]]).effect.particles)
+    }
+
+    @Test func 全角の英数字は色として受け付けない() {
+        #expect(Appearance.isHex("#FF00aa"))
+        #expect(!Appearance.isHex("#ＦＦ００００"))
+    }
+}

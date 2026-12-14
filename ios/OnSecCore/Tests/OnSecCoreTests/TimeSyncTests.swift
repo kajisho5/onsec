@@ -91,3 +91,29 @@ private final class FakeClock: @unchecked Sendable {
         #expect(throws: TimeSyncError.badBody) { try TimeSync.parseResponse(status: 200, body: Data(#"{"t":"x"}"#.utf8)) }
     }
 }
+
+/// 同期の途中でアプリが長く止められたときの時計（3 回目の問い合わせの前に 2 時間止まる）
+private final class PausedClock: @unchecked Sendable {
+    private var t: Double = 0
+    private var calls = 0
+    func now() -> Double { t }
+    func next() -> Double {
+        calls += 1
+        if calls == 3 { t += 2 * 3_600_000 }
+        // 止まる前の 2 回は往復 10ms、止まった後は往復 80ms
+        let rtt: Double = calls <= 2 ? 10 : 80
+        let server = 1_000_000 + t + rtt / 2
+        t += rtt
+        return server
+    }
+}
+
+@Suite struct StaleSampleTests {
+    @Test func 途中で長く止まったら止まる前の答えは使わない() async throws {
+        let c = PausedClock()
+        let e = try await TimeSync.syncOnce(rounds: 4, origin: 0, mono: { c.now() }, fetch: { c.next() })
+        // 止まる前の答え（往復 10ms）のほうが速いが、2 時間前のものなので使わない
+        #expect(e.errorMs == 40)
+        #expect(c.now() - e.at <= TimeSync.maxSampleAgeMs)
+    }
+}

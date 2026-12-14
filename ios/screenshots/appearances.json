@@ -259,5 +259,98 @@
     "transition": "slide",
     "display": "analog",
     "analogFace": "roman"
+  },
+  "studio-ring": {
+    "digit": "#FF3B2F",
+    "separator": "#FF3B2F",
+    "sub": "#8A2B2B",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#050505",
+    "background": {
+      "kind": "color",
+      "color": "#050505"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "DSEG7"
+    },
+    "weight": 700,
+    "effect": {
+      "id": "none",
+      "strength": 0.6,
+      "speed": 1,
+      "color": null,
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide",
+    "display": "studio",
+    "studioFace": "ring",
+    "msDigits": 3
+  },
+  "studio-bar": {
+    "digit": "#FFB020",
+    "separator": "#FFB020",
+    "sub": "#6B5A3A",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#050505",
+    "background": {
+      "kind": "color",
+      "color": "#050505"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "DSEG7"
+    },
+    "weight": 700,
+    "effect": {
+      "id": "none",
+      "strength": 0.6,
+      "speed": 1,
+      "color": null,
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide",
+    "display": "studio",
+    "studioFace": "bar",
+    "msDigits": 3
+  },
+  "studio-timecode": {
+    "digit": "#3DFF6E",
+    "separator": "#3DFF6E",
+    "sub": "#2F7A43",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#050505",
+    "background": {
+      "kind": "color",
+      "color": "#050505"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "DSEG7"
+    },
+    "weight": 700,
+    "effect": {
+      "id": "none",
+      "strength": 0.6,
+      "speed": 1,
+      "color": null,
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide",
+    "display": "studio",
+    "studioFace": "timecode",
+    "msDigits": 2
   }
 }

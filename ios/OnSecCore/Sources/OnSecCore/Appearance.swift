@@ -74,7 +74,10 @@ public enum Transition: String, CaseIterable, Sendable {
     }
 }
 
-public enum DisplayMode: String, Sendable { case digital, analog }
+public enum DisplayMode: String, Sendable { case digital, analog, studio }
+
+/// スタジオ（デジタルのスタジオ時計）の見た目：60点の輪、目盛りのバー、タイムコード風
+public enum StudioFace: String, Sendable, CaseIterable { case ring, bar, timecode }
 /// 秒針の動き：1秒ごと（正しい秒の瞬間に1目盛り）／なめらか
 public enum SecondMotion: String, Sendable { case tick, sweep }
 
@@ -100,6 +103,12 @@ public struct Appearance: Equatable, Sendable {
     public var analogFace: String
     public var secondMotion: SecondMotion
     public var hourFormat: HourFormat
+    /// スタジオの見た目
+    public var studioFace: StudioFace = .ring
+    /// スタジオで秒の下に出す桁：3（ミリ秒）、2（1/100秒）、0（出さない）
+    public var msDigits: Int = 3
+
+    public static let msDigitChoices = [3, 2, 0]
 
     public static let `default` = Appearance(
         digit: "#E8E6E1", separator: "#8A8D90", sub: "#8A8D90", warn: "#E0A82E", stop: "#E5484D",
@@ -109,7 +118,8 @@ public struct Appearance: Equatable, Sendable {
 
     /// 数字の色（16進）が正しい形か
     public static func isHex(_ s: String) -> Bool {
-        s.count == 7 && s.hasPrefix("#") && s.dropFirst().allSatisfy(\.isHexDigit)
+        // 全角の英数字は通さない（isHexDigit は全角も真にするが、色に直すときは読めない）
+        s.count == 7 && s.hasPrefix("#") && s.dropFirst().allSatisfy { $0.isASCII && $0.isHexDigit }
     }
 
     /// 背景の色（画像のときは bgColor）
@@ -147,12 +157,14 @@ extension Appearance {
             effect: sanitizeEffect(r["effect"]),
             // この項目がない古い設定は、今までどおりの「瞬時」で読み込む
             transition: (r["transition"] as? String).flatMap(Transition.init(rawValue:)) ?? (isObject ? .instant : d.transition),
-            display: (r["display"] as? String) == "analog" ? .analog : .digital,
+            display: (r["display"] as? String).flatMap(DisplayMode.init(rawValue:)) ?? .digital,
             analogFace: (r["analogFace"] as? String).flatMap { AnalogFaces.ids.contains($0) ? $0 : nil } ?? d.analogFace,
             secondMotion: (r["secondMotion"] as? String) == "sweep" ? .sweep : .tick,
             hourFormat: (r["hourFormat"] as? String).flatMap(HourFormat.init(rawValue:)) ?? d.hourFormat
         )
         if let w = number(r["weight"]), w >= 100, w <= 900 { out.weight = Int(w.rounded()) }
+        if let f = (r["studioFace"] as? String).flatMap(StudioFace.init(rawValue:)) { out.studioFace = f }
+        if let n = number(r["msDigits"]).flatMap({ Int(exactly: $0) }), msDigitChoices.contains(n) { out.msDigits = n }
         if let bg = r["background"] as? [String: Any] {
             if bg["kind"] as? String == "color", let c = bg["color"] as? String, isHex(c) {
                 out.background = .color(c)
@@ -207,7 +219,7 @@ extension Appearance {
             "digit": digit, "separator": separator, "sub": sub, "warn": warn, "stop": stop, "bgColor": bgColor,
             "background": bg, "font": f, "weight": weight, "effect": fx, "transition": transition.rawValue,
             "display": display.rawValue, "analogFace": analogFace, "secondMotion": secondMotion.rawValue,
-            "hourFormat": hourFormat.rawValue,
+            "hourFormat": hourFormat.rawValue, "studioFace": studioFace.rawValue, "msDigits": msDigits,
         ]
     }
 
@@ -237,7 +249,8 @@ extension Appearance {
             guard let x = number(v) else { return def }
             return min(hi, max(lo, x))
         }
-        let particles = number(e["particles"]).map { Int($0) }
+        // Int に入らない大きな数（壊れた保存データ）で落ちないよう、範囲を確かめてから直す
+        let particles = number(e["particles"]).flatMap { Int(exactly: $0.rounded(.towardZero)) }
         return EffectSettings(
             id: (e["id"] as? String).flatMap { EffectCatalog.ids.contains($0) ? $0 : nil } ?? "none",
             strength: clamp(e["strength"], 0, 1, d.strength),
@@ -273,6 +286,8 @@ extension Appearance {
         out.analogFace = analogFace
         out.secondMotion = secondMotion
         out.hourFormat = hourFormat
+        out.studioFace = studioFace
+        out.msDigits = msDigits
         let fx = t.effect
         out.effect = fx.id == "none" ? effect.with(id: "none") : effect.with(id: fx.id, strength: fx.strength, color: .some(fx.color))
         out.effect.speed = fx.id == "none" ? effect.speed : fx.speed
