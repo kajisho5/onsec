@@ -882,22 +882,6 @@ def step_app_info(c):
         else:
             c.report.failed("Categories", f"HTTP {status} {err}")
 
-    step_age_rating(c, info)
-
-
-def step_age_rating_only(c):
-    """Only the age rating answers (--age-rating-only). Uses the editable app information if there is one,
-    otherwise the live one: Apple decides whether a live app may change its answers, and its answer is printed."""
-    infos, _ = c.api.get_all(f"/v1/apps/{c.app_id}/appInfos", {"limit": "20"}, "app infos")
-    st = lambda i: i["attributes"].get("state") or i["attributes"].get("appStoreState") or "?"
-    for i in infos:
-        print(f"  app info {i['id']}: {st(i)}")
-    editable = [i for i in infos if st(i) in EDITABLE_APP_INFO]
-    info = (editable or infos)[0]
-    step_age_rating(c, info)
-
-
-def step_age_rating(c, info):
     # Age rating declaration: only the attributes that differ (Apple: include only what you modify).
     answers = {k: v for k, v in c.listing["ageRating"].items() if not k.startswith("_")}
     status, body, raw = c.api.get(f"/v1/appInfos/{info['id']}/ageRatingDeclaration")
@@ -1487,8 +1471,6 @@ def main(argv=None):
     ap.add_argument("--build-wait-minutes", type=float, default=30.0)
     ap.add_argument("--check", action="store_true", help="only check listing.json and the screenshots (offline)")
     ap.add_argument("--dry-run", action="store_true", help="print the planned requests against a made-up new app")
-    ap.add_argument("--age-rating-only", action="store_true",
-                    help="only send the age rating answers (for an app that is already on the App Store)")
     ap.add_argument("--withdraw", action="store_true",
                     help="first take this version back out of App Review (to attach a new build)")
     ap.add_argument("--submit", action="store_true",
@@ -1533,16 +1515,13 @@ def main(argv=None):
              else "preparing for App Review without submitting"))
 
     steps = [("App", step_app, True)]
-    if args.age_rating_only:
-        steps.append(("Age rating", step_age_rating_only, True))
-    elif args.withdraw:
+    if args.withdraw:
         steps.append(("Withdraw from App Review", step_withdraw, True))
-    if not args.age_rating_only:
-        steps += [("App Store version", step_version, True),
-                  ("App information", step_app_info, False), ("Version information", step_version_locs, False),
-                  ("Primary language and content rights", step_app_level, False), ("Price", step_price, False),
-                  ("Availability", step_availability, False), ("App Review information", step_review, False),
-                  ("Screenshots", step_screenshots, False), ("Build", step_build, False)]
+    steps += [("App Store version", step_version, True),
+             ("App information", step_app_info, False), ("Version information", step_version_locs, False),
+             ("Primary language and content rights", step_app_level, False), ("Price", step_price, False),
+             ("Availability", step_availability, False), ("App Review information", step_review, False),
+             ("Screenshots", step_screenshots, False), ("Build", step_build, False)]
     for name, fn, fatal in steps:
         print(f"\n-- {name}")
         try:
