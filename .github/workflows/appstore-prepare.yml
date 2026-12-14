@@ -24,6 +24,10 @@ on:
         description: "審査中のこのバージョンを先に取り下げる（新しいビルドに差し替えるとき）"
         type: boolean
         default: false
+      age_rating_only:
+        description: "年齢区分の回答だけを送る（配信中のアプリ向け。ほかは何も変えない）"
+        type: boolean
+        default: false
       submit:
         description: "全部うまくいったら審査に出す（持ち主に頼まれたときだけ。公開は手動のまま）"
         type: boolean
@@ -60,9 +64,11 @@ jobs:
           PRICE_JPY: ${{ inputs.price_jpy }}
           WITHDRAW: ${{ inputs.withdraw }}
           SUBMIT: ${{ inputs.submit }}
+          AGE_ONLY: ${{ inputs.age_rating_only }}
         run: |
           extra=()
           if [ "$WITHDRAW" = "true" ]; then extra+=(--withdraw); fi
           if [ "$SUBMIT" = "true" ]; then extra+=(--submit); fi
+          if [ "$AGE_ONLY" = "true" ]; then extra+=(--age-rating-only); fi
           "$RUNNER_TEMP/venv/bin/python" -I scripts/asc_appstore.py --listing docs/appstore/listing.json \
             --version "$VERSION" --build "$BUILD" --price-jpy "$PRICE_JPY" "${extra[@]}"
