@@ -51,6 +51,14 @@ xcrun simctl boot "$dev" 2>/dev/null || true
 step "起動待ち"; lim 480 xcrun simctl bootstatus "$dev" -b >/dev/null
 step "アプリを入れる"; lim 480 xcrun simctl install "$dev" "$app"
 
+# 画面の番号を調べる。画面を指定しないで撮ると、番号の一覧を出して失敗する（2026-12-14 の実行：
+#   --display=3  LCD-1 (primary-1) 2007x2853 ／ --display=1  LCD (primary) 1398x2034）
+probe="$(xcrun simctl io "$dev" screenshot "$out/logs/probe.png" 2>&1 || true)"
+echo "$probe"
+displays="$(echo "$probe" | sed -n 's/.*--display=\([0-9]*\) .*/\1/p' | tr '\n' ' ')"
+[ -n "$displays" ] || displays="1"
+step "画面の番号: $displays"
+
 shot() { # 名前 向き 見た目
   local name="$1" orient="$2" look="$3" json log t=0
   log="$out/logs/$name.log"
@@ -66,8 +74,10 @@ shot() { # 名前 向き 見た目
     sleep 1; t=$((t + 1))
   done
   sleep 2
-  # 回さずにそのまま残す（シミュレーターが実際にどう見せているかを知るため）
-  lim 180 xcrun simctl io "$dev" screenshot "$out/shots/$name.png"
+  # 画面は 2 つ（外側と内側）。どちらにアプリが出ているか分からないので両方を撮る。回さずにそのまま残す
+  for d in $displays; do
+    lim 180 xcrun simctl io "$dev" screenshot --display="$d" "$out/shots/$name-d$d.png" 2>&1 | grep -v 'Detected file type' || true
+  done
   grep 'onsec-debug state' "$log" | tail -1
   if grep -E 'onsec-debug (error|rejection)' "$log"; then echo "$name: 画面の中でエラー"; return 1; fi
 }
@@ -77,11 +87,17 @@ shot 02-portrait-standard portrait standard
 shot 03-landscape-studio-ring landscape studio-ring
 shot 04-portrait-analog portrait analog
 shot 05-landscape-aurora landscape aurora
-# 画面が 2 つある（外側と内側）。それぞれを名前で撮れるかを試す（失敗しても続ける）
+# 姿勢（開く・閉じる）を変える命令は見つかっていない。画面の電源を切ると閉じた扱いになるかを試す（失敗しても続ける）
 { echo "== io enumerate"; lim 180 xcrun simctl io "$dev" enumerate 2>&1 || true; } >> "$out/logs/tools.txt"
-grep -iE "screen|display|name|power|width|height" "$out/logs/tools.txt" | tail -60 || true
-for d in 1 2 internal external; do
-  lim 120 xcrun simctl io "$dev" screenshot --display="$d" "$out/shots/display-$d.png" 2>&1 | tail -2 || echo "画面 $d は撮れませんでした"
+for d in $displays; do
+  step "画面 $d の電源を切って撮る"
+  if lim 60 xcrun simctl io "$dev" screenConfig --display="$d" power off 2>&1; then
+    sleep 5
+    shot "06-off$d-landscape-standard" landscape standard || true
+    shot "07-off$d-portrait-studio-timecode" portrait studio-timecode || true
+    lim 60 xcrun simctl io "$dev" screenConfig --display="$d" power on 2>&1 || true
+    sleep 5
+  fi
 done
 python3 - "$out/shots" <<'PY'
 import struct, sys, pathlib
