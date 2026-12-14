@@ -1,0 +1,53 @@
+# iPhone Duo（折りたたみ）のシミュレーターでアプリを開き、画面写真を撮って崩れを調べる（scripts/ios_duo_shots.sh）。
+# 調べるための道具。App Store 用の画面写真と動作確認は ios-sim が受け持つ。
+name: ios-duo
+
+on:
+  pull_request:
+    paths: [".github/workflows/ios-duo.yml", "scripts/ios_duo_shots.sh"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-duo-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: 準備（Xcode を選ぶ、XcodeGen でプロジェクトを作る）
+        env:
+          XCODEGEN_VERSION: "2.46.0"
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+          tmp="$(mktemp -d)"
+          curl -fsSL -o "$tmp/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          unzip -q "$tmp/xcodegen.zip" -d "$tmp"
+          "$tmp/xcodegen/bin/xcodegen" generate
+      - name: シミュレーター向けビルド（Debug）
+        run: |
+          set -o pipefail
+          xcodebuild build -project OnSec.xcodeproj -scheme OnSec -configuration Debug -sdk iphonesimulator \
+            -derivedDataPath build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= | tee build.log | grep -E '(error|warning: |\*\* )' || true
+          grep -q '\*\* BUILD SUCCEEDED \*\*' build.log
+      - name: iPhone Duo で開いて画面写真を撮る
+        timeout-minutes: 30
+        run: ../scripts/ios_duo_shots.sh build/Build/Products/Debug-iphonesimulator/OnSec.app out
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ios-duo
+          path: |
+            ios/out/logs
+            ios/out/shots
+          if-no-files-found: ignore
