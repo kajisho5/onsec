@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>
+@font-face{font-family:D7;src:url(dseg7.ttf)}
+body{margin:0;background:#1C1E20;color:#E8E6E1;font-family:"Noto Sans JP",sans-serif;padding:28px}
+h1{font-size:22px;margin:0 0 6px} h2{font-size:17px;margin:26px 0 4px}
+p.n{font-size:13px;color:#9A9893;margin:0 0 10px;max-width:1760px}
+.row{display:flex;gap:24px;flex-wrap:wrap}
+figure{margin:0} figcaption{font-size:12px;color:#9A9893;margin-top:6px}
+.ph{width:852px;height:393px;background:#050505;border-radius:38px;position:relative;overflow:hidden;box-shadow:0 0 0 6px #2B2D30}
+.di{position:absolute;left:14px;top:50%;width:34px;height:120px;margin-top:-60px;background:#000;border-radius:20px;z-index:3}
+.d7{font-family:D7;font-style:normal}
+.ghost{position:absolute;color:rgba(255,40,30,.07)}
+/* A ring */
+.ring{position:absolute;left:50%;top:50%;width:356px;height:356px;margin:-178px 0 0 -178px}
+.a-time{position:absolute;left:50%;top:50%;transform:translate(-50%,-92%);font-size:64px;color:#FF3B2F;letter-spacing:2px;white-space:nowrap}
+.a-sec{position:absolute;left:50%;top:50%;transform:translate(-50%,50%);font-size:34px;color:#FF3B2F;white-space:nowrap}
+.a-ms{font-size:22px}
+/* B bar */
+.b-main{position:absolute;left:0;right:0;top:92px;text-align:center;font-size:104px;color:#FFB020;white-space:nowrap}
+.b-ms{font-size:46px}
+.bar{position:absolute;left:70px;right:56px;bottom:74px;display:flex;gap:3px}
+.bar i{flex:1;height:14px;background:#2A1C05}
+.bar i.on{background:#FFB020}
+.bar i.q{height:22px;margin-top:-4px}
+.lab{position:absolute;left:70px;right:56px;bottom:46px;display:flex;justify-content:space-between;font:12px "Noto Sans JP";color:#6B5A3A}
+/* C timecode */
+.c-main{position:absolute;left:0;right:0;top:110px;text-align:center;font-size:96px;color:#3DFF6E;white-space:nowrap}
+.c-ms{font-size:96px;color:#3DFF6E}
+.c-lab{position:absolute;left:0;right:0;top:66px;display:flex;justify-content:center;gap:0;font:600 13px "Noto Sans JP";color:#2F7A43;letter-spacing:2px}
+.c-sub{position:absolute;left:0;right:0;bottom:70px;text-align:center;font:15px "Noto Sans JP";color:#5E8F69}
+.warn{color:#FFC23D!important}.stop{color:#FF4D4D!important}
+.st{position:absolute;right:40px;top:26px;font:600 15px "Noto Sans JP"}
+</style></head><body>
+<h1>デジタルのスタジオ時計：3案（ミリ秒表示つき）</h1>
+<p class="n">どれも「表示：デジタル」の新しい文字盤として足す案（今のデジタルやアナログはそのまま）。左がふだん、右が時刻を信用できないとき（未同期）。未同期のときはミリ秒を出さない：合っていないミリ秒を正しく見せないため。</p>
+
+<h2>A　60点の輪＋時刻（放送局の壁の時計）</h2>
+<p class="n">主役：輪の点。1秒ごとに点が1つずつ増え、0秒で全部消える。中に時:分、その下に秒とミリ秒。遠くからは輪だけで秒が分かる。</p>
+<div class="row">
+<figure><div class="ph"><div class="di"></div><svg class="ring" id="ringA" viewBox="-178 -178 356 356"></svg>
+<div class="a-time d7">10:13</div><div class="a-sec d7">42<span class="a-ms">.386</span></div></div><figcaption>ふだん（42秒：点が43個）</figcaption></figure>
+<figure><div class="ph"><div class="di"></div><svg class="ring" id="ringA2" viewBox="-178 -178 356 356"></svg>
+<div class="a-time d7 stop">10:13</div><div class="a-sec d7 stop">--<span class="a-ms">.---</span></div><div class="st stop">■ 未同期</div></div><figcaption>未同期：赤、秒とミリ秒は「-」</figcaption></figure>
+</div>
+
+<h2>B　大きな数字＋60目盛りのバー（LED表示器）</h2>
+<p class="n">主役：時:分:秒の大きな数字。ミリ秒は小さく右に。下のバーが1秒ごとに右へ伸び、15秒ごとの目盛りが少し高い。</p>
+<div class="row">
+<figure><div class="ph"><div class="di"></div><div class="b-main d7">10:13:42<span class="b-ms">.386</span></div><div class="bar" id="barB"></div>
+<div class="lab"><span>0</span><span>15</span><span>30</span><span>45</span><span>60</span></div></div><figcaption>ふだん</figcaption></figure>
+<figure><div class="ph"><div class="di"></div><div class="b-main d7 warn">10:13:42<span class="b-ms">.386</span></div><div class="bar" id="barB2"></div>
+<div class="lab"><span>0</span><span>15</span><span>30</span><span>45</span><span>60</span></div><div class="st warn">▲ 誤差 ±180ms</div></div><figcaption>誤差が大きいとき：黄色</figcaption></figure>
+</div>
+
+<h2>C　タイムコード風（時・分・秒・ミリ秒を同じ大きさで）</h2>
+<p class="n">主役：4つの区切り。収録機材の表示に合わせた見た目。ミリ秒は3桁、または設定で 1/100秒（2桁）に。区切りの上に小さな見出し。</p>
+<div class="row">
+<figure><div class="ph"><div class="di"></div><div class="c-main d7"><span class="g">10</span>:<span class="g">13</span>:<span class="g">42</span>.<span class="g">386</span></div><div class="c-sub">日本時間　±8ms</div></div><figcaption>ふだん</figcaption></figure>
+<figure><div class="ph"><div class="di"></div><div class="c-main d7 stop"><span class="g">10</span>:<span class="g">13</span>:<span class="g">--</span>.<span class="g">---</span></div><div class="c-sub stop">■ 未同期</div></div><figcaption>未同期</figcaption></figure>
+</div>
+<script>
+function ring(id,n,col,off){const s=document.getElementById(id);let h='';for(let i=0;i<60;i++){const a=(i/60)*2*Math.PI-Math.PI/2;const r=164;const big=i%5==0;h+=`<circle cx="${(r*Math.cos(a)).toFixed(1)}" cy="${(r*Math.sin(a)).toFixed(1)}" r="${big?6:4.4}" fill="${i<=n?col:off}"/>`;
+if(big){const r2=144;h+=`<circle cx="${(r2*Math.cos(a)).toFixed(1)}" cy="${(r2*Math.sin(a)).toFixed(1)}" r="3.4" fill="${col}"/>`}}s.innerHTML=h}
+ring('ringA',42,'#FF3B2F','#2A0806');ring('ringA2',-1,'#FF4D4D','#2A0806');
+function bar(id,n,on){const b=document.getElementById(id);let h='';for(let i=0;i<60;i++)h+=`<i class="${i<=n?'on':''} ${i%15==0?'q':''}" style="${i<=n?'background:'+on:''}"></i>`;b.innerHTML=h}
+bar('barB',42,'#FFB020');bar('barB2',42,'#FFC23D');
+
+document.fonts.ready.then(()=>document.querySelectorAll('.c-main').forEach(m=>{const ph=m.closest('.ph').getBoundingClientRect();['時','分','秒','ミリ秒'].forEach((t,i)=>{const r=m.querySelectorAll('.g')[i].getBoundingClientRect();const d=document.createElement('div');d.textContent=t;d.style.cssText=`position:absolute;top:78px;left:${r.left-ph.left}px;width:${r.width}px;text-align:center;font:600 13px "Noto Sans JP";color:${m.classList.contains('stop')?'#8A2B2B':'#2F7A43'};letter-spacing:2px`;m.closest('.ph').appendChild(d)})}));
+</script></body></html>
