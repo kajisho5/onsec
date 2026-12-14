@@ -328,9 +328,10 @@ struct ClockScreen: View {
             nowMs: s.nowMs, synced: s.synced, attempted: s.attempted, errorMs: s.errorMs, syncAgeMs: s.syncAgeMs,
             digit: UIColor(p.digit), separator: UIColor(p.separator), sub: UIColor(p.sub), warn: UIColor(p.warn),
             stop: UIColor(p.stop), bg: UIColor(p.bg), weight: a.weight,
-            // スタジオの小窓は、同じ色と書体のデジタルで出す
+            // スタジオの小窓は、同じ色と書体のデジタルに、秒の下の桁を付けて出す
             display: a.display == .studio ? DisplayMode.digital.rawValue : a.display.rawValue, hourFormat: a.hourFormat.rawValue, timeZone: zones.zone,
-            analogKey: analogLayers?.key ?? "", analog: analogLayers, glyphsKey: key, glyphs: glyphs
+            analogKey: analogLayers?.key ?? "", analog: analogLayers, glyphsKey: key, glyphs: glyphs,
+            fractionDigits: a.display == .studio ? a.msDigits : 0
         )
     }
 

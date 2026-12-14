@@ -34,6 +34,12 @@ final class ClockPip: NSObject {
     private var timer: Timer?
     private var startWaiter: CheckedContinuation<Void, any Error>?
     private var formatDescription: CMVideoFormatDescription?
+    /// 秒の下の桁（ミリ秒など）を出すときの絵の間隔と、先に積む長さ。1 秒に 30 枚、1.5 秒ぶん
+    private static let framesPerSecond = 30
+    private static let frameHorizon = 45
+    /// 描いた絵の控え（何枚目の絵か → 絵）。0.5 秒ごとに積み直すとき、同じ時刻の絵を描き直さない
+    private var frameCache: [Int: CVPixelBuffer] = [:]
+    private var frameCacheKey = ""
 
     var isSupported: Bool { AVPictureInPictureController.isPictureInPictureSupported() }
     var isActive: Bool { controller?.isPictureInPictureActive ?? false }
@@ -143,6 +149,12 @@ final class ClockPip: NSObject {
         // デジタルの字も、今の見た目の物であるときだけ使う
         var digits: Glyphs?
         if let params, params.display == "digital", let g = glyphs, g.key == params.glyphsKey { digits = g }
+        // 秒の下の桁を出すとき（スタジオ）は、1 秒ごとではなく 1 秒に 30 枚の絵を積む
+        if analog == nil, (params?.fractionDigits ?? 0) > 0 {
+            refillFrames(hostNow: hostNow, nowMs: nowMs, glyphs: digits)
+            return
+        }
+        if !frameCache.isEmpty { frameCache.removeAll() }
         // 今の秒の絵はすぐに出す
         enqueue(render(Face.clock(at: currentSecond * 1000, p: params, ageExtraMs: elapsedMs()), analog: analog, glyphs: digits), at: hostNow)
         for i in 1...Self.horizon {
@@ -152,6 +164,34 @@ final class ClockPip: NSObject {
         }
         let stopMs = (currentSecond + Double(Self.horizon + 1)) * 1000
         enqueue(render(Face.stopped(p: params), analog: analog, glyphs: digits), at: hostNow + (stopMs - nowMs) / 1000)
+    }
+
+    /// 秒の下の桁つきの絵を積む。絵は「1/30 秒の何枚目か」で決まる時刻のもの。
+    /// 積み直しのたびに全部を描くと重いので、一度描いた絵は控えておき、新しく要る分だけ描く。
+    /// 最後に「更新が止まりました」の絵を置くのは、1 秒ごとのときと同じ（アプリが止められたら 1.5 秒でこの絵に変わる）
+    private func refillFrames(hostNow: Double, nowMs: Double, glyphs: Glyphs?) {
+        let p = params
+        let key = [
+            p?.glyphsKey ?? "", glyphs == nil ? "0" : "1", p?.timeZone.identifier ?? "", p?.hourFormat ?? "",
+            "\(p?.fractionDigits ?? 0)", "\(p?.synced ?? false)", "\(p?.attempted ?? false)", p?.bg.description ?? "",
+        ].joined(separator: "|")
+        if key != frameCacheKey {
+            frameCacheKey = key
+            frameCache.removeAll()
+        }
+        let fps = Double(Self.framesPerSecond)
+        let first = Int((nowMs * fps / 1000).rounded(.down))
+        frameCache = frameCache.filter { $0.key >= first }
+        for i in 0..<Self.frameHorizon {
+            let k = first + i
+            // 秒の変わり目（30 枚ごと）がちょうどの値になる順で計算する
+            let t = Double(k) * 1000 / fps
+            let buffer = frameCache[k] ?? render(Face.clock(at: t, p: p, ageExtraMs: elapsedMs() + (t - nowMs)), analog: nil, glyphs: glyphs)
+            frameCache[k] = buffer
+            enqueue(buffer, at: i == 0 ? hostNow : hostNow + (t - nowMs) / 1000)
+        }
+        let stopMs = Double(first + Self.frameHorizon) * 1000 / fps
+        enqueue(render(Face.stopped(p: p), analog: nil, glyphs: glyphs), at: hostNow + (stopMs - nowMs) / 1000)
     }
 
     private func elapsedMs() -> Double {
@@ -255,12 +295,14 @@ extension ClockPip {
         var glyphsKey: String
         /// 字の画像（見た目が変わったときだけ届く）
         var glyphs: Glyphs?
+        /// 秒の下の桁の数（スタジオで「ミリ秒」なら 3、「1/100秒」なら 2。出さないときは 0）
+        var fractionDigits = 0
 
         init(
             nowMs: Double, synced: Bool, attempted: Bool, errorMs: Double, syncAgeMs: Double,
             digit: UIColor, separator: UIColor, sub: UIColor, warn: UIColor, stop: UIColor, bg: UIColor, weight: Int,
             display: String, hourFormat: String, timeZone: TimeZone, analogKey: String, analog: AnalogLayers?,
-            glyphsKey: String, glyphs: Glyphs?
+            glyphsKey: String, glyphs: Glyphs?, fractionDigits: Int = 0
         ) {
             self.nowMs = nowMs
             self.synced = synced
@@ -281,6 +323,7 @@ extension ClockPip {
             self.analog = analog
             self.glyphsKey = glyphsKey
             self.glyphs = glyphs
+            self.fractionDigits = fractionDigits
         }
     }
 
@@ -374,6 +417,14 @@ extension ClockPip {
             Face(unixMs: nil, mark: .stop, status: "更新が止まりました。アプリを開いてください", p: p)
         }
 
+        /// 秒の下の桁（出さないときは空）。秒を信じられないときと「更新が止まりました」の絵では「-」
+        private var fraction: String {
+            let n = p?.fractionDigits ?? 0
+            guard n > 0 else { return "" }
+            guard let unixMs, trustSeconds else { return StudioMath.unknownFraction(digits: n) }
+            return StudioMath.fraction(ms: unixMs - (unixMs / 1000).rounded(.down) * 1000, digits: n)
+        }
+
         private var background: UIColor { p?.bg ?? UIColor(red: 0.043, green: 0.047, blue: 0.051, alpha: 1) }
 
         /// 字の画像がまだ届いていないとき（開いた直後の一瞬など）だけ使う。端末の書体で描く
@@ -396,7 +447,9 @@ extension ClockPip {
             let weight = Face.fontWeight(p?.weight ?? 600)
             let probe = UIFont.monospacedDigitSystemFont(ofSize: 100, weight: weight)
             let periodProbe = UIFont.systemFont(ofSize: 30, weight: .semibold)
+            let frac = fraction.isEmpty ? "" : "." + fraction
             let probeWidth = (digits as NSString).size(withAttributes: [.font: probe]).width
+                + (frac as NSString).size(withAttributes: [.font: probe]).width * 0.5
                 + (period.isEmpty ? 0 : (period as NSString).size(withAttributes: [.font: periodProbe]).width + 8)
             let size = min(100 * rect.width * 0.88 / max(probeWidth, 1), rect.height * 0.72)
             let font = UIFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
@@ -410,6 +463,12 @@ extension ClockPip {
             for ch in digits {
                 text.append(NSAttributedString(string: String(ch), attributes: [
                     .font: font, .foregroundColor: ch == ":" ? sepColor : digitColor,
+                ]))
+            }
+            for ch in frac {
+                text.append(NSAttributedString(string: String(ch), attributes: [
+                    .font: UIFont.monospacedDigitSystemFont(ofSize: size * 0.5, weight: weight),
+                    .foregroundColor: ch == "." ? sepColor : digitColor,
                 ]))
             }
             let ts = text.size()
@@ -431,7 +490,12 @@ extension ClockPip {
             let set = stopped ? g.stopped : g.normal
             let images = digits.compactMap { set[$0] }
             let gap: CGFloat = periodImage == nil ? 0 : g.height * 0.08
-            let total = images.reduce(0) { $0 + $1.size.width } + (periodImage.map { $0.size.width + gap } ?? 0)
+            // 秒の下の桁は、数字の半分の大きさで秒の右に置く。前に点を 1 つ
+            let fracImages = fraction.compactMap { set[$0] }
+            let fracScale: CGFloat = 0.5
+            let pointWidth: CGFloat = fracImages.isEmpty ? 0 : (set[":"]?.size.width ?? g.height * 0.25)
+            let fracWidth = (pointWidth + fracImages.reduce(0) { $0 + $1.size.width }) * fracScale
+            let total = images.reduce(0) { $0 + $1.size.width } + (periodImage.map { $0.size.width + gap } ?? 0) + fracWidth
             guard total > 0 else { return }
             // 小窓の幅いっぱい（高さは 8 割まで）に縮める
             let k = min(rect.width * 0.92 / total, rect.height * 0.8 / g.height)
@@ -446,6 +510,21 @@ extension ClockPip {
             for img in images {
                 let w = img.size.width * k
                 img.draw(in: CGRect(x: x, y: top, width: w, height: h))
+                x += w
+            }
+            guard !fracImages.isEmpty else { return }
+            // 点は書体の「.」に頼らず丸で描く（7 セグの書体などは「.」が見えない）。数字の基準線にのせる
+            let baselineY = top + g.baseline * k
+            let fk = k * fracScale
+            let r = g.height * fk * 0.07
+            let pw = pointWidth * fk
+            (stopped ? (p?.stop ?? .systemRed) : (p?.separator ?? .gray)).setFill()
+            UIBezierPath(ovalIn: CGRect(x: x + pw / 2 - r, y: baselineY - r * 2, width: r * 2, height: r * 2)).fill()
+            x += pw
+            for img in fracImages {
+                let w = img.size.width * fk
+                // 小さい数字の基準線を、大きい数字の基準線にそろえる
+                img.draw(in: CGRect(x: x, y: baselineY - g.baseline * fk, width: w, height: g.height * fk))
                 x += w
             }
         }
