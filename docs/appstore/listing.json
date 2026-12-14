@@ -90,6 +90,8 @@
     "gamblingSimulated": "NONE",
     "contests": "NONE",
     "lootBox": false,
+    "sharedLocation": false,
+    "datingAndRelationships": false,
     "ageRatingOverrideV2": "NONE",
     "_about": "Expected rating 4+: no web browsing (links open in Safari), no user content, no ads."
   },
