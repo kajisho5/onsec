@@ -160,7 +160,8 @@ final class EffectRenderer: NSObject, @preconcurrency MTKViewDelegate {
             onReduce(L("背景エフェクトを止めました（この端末で描けませんでした）", "Background effect stopped (this device could not draw it)"))
         }
         let on = !failed && settings.id != "none" && settings.strength > 0 && !background
-        view.preferredFramesPerSecond = settings.lowPower ? 30 : 60
+        // 省電力のときは 30。ふだんは画面のいちばん速い描き替え（ProMotion なら 120）
+        view.preferredFramesPerSecond = settings.lowPower ? 30 : ScreenRate.max
         if on {
             if view.isPaused { lastNow = nil; resetMeasure(quiet: 2) }
             view.isPaused = false

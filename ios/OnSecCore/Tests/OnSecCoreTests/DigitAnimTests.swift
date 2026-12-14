@@ -64,4 +64,14 @@ import Testing
             #expect(boundaries >= 2)
         }
     }
+
+    @Test func 速い画面では細かく描く() {
+        let shift = 0.0
+        // 秒の頭から 10 ミリ秒：60 なら 16.7 ミリ秒、120 なら 8.3 ミリ秒の刻みの次
+        let d = 1_000_010.0
+        let n60 = DigitAnim.nextDraw(afterDeviceMs: d, shiftMs: shift, animating: true, fps: 60)
+        let n120 = DigitAnim.nextDraw(afterDeviceMs: d, shiftMs: shift, animating: true, fps: 120)
+        #expect(abs(n60 - (1_000_000 + 1000.0 / 60)) < 0.001)
+        #expect(abs(n120 - (1_000_000 + 2 * 1000.0 / 120)) < 0.001)
+    }
 }

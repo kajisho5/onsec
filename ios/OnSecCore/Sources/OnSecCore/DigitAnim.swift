@@ -64,15 +64,16 @@ public enum DigitAnim {
         return at((lo + hi) / 2, y1, y2)
     }
 
-    /// 端末の時計（UNIX ms）で、次に描き直す時刻。秒の頭と、動いている 120 ミリ秒の間は 1/60 秒ごと。
+    /// 端末の時計（UNIX ms）で、次に描き直す時刻。秒の頭と、動いている 120 ミリ秒の間は 1/fps 秒ごと
+    /// （fps は画面のいちばん速い描き替え。ProMotion なら 120）。
     /// - shiftMs：端末の時計に足すと正しい時刻になる量
     /// - 秒の頭のちょうどでは、端末の時計の細かい揺れで前の秒を描くおそれがあるので 1 ミリ秒あとにする
-    public static func nextDraw(afterDeviceMs d: Double, shiftMs: Double, animating: Bool) -> Double {
+    public static func nextDraw(afterDeviceMs d: Double, shiftMs: Double, animating: Bool, fps: Double = 60) -> Double {
         let now = d + shiftMs
         let sec = (now / 1000).rounded(.down)
         let into = now - sec * 1000
         if animating, into < durationMs + 17 {
-            let step = 1000.0 / 60
+            let step = 1000.0 / max(1, fps)
             var next = ((into / step).rounded(.down) + 1) * step
             // 小数の誤差で同じ時刻を返さないように、今より 0.5 ミリ秒以上あとにする
             if sec * 1000 + next - shiftMs <= d + 0.5 { next += step }

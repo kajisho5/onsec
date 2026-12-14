@@ -93,7 +93,8 @@ struct ClockScreen: View {
             shiftMs: time.shiftFromDeviceClock(),
             animating: look.display == .digital && !(reduceMotion || look.transition == .instant),
             // アナログの「なめらか」と、スタジオで秒の下の桁を出すときは、1秒に60回描く
-            continuous: (analog && look.secondMotion == .sweep) || (studio && look.msDigits > 0)
+            continuous: (analog && look.secondMotion == .sweep) || (studio && look.msDigits > 0),
+            fps: ScreenRate.max
         )
         return ZStack(alignment: .topTrailing) {
             TimelineView(schedule) { _ in
@@ -345,12 +346,21 @@ struct ClockScreen: View {
     }
 }
 
+/// 画面のいちばん速い描き替えの回数（1秒あたり）。ProMotion の iPhone は 120、それ以外は 60。
+/// Info.plist の CADisableMinimumFrameDurationOnPhone で、iPhone でも 60 を超えて描ける
+@MainActor
+enum ScreenRate {
+    static var max: Int { Swift.max(60, UIScreen.main.maximumFramesPerSecond) }
+}
+
 /// 正しい秒の頭（と、数字が動いている 120 ミリ秒の間）に描き直す予定
 struct ClockSchedule: TimelineSchedule {
     var shiftMs: Double
     var animating: Bool
-    /// アナログの「なめらか」：1秒に60回描き続ける
+    /// アナログの「なめらか」とスタジオの秒の下の桁：画面のいちばん速い描き替え（ProMotion なら1秒に120回）で描き続ける
     var continuous = false
+    /// 動いている間に描く1秒あたりの回数（ScreenRate.max を作るときに入れる）
+    var fps = 60
 
     func entries(from start: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
         var t = start.timeIntervalSince1970 * 1000
@@ -363,10 +373,10 @@ struct ClockSchedule: TimelineSchedule {
                 return start
             }
             if smooth {
-                t += 1000.0 / 60
+                t += 1000.0 / Double(fps)
                 return Date(timeIntervalSince1970: t / 1000)
             }
-            t = DigitAnim.nextDraw(afterDeviceMs: t, shiftMs: shift, animating: anim)
+            t = DigitAnim.nextDraw(afterDeviceMs: t, shiftMs: shift, animating: anim, fps: Double(fps))
             return Date(timeIntervalSince1970: t / 1000)
         }
     }
