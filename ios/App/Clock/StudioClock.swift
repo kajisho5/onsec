@@ -57,11 +57,20 @@ struct StudioClock: View {
         }
     }
 
-    /// 「:」と「.」。デジタルと同じく太さ 400 で、「:」の幅の枠に置く
-    private func sep(_ size: CGFloat, _ p: Palette, _ s: String = ":") -> some View {
-        Text(s).font(font(size, weight: 400)).foregroundStyle(p.separator)
+    /// 「:」。デジタルと同じく太さ 400 で、「:」の幅の枠に置く
+    private func sep(_ size: CGFloat, _ p: Palette) -> some View {
+        Text(":").font(font(size, weight: 400)).foregroundStyle(p.separator)
             .fixedSize()
             .frame(width: metrics.sepEm * size)
+    }
+
+    /// 秒と秒の下の桁の間の点。書体の「.」は幅がなかったり見えなかったりする（7 セグの書体など）ので、丸を描く。
+    /// 基準線にそろえる並びではそのまま置き、下端にそろえる並び（lift が true）では基準線の高さまで上げる
+    private func point(_ size: CGFloat, _ p: Palette, lift: Bool = false) -> some View {
+        Circle().fill(p.separator)
+            .frame(width: size * 0.13, height: size * 0.13)
+            .frame(width: metrics.sepEm * size)
+            .padding(.bottom, lift ? metrics.descender * size : 0)
     }
 
     @ViewBuilder
@@ -118,7 +127,7 @@ struct StudioClock: View {
                 HStack(alignment: .lastTextBaseline, spacing: 0) {
                     digits(t.second, sec, p)
                     if !t.fraction.isEmpty {
-                        sep(sec * 0.62, p, ".")
+                        point(sec * 0.62, p)
                         digits(t.fraction, sec * 0.62, p)
                     }
                 }
@@ -144,7 +153,7 @@ struct StudioClock: View {
                 sep(big, p)
                 digits(t.second, big, p)
                 if !t.fraction.isEmpty {
-                    sep(small, p, ".")
+                    point(small, p)
                     digits(t.fraction, small, p)
                 }
             }
@@ -187,7 +196,7 @@ struct StudioClock: View {
             sep(s, p)
             group(L("秒", "S"), t.second, s, label, p)
             if !t.fraction.isEmpty {
-                sep(s, p, ".")
+                point(s, p, lift: true)
                 group(fracLabel, t.fraction, s, label, p)
             }
         }
