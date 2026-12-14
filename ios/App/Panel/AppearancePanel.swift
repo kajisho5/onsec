@@ -139,6 +139,7 @@ struct AppearancePanel: View {
             Picker("", selection: Binding(get: { a.display }, set: { v in set { $0.display = v } })) {
                 Text(L("デジタル", "Digital")).tag(DisplayMode.digital)
                 Text(L("アナログ", "Analog")).tag(DisplayMode.analog)
+                Text(L("スタジオ", "Studio")).tag(DisplayMode.studio)
             }
             .pickerStyle(.segmented).fixedSize()
             Spacer(minLength: 0)
@@ -158,6 +159,28 @@ struct AppearancePanel: View {
                 Spacer(minLength: 0)
             }
             .padding(.top, 8)
+        }
+        if a.display == .studio {
+            row(L("見た目", "Style")) {
+                Picker("", selection: Binding(get: { a.studioFace }, set: { v in set { $0.studioFace = v } })) {
+                    Text(L("輪", "Ring")).tag(StudioFace.ring)
+                    Text(L("バー", "Bar")).tag(StudioFace.bar)
+                    Text(L("タイムコード", "Timecode")).tag(StudioFace.timecode)
+                }
+                .pickerStyle(.segmented).fixedSize()
+                Spacer(minLength: 0)
+            }
+            row(L("秒の下の桁", "Fraction")) {
+                Picker("", selection: Binding(get: { a.msDigits }, set: { v in set { $0.msDigits = v } })) {
+                    Text(L("ミリ秒", "ms")).tag(3)
+                    Text(L("1/100秒", "1/100 s")).tag(2)
+                    Text(L("なし", "None")).tag(0)
+                }
+                .pickerStyle(.segmented).fixedSize()
+                Spacer(minLength: 0)
+            }
+            note(L("画面は1秒に60〜120回描き替わるため、いちばん下の桁は飛び飛びに進みます。時刻の誤差（ふだん数ミリ秒〜十数ミリ秒）より細かい桁は目安です。",
+                   "The screen redraws 60 to 120 times a second, so the last digit skips. Digits finer than the sync error (usually a few to a dozen ms) are approximate."))
         }
     }
 

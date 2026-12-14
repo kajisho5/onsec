@@ -88,10 +88,12 @@ struct ClockScreen: View {
             trailing: panelOpen && !bottomPanel ? side : max(side, safe.trailing)
         )
         let analog = look.display == .analog
+        let studio = look.display == .studio
         let schedule = ClockSchedule(
             shiftMs: time.shiftFromDeviceClock(),
-            animating: !analog && !(reduceMotion || look.transition == .instant),
-            continuous: analog && look.secondMotion == .sweep
+            animating: look.display == .digital && !(reduceMotion || look.transition == .instant),
+            // アナログの「なめらか」と、スタジオで秒の下の桁を出すときは、1秒に60回描く
+            continuous: (analog && look.secondMotion == .sweep) || (studio && look.msDigits > 0)
         )
         return ZStack(alignment: .topTrailing) {
             TimelineView(schedule) { _ in
@@ -107,7 +109,12 @@ struct ClockScreen: View {
                             .opacity(idle ? 0 : 1)
                     }
                     GeometryReader { face in
-                        if analog {
+                        if studio {
+                            StudioClock(nowMs: now, parts: parts, look: look, trustSeconds: st != .unsynced)
+                                .frame(width: face.size.width, height: face.size.height)
+                                .accessibilityElement()
+                                .accessibilityLabel("\(Zone.label(zone, at: Date(timeIntervalSince1970: now / 1000))) \(TimeFormat.spoken(parts, look.hourFormat))")
+                        } else if analog {
                             AnalogClock(
                                 face: AnalogFaceDef.find(look.analogFace), look: look,
                                 time: AnalogTime(
@@ -312,7 +319,8 @@ struct ClockScreen: View {
             nowMs: s.nowMs, synced: s.synced, attempted: s.attempted, errorMs: s.errorMs, syncAgeMs: s.syncAgeMs,
             digit: UIColor(p.digit), separator: UIColor(p.separator), sub: UIColor(p.sub), warn: UIColor(p.warn),
             stop: UIColor(p.stop), bg: UIColor(p.bg), weight: a.weight,
-            display: a.display.rawValue, hourFormat: a.hourFormat.rawValue, timeZone: zones.zone,
+            // スタジオの小窓は、同じ色と書体のデジタルで出す
+            display: a.display == .studio ? DisplayMode.digital.rawValue : a.display.rawValue, hourFormat: a.hourFormat.rawValue, timeZone: zones.zone,
             analogKey: analogLayers?.key ?? "", analog: analogLayers, glyphsKey: key, glyphs: glyphs
         )
     }
