@@ -26,7 +26,20 @@ step "シミュレーターの命令と端末の一覧を記録する"
   echo "== devicetypes"; xcrun simctl list devicetypes | grep -iE "duo|fold" || echo "（Duo の端末の種類がありません）"
   echo "== devices"; xcrun simctl list devices available | grep -iE "duo|fold|^--" || true
   echo "== simctl help"; xcrun simctl help 2>&1 || true
-  for sub in ui io status_bar; do echo "== simctl help $sub"; xcrun simctl help "$sub" 2>&1 || true; done
+  for sub in ui io; do echo "== simctl help $sub"; xcrun simctl help "$sub" 2>&1 || true; done
+  # 姿勢（開く・閉じる）を変える道具を探す。simctl には見当たらなかった（2026-12-14）
+  echo "== Xcode の道具"; ls "$(xcode-select -p)/usr/bin" | tr '\n' ' '; echo
+  echo "== devicectl"; xcrun devicectl help 2>&1 | head -60 || true
+  echo "== devicetype"; python3 - <<'PY' || true
+import json, subprocess, pathlib, plistlib
+t = [x for x in json.loads(subprocess.run(["xcrun", "simctl", "list", "devicetypes", "-j"], capture_output=True, text=True).stdout)["devicetypes"] if "Duo" in x["name"]]
+for x in t:
+    print(json.dumps(x, indent=1))
+    for f in pathlib.Path(x.get("bundlePath", "")).rglob("*.plist"):
+        print("--", f)
+        try: print(json.dumps(plistlib.loads(f.read_bytes()), indent=1, default=str)[:6000])
+        except Exception as e: print("読めません", e)
+PY
 } > "$out/logs/tools.txt" 2>&1
 grep -iE "duo|fold|pose|posture|hinge" "$out/logs/tools.txt" || echo "Duo・姿勢に関する行が見つかりません"
 
@@ -37,14 +50,13 @@ xcrun simctl list devices available | grep "$dev"
 xcrun simctl boot "$dev" 2>/dev/null || true
 step "起動待ち"; lim 480 xcrun simctl bootstatus "$dev" -b >/dev/null
 step "アプリを入れる"; lim 480 xcrun simctl install "$dev" "$app"
-{ echo "== io enumerate"; lim 60 xcrun simctl io "$dev" enumerate 2>&1 || true; } >> "$out/logs/tools.txt"
 
 shot() { # 名前 向き 見た目
   local name="$1" orient="$2" look="$3" json log t=0
   log="$out/logs/$name.log"
   json="$(python3 -c "import json,sys,base64; print(base64.b64encode(json.dumps(json.load(open(sys.argv[1]))[sys.argv[2]]).encode()).decode())" "$root/ios/screenshots/appearances.json" "$look")"
   for try in 1 2 3; do
-    step "起動 $name（${try}回目）"
+    step "起動 ${name}（${try}回目）"
     if lim 90 xcrun simctl launch --terminate-running-process --stderr="$log" "$dev" "$bundle_id" -onsec.orientation "$orient" -onsecAppearance "$json" >/dev/null; then break; fi
     [ "$try" -lt 3 ] || { echo "$name: 起動できませんでした"; return 1; }
     sleep 15
@@ -65,6 +77,12 @@ shot 02-portrait-standard portrait standard
 shot 03-landscape-studio-ring landscape studio-ring
 shot 04-portrait-analog portrait analog
 shot 05-landscape-aurora landscape aurora
+# 画面が 2 つある（外側と内側）。それぞれを名前で撮れるかを試す（失敗しても続ける）
+{ echo "== io enumerate"; lim 180 xcrun simctl io "$dev" enumerate 2>&1 || true; } >> "$out/logs/tools.txt"
+grep -iE "screen|display|name|power|width|height" "$out/logs/tools.txt" | tail -60 || true
+for d in 1 2 internal external; do
+  lim 120 xcrun simctl io "$dev" screenshot --display="$d" "$out/shots/display-$d.png" 2>&1 | tail -2 || echo "画面 $d は撮れませんでした"
+done
 python3 - "$out/shots" <<'PY'
 import struct, sys, pathlib
 for p in sorted(pathlib.Path(sys.argv[1]).glob("*.png")):
