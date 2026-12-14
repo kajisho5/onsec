@@ -59,7 +59,7 @@ echo "$probe"
 outer="$(echo "$probe" | sed -n 's/.*--display=\([0-9]*\)  *LCD (primary).*/\1/p')"
 inner="$(echo "$probe" | sed -n 's/.*--display=\([0-9]*\)  *LCD-1 .*/\1/p')"
 [ -n "$outer" ] && [ -n "$inner" ] || { echo "外側と内側の画面の番号が分かりません"; exit 1; }
-step "画面の番号: 外側 $outer、内側 $inner"
+step "画面の番号: 外側 ${outer}、内側 ${inner}"
 
 shot() { # 名前 向き 見た目
   local name="$1" orient="$2" look="$3" json log t=0
