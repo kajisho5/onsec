@@ -38,9 +38,11 @@ xcrun simctl list devices available | grep -E "$iphone|$ipad"
 
 # 立ち上げとアプリを入れるのは、混んだ GitHub の機械では 1 回 3 分を超えることがある（2026-12-12 に iPad で 3 分超え）ので、上限は 8 分にする
 boot() { xcrun simctl boot "$1" 2>/dev/null || true; step "起動待ち $1"; lim 480 xcrun simctl bootstatus "$1" -b >/dev/null; step "アプリを入れる $1"; lim 480 xcrun simctl install "$1" "$app"; }
-boot "$iphone"; boot "$ipad"
-# 状態バーの時刻などをそろえる
-for d in "$iphone" "$ipad"; do lim 30 xcrun simctl status_bar "$d" override --time "9:41" --batteryState charged --batteryLevel 100 || true; done
+# 端末は 1 台ずつ動かす。混んだ GitHub の機械で 2 台を同時に起こしておくと、後から使う iPad が
+# 命令に答えなくなり、起動が 3 回とも時間切れになった（2026-12-14 に 2 回続けて）
+# 状態バーの時刻などもそろえる
+start_device() { boot "$1"; lim 60 xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 || true; }
+start_device "$iphone"
 
 run_app() { # 端末 ログ名 向き 見た目
   local dev="$1" name="$2" orient="$3" look="$4"
@@ -89,11 +91,11 @@ grep -q 'onsec-debug state' "$out/logs/smoke.log" || { echo "画面の状態が�
 if grep -E 'onsec-debug (error|rejection|csp|console.error)' "$out/logs/smoke.log"; then echo "画面の中でエラーが出ています"; exit 1; fi
 grep 'onsec-debug state' "$out/logs/smoke.log" | tail -1 | grep -q '"synced":true' || { echo "時刻サーバーと同期できていません"; exit 1; }
 
-step "2) 画面写真"
-# 2) 画面写真
+# 2) 画面写真（shots.txt のうち、その端末のぶんだけを撮る）
+shots() { # 種類（iphone / ipad） 端末
 grep -v '^#' "$here/shots.txt" | while read -r kind name orient look; do
-  [ -n "$kind" ] || continue
-  dev="$iphone"; [ "$kind" = ipad ] && dev="$ipad"
+  [ "$kind" = "$1" ] || continue
+  dev="$2"
   run_app "$dev" "$kind-$name" "$orient" "$look"
   wait_ready "$out/logs/$kind-$name.log" 90 || { echo "$kind $name: 画面が開きませんでした"; exit 1; }
   sleep 2
@@ -105,7 +107,9 @@ grep -v '^#' "$here/shots.txt" | while read -r kind name orient look; do
   python3 "$here/orient.py" "$raw" "$out/shots/$kind/$name.png" "$orient"
   rm -f "$raw"
 done
-ls -la "$out/shots"/*
+}
+step "2) 画面写真（iPhone）"
+shots iphone "$iphone"
 
 step "3) フロート表示"
 # 3) フロート表示：開いてから、アプリを裏に回し（設定アプリを開く）、小窓の時計が進み続けるかを見る。
@@ -122,3 +126,10 @@ lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-bg-2.png
 sleep 20
 lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-bg-3.png"
 grep -E 'onsec-(pip|debug float)' "$out/logs/float.log" || echo "小窓の記録がありません"
+
+step "4) 画面写真（iPad）"
+# iPhone を止めてから iPad を起こす
+lim 120 xcrun simctl shutdown "$iphone" || true
+start_device "$ipad"
+shots ipad "$ipad"
+ls -la "$out/shots"/*
