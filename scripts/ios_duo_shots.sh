@@ -55,9 +55,11 @@ step "アプリを入れる"; lim 480 xcrun simctl install "$dev" "$app"
 #   --display=3  LCD-1 (primary-1) 2007x2853 ／ --display=1  LCD (primary) 1398x2034）
 probe="$(xcrun simctl io "$dev" screenshot "$out/logs/probe.png" 2>&1 || true)"
 echo "$probe"
-displays="$(echo "$probe" | sed -n 's/.*--display=\([0-9]*\) .*/\1/p' | tr '\n' ' ')"
-[ -n "$displays" ] || displays="1"
-step "画面の番号: $displays"
+# 外側は LCD (primary)、内側は LCD-1 (primary-1)
+outer="$(echo "$probe" | sed -n 's/.*--display=\([0-9]*\)  *LCD (primary).*/\1/p')"
+inner="$(echo "$probe" | sed -n 's/.*--display=\([0-9]*\)  *LCD-1 .*/\1/p')"
+[ -n "$outer" ] && [ -n "$inner" ] || { echo "外側と内側の画面の番号が分かりません"; exit 1; }
+step "画面の番号: 外側 $outer、内側 $inner"
 
 shot() { # 名前 向き 見た目
   local name="$1" orient="$2" look="$3" json log t=0
@@ -74,31 +76,33 @@ shot() { # 名前 向き 見た目
     sleep 1; t=$((t + 1))
   done
   sleep 2
-  # 画面は 2 つ（外側と内側）。どちらにアプリが出ているか分からないので両方を撮る。回さずにそのまま残す
-  for d in $displays; do
-    lim 180 xcrun simctl io "$dev" screenshot --display="$d" "$out/shots/$name-d$d.png" 2>&1 | grep -v 'Detected file type' || true
-  done
+  # 点いている画面だけを撮る。消えている画面を撮ると 1 枚に 3 分かかった（2026-12-14 の実行）
+  lim 180 xcrun simctl io "$dev" screenshot --display="$display" "$out/shots/$name.png" 2>&1 | grep -v 'Detected file type' || true
   grep 'onsec-debug state' "$log" | tail -1
   if grep -E 'onsec-debug (error|rejection)' "$log"; then echo "$name: 画面の中でエラー"; return 1; fi
 }
 
-shot 01-landscape-standard landscape standard
-shot 02-portrait-standard portrait standard
-shot 03-landscape-studio-ring landscape studio-ring
-shot 04-portrait-analog portrait analog
-shot 05-landscape-aurora landscape aurora
-# 姿勢（開く・閉じる）を変える命令は見つかっていない。画面の電源を切ると閉じた扱いになるかを試す（失敗しても続ける）
-{ echo "== io enumerate"; lim 180 xcrun simctl io "$dev" enumerate 2>&1 || true; } >> "$out/logs/tools.txt"
-for d in $displays; do
-  step "画面 $d の電源を切って撮る"
-  if lim 60 xcrun simctl io "$dev" screenConfig --display="$d" power off 2>&1; then
-    sleep 5
-    shot "06-off$d-landscape-standard" landscape standard || true
-    shot "07-off$d-portrait-studio-timecode" portrait studio-timecode || true
-    lim 60 xcrun simctl io "$dev" screenConfig --display="$d" power on 2>&1 || true
-    sleep 5
-  fi
-done
+# 閉じた状態（起動したときの姿勢）。外側の画面に出る
+display="$outer"
+shot closed-01-landscape-standard landscape standard
+shot closed-02-portrait-studio-timecode portrait studio-timecode
+
+# 開いた状態にする。simctl には姿勢を変える命令がないので、devicehubctl（MIT、1 ファイルの Swift。中身を読んで確かめた版に固定）の
+# hinge を使う。シミュレーターの中で SpringBoard の試験用の窓口を呼ぶ仕組みで、Apple が公開していない窓口なので Xcode が変わると動かなくなりうる
+step "devicehubctl を用意する"
+tool="$(mktemp -d)/devicehubctl"
+git clone -q https://github.com/ChrisThoma/devicehubctl.git "$tool"
+git -C "$tool" checkout -q 698df0560293cdb16023b2e3d8a0039d6d347e31
+( cd "$tool" && lim 600 swift build -c release 2>&1 | tail -3 )
+step "開く（180 度）"
+lim 120 "$tool/.build/release/devicehubctl" "$dev" hinge 180
+sleep 6
+display="$inner"
+shot open-01-landscape-standard landscape standard
+shot open-02-portrait-standard portrait standard
+shot open-03-landscape-studio-ring landscape studio-ring
+shot open-04-portrait-analog portrait analog
+shot open-05-landscape-aurora landscape aurora
 python3 - "$out/shots" <<'PY'
 import struct, sys, pathlib
 for p in sorted(pathlib.Path(sys.argv[1]).glob("*.png")):

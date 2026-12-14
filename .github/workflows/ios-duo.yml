@@ -17,7 +17,7 @@ permissions:
 jobs:
   duo:
     runs-on: xcode-27
-    timeout-minutes: 50
+    timeout-minutes: 70
     defaults:
       run:
         working-directory: ios
@@ -41,7 +41,7 @@ jobs:
             -derivedDataPath build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= | tee build.log | grep -E '(error|warning: |\*\* )' || true
           grep -q '\*\* BUILD SUCCEEDED \*\*' build.log
       - name: iPhone Duo で開いて画面写真を撮る
-        timeout-minutes: 30
+        timeout-minutes: 45
         run: ../scripts/ios_duo_shots.sh build/Build/Products/Debug-iphonesimulator/OnSec.app out
       - uses: actions/upload-artifact@v6
         if: always()
