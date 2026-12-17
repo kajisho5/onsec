@@ -112,6 +112,9 @@ shot half-03-landscape-analog landscape analog
 # 持ち方を変えて、机に立てる向き（折り目が横に走り、面が上下に並ぶ）にする。
 # rotate は DeviceHub の窓のボタンを押す仕組みなので、窓のない機械では動かないことがある。動かなければ、撮れなかったと記録して終わる
 step "持ち方を変える（90 度回す）"
+# 窓がないと rotate は「DeviceHub isn't running」で断る（2026-12-17 の実行）。先に窓を開けておく
+open -a DeviceHub || echo "DeviceHub を開けませんでした"
+sleep 30
 if lim 120 "$tool/.build/release/devicehubctl" "$dev" rotate; then
   lim 60 "$tool/.build/release/devicehubctl" "$dev" state || echo "state を読めませんでした"
   sleep 6
