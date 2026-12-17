@@ -108,6 +108,18 @@ sleep 6
 shot half-01-landscape-standard landscape standard
 shot half-02-landscape-studio-ring landscape studio-ring
 shot half-03-landscape-analog landscape analog
+
+# 持ち方を変えて、机に立てる向き（折り目が横に走り、面が上下に並ぶ）にする。
+# rotate は DeviceHub の窓のボタンを押す仕組みなので、窓のない機械では動かないことがある。動かなければ、撮れなかったと記録して終わる
+step "持ち方を変える（90 度回す）"
+if lim 120 "$tool/.build/release/devicehubctl" "$dev" rotate; then
+  lim 60 "$tool/.build/release/devicehubctl" "$dev" state || echo "state を読めませんでした"
+  sleep 6
+  shot tabletop-01-standard landscape standard
+  shot tabletop-02-analog landscape analog
+else
+  echo "TABLETOP-NOT-TAKEN: シミュレーターを回せませんでした。机に立てる向きは撮れていません"
+fi
 python3 - "$out/shots" <<'PY'
 import struct, sys, pathlib
 for p in sorted(pathlib.Path(sys.argv[1]).glob("*.png")):
