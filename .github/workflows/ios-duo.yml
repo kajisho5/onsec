@@ -4,7 +4,7 @@ name: ios-duo
 
 on:
   pull_request:
-    paths: [".github/workflows/ios-duo.yml", "scripts/ios_duo_shots.sh"]
+    paths: [".github/workflows/ios-duo.yml", "scripts/ios_duo_shots.sh", "ios/App/**"]
   workflow_dispatch:
 
 concurrency:

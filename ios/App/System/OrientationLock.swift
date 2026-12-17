@@ -23,6 +23,10 @@ final class OrientationLock {
     @ObservationIgnored private let key = "onsec.orientation"
     private(set) var current: ScreenOrientation
 
+    /// 短い辺がこれ以上ある画面（折りたたみを開いた内側の画面など）では、向きを切り替えるボタンを出さない。
+    /// シミュレーターで、開いた内側の画面では向きの固定が効かなかった（2026-12-17）
+    static let rotateMaxSide: CGFloat = 600
+
     /// 向きの固定を使える端末か（iPhone だけ）
     var isAvailable: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
