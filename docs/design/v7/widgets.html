@@ -1,0 +1,83 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>
+@font-face{font-family:Inter;src:url(inter.woff2);font-weight:100 900}
+:root{--bg:#0B0C0D;--sf:#16181A;--tx:#E8E6E1;--sub:#8A8D90;--line:#2A2D30;--warn:#E0A82E;--stop:#E5484D}
+*{box-sizing:border-box;margin:0}
+body{background:#1C1E20;color:var(--tx);font-family:"Noto Sans CJK JP",sans-serif;width:1800px;padding:36px 40px 44px}
+h1{font-size:26px;font-weight:700;margin-bottom:6px}
+.lead{color:var(--sub);font-size:15px;margin-bottom:28px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+h2{font-size:20px;font-weight:700;margin-bottom:6px}
+.note{font-size:13.5px;color:#B9BBBD;line-height:1.7;margin-bottom:16px;min-height:92px}
+.note b{color:var(--tx)}
+.cap{font-size:12.5px;color:var(--sub);margin:14px 0 8px}
+.num{font-family:Inter;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+/* ロック画面 */
+.lock{width:440px;height:330px;border-radius:34px 34px 0 0;overflow:hidden;position:relative;
+ background:radial-gradient(120% 90% at 20% 0%,#3d5a5c 0%,#1f3238 45%,#0d1418 100%)}
+.lock .date{position:absolute;top:34px;left:0;right:0;text-align:center;font-size:17px;font-weight:600;color:#fff;opacity:.92}
+.lock .sys{position:absolute;top:56px;left:0;right:0;text-align:center;font-family:Inter;font-weight:700;font-size:104px;color:#fff;letter-spacing:-.03em;opacity:.95}
+.lock .row{position:absolute;top:196px;left:34px;display:flex;gap:14px;align-items:center}
+.acc{color:#fff;display:flex;flex-direction:column;justify-content:center}
+.rect{width:172px;height:76px}
+.circ{width:76px;height:76px;align-items:center;position:relative}
+/* ホーム画面 */
+.home{display:flex;gap:16px;align-items:flex-start}
+.w{background:var(--bg);border-radius:24px;position:relative;overflow:hidden;color:var(--tx)}
+.small{width:170px;height:170px}.medium{width:364px;height:170px}
+.w .top{position:absolute;top:15px;left:17px;right:17px;font-size:12.5px;color:var(--sub);display:flex;justify-content:space-between}
+.w .bot{position:absolute;bottom:14px;left:17px;right:17px;font-size:12px;color:var(--sub)}
+.w .mid{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.warn{color:var(--warn)!important}.stop{color:var(--stop)!important}
+.sec{color:var(--sub)}
+svg{display:block}
+</style></head><body>
+<h1>onsec のウィジェット 3案</h1>
+<p class="lead">ロック画面とホーム画面に、秒まで出す。どの案も、色は「標準」の見た目（アプリで選んだ色と書体に合わせられる）。架空の時刻で描いた見本。</p>
+<div class="plans">
+
+<section>
+<h2>A　時:分:秒を1行で</h2>
+<p class="note"><b>主役：時:分:秒の1行。</b>アプリの画面と同じ並び。<br>正常：数字と日付だけ。異常：下の行が ▲ と黄色の文に変わる。<br>作り：iPhone が自動で進める時刻表示を1つ使うだけ（Apple の資料にある方法）。</p>
+<div class="lock"><div class="date">12月17日 木曜日</div><div class="sys">20:06</div>
+ <div class="row"><div class="acc rect"><div class="num" style="font-size:34px;font-weight:650;line-height:1">20:06:37</div><div style="font-size:12.5px;opacity:.75;margin-top:6px">onsec　日本時間</div></div></div></div>
+<p class="cap">ホーム画面（小・中）</p>
+<div class="home">
+ <div class="w small"><div class="top"><span>12/17 木</span></div><div class="mid"><span class="num" style="font-size:35px;font-weight:650">20:06:37</span></div><div class="bot">日本時間</div></div>
+ <div class="w medium"><div class="top"><span>12月17日 木曜日</span><span>日本時間</span></div><div class="mid"><span class="num" style="font-size:76px;font-weight:650;margin-top:10px">20:06:37</span></div></div>
+</div>
+<p class="cap">異常のとき（6時間、時刻を合わせられていない）</p>
+<div class="home"><div class="w small"><div class="top"><span>12/17 木</span></div><div class="mid"><span class="num" style="font-size:35px;font-weight:650">20:06:37</span></div><div class="bot warn">▲ 6時間 未同期</div></div></div>
+</section>
+
+<section>
+<h2>B　秒が主役</h2>
+<p class="note"><b>主役：秒の2桁。</b>時:分は iPhone の時計にもあるので小さく添える。<br>正常：秒と時:分だけ。異常：時:分の横に ▲、秒が黄色。<br>作り：秒だけを出す決まった方法はなく、分:秒の表示の左を隠す工夫が要る（<b>動くかは未確認</b>）。</p>
+<div class="lock"><div class="date">12月17日 木曜日</div><div class="sys">20:06</div>
+ <div class="row"><div class="acc circ" style="justify-content:center"><svg width="76" height="76" style="position:absolute;inset:0"><circle cx="38" cy="38" r="36" fill="rgba(255,255,255,.14)"/></svg><div class="num" style="font-size:38px;font-weight:700;position:relative">37</div></div>
+ <div class="acc rect" style="flex-direction:row;align-items:baseline;justify-content:flex-start;gap:10px;padding-top:14px"><span class="num" style="font-size:60px;font-weight:700;line-height:1">37</span><span style="font-size:13px;opacity:.75">秒</span></div></div></div>
+<p class="cap">ホーム画面（小・中）</p>
+<div class="home">
+ <div class="w small"><div class="top"><span class="num" style="font-size:20px;color:var(--tx);font-weight:500">20:06</span></div><div class="mid"><span class="num" style="font-size:108px;font-weight:700;margin-top:26px">37</span></div></div>
+ <div class="w medium"><div style="position:absolute;left:24px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center"><span class="num" style="font-size:54px;font-weight:500;line-height:1.05">20:06</span><span style="font-size:12.5px;color:var(--sub);margin-top:8px">12月17日 木曜日　日本時間</span></div><div style="position:absolute;right:22px;top:0;bottom:0;display:flex;align-items:center"><span class="num" style="font-size:124px;font-weight:700">37</span></div></div>
+</div>
+<p class="cap">異常のとき</p>
+<div class="home"><div class="w small"><div class="top"><span class="num" style="font-size:20px;color:var(--tx);font-weight:500">20:06</span><span class="warn" style="font-size:12.5px;padding-top:5px">▲ 未同期</span></div><div class="mid"><span class="num warn" style="font-size:108px;font-weight:700;margin-top:26px">37</span></div></div></div>
+</section>
+
+<section>
+<h2>C　1時間の輪</h2>
+<p class="note"><b>主役：1時間で1周する輪と、分:秒。</b>「この1時間のどこにいるか」が形で分かる。<br>正常：輪と数字だけ。異常：輪が点線になり、下に ▲ の文。<br>作り：時間で伸びる輪は Apple の資料にある方法。秒ごとに点が増える輪は、ウィジェットでは作れない。</p>
+<div class="lock"><div class="date">12月17日 木曜日</div><div class="sys">20:06</div>
+ <div class="row"><div class="acc circ"><svg width="76" height="76" style="position:absolute;inset:0"><circle cx="38" cy="38" r="33" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="6"/><circle cx="38" cy="38" r="33" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="22.8 207.3" transform="rotate(-90 38 38)"/></svg><div class="num" style="font-size:17px;font-weight:650;position:absolute;inset:0;display:flex;align-items:center;justify-content:center">06:37</div></div>
+ <div class="acc rect"><div class="num" style="font-size:34px;font-weight:650;line-height:1">20:06:37</div><div style="height:6px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:10px;width:150px"><div style="width:11%;height:100%;border-radius:3px;background:#fff"></div></div></div></div></div>
+<p class="cap">ホーム画面（小・中）</p>
+<div class="home">
+ <div class="w small"><div class="mid"><svg width="146" height="146" style="position:absolute"><circle cx="73" cy="73" r="66" fill="none" stroke="#2A2D30" stroke-width="7"/><circle cx="73" cy="73" r="66" fill="none" stroke="#E8E6E1" stroke-width="7" stroke-linecap="round" stroke-dasharray="45.6 414.7" transform="rotate(-90 73 73)"/></svg><div style="text-align:center;position:relative"><div style="font-size:12.5px;color:var(--sub)">20時</div><div class="num" style="font-size:36px;font-weight:650;line-height:1.15">06:37</div></div></div></div>
+ <div class="w medium"><div style="position:absolute;left:12px;top:12px"><svg width="146" height="146"><circle cx="73" cy="73" r="66" fill="none" stroke="#2A2D30" stroke-width="7"/><circle cx="73" cy="73" r="66" fill="none" stroke="#E8E6E1" stroke-width="7" stroke-linecap="round" stroke-dasharray="45.6 414.7" transform="rotate(-90 73 73)"/></svg><div class="num" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:650">06:37</div></div>
+  <div style="position:absolute;left:182px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center"><span class="num" style="font-size:44px;font-weight:600;line-height:1.05">20<span class="sec">時</span></span><span style="font-size:12.5px;color:var(--sub);margin-top:10px">12月17日 木曜日</span><span style="font-size:12.5px;color:var(--sub);margin-top:2px">日本時間</span></div></div>
+</div>
+<p class="cap">異常のとき</p>
+<div class="home"><div class="w small"><div class="mid"><svg width="146" height="146" style="position:absolute"><circle cx="73" cy="73" r="66" fill="none" stroke="#E0A82E" stroke-width="5" stroke-dasharray="3 9"/></svg><div style="text-align:center;position:relative"><div style="font-size:12.5px;color:var(--sub)">20時</div><div class="num" style="font-size:36px;font-weight:650;line-height:1.15">06:37</div><div class="warn" style="font-size:11.5px;margin-top:2px">▲ 未同期</div></div></div></div></div>
+</section>
+</div>
+</body></html>
