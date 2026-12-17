@@ -127,7 +127,8 @@
     "_about": [
       "Taken with scripts/appstore/shots.cjs: the same interface the app bundles (dist), drawn by Chromium at the exact device pixel size, with the native bridge (orientation, battery, float) stubbed so the same buttons show as in the app.",
       "Japanese pictures show 19:46 Japan Time with the Japanese interface; English pictures (byLocale en-US) show 19:46 New York time with the English interface. /api/time is answered with a fixed offset. Plan: scripts/appstore/shots-plan.json.",
-      "Sizes: https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications"
+      "Sizes: https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications",
+      "iPhone pictures are slides with a headline (docs/appstore/slides), made by scripts/appstore/slides.cjs from the pictures in docs/appstore/screenshots. The studio picture (07-studio-ring.png) is a simulator capture from ios-sim. iPad pictures stay plain captures."
     ],
     "sets": [
       {
@@ -135,21 +136,19 @@
         "label": "iPhone 6.9-inch",
         "required": true,
         "files": [
-          "docs/appstore/screenshots/iphone/01-standard.png",
-          "docs/appstore/screenshots/iphone/02-analog.png",
-          "docs/appstore/screenshots/iphone/03-aurora.png",
-          "docs/appstore/screenshots/iphone/04-panel.png",
-          "docs/appstore/screenshots/iphone/05-seg.png",
-          "docs/appstore/screenshots/iphone/06-nixie.png"
+          "docs/appstore/slides/ja/01.png",
+          "docs/appstore/slides/ja/02.png",
+          "docs/appstore/slides/ja/03.png",
+          "docs/appstore/slides/ja/04.png",
+          "docs/appstore/slides/ja/05.png"
         ],
         "byLocale": {
           "en-US": [
-            "docs/appstore/screenshots/en/iphone/01-standard.png",
-            "docs/appstore/screenshots/en/iphone/02-analog.png",
-            "docs/appstore/screenshots/en/iphone/03-aurora.png",
-            "docs/appstore/screenshots/en/iphone/04-panel.png",
-            "docs/appstore/screenshots/en/iphone/05-seg.png",
-            "docs/appstore/screenshots/en/iphone/06-nixie.png"
+            "docs/appstore/slides/en/01.png",
+            "docs/appstore/slides/en/02.png",
+            "docs/appstore/slides/en/03.png",
+            "docs/appstore/slides/en/04.png",
+            "docs/appstore/slides/en/05.png"
           ]
         }
       },
