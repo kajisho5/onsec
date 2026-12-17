@@ -61,7 +61,8 @@ import Testing
 
     @Test func 一度も合わせていなければ最初から未同期() {
         let list = WidgetClock.entries(nowMs: midnight + h, syncedAtMs: nil, hour12: false, offsetSeconds: jst)
-        #expect(list.allSatisfy(\.stale))
+        let allStale = list.allSatisfy { $0.stale }
+        #expect(allStale)
     }
 
     @Test func 三十分ずれた地域と夏時間の切り替わりでも合う() {
