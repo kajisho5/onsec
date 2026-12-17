@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>
+@font-face{font-family:Inter;src:url(inter.woff2);font-weight:100 900}
+:root{--bg:#0B0C0D;--tx:#E8E6E1;--sub:#8A8D90;--org:#FF5A1F}
+*{box-sizing:border-box;margin:0}
+body{background:#1C1E20;color:var(--tx);font-family:"Noto Sans CJK JP",sans-serif;width:1800px;padding:36px 40px 44px}
+h1{font-size:26px;font-weight:700;margin-bottom:6px}.lead{color:var(--sub);font-size:15px;margin-bottom:26px}
+h2{font-size:20px;font-weight:700;margin:26px 0 4px}.note{font-size:13.5px;color:#B9BBBD;line-height:1.7;margin-bottom:14px}.note b{color:var(--tx)}
+.strip{display:flex;gap:14px}
+.slide{background:var(--bg);position:relative;overflow:hidden;flex:none}
+.pt{width:264px;height:574px;display:flex;flex-direction:column;justify-content:center;padding-bottom:10px}.ls{width:574px;height:264px}
+.hd{font-weight:800;font-size:27px;line-height:1.3;letter-spacing:.01em;text-align:center;padding:0 12px}
+.sb{font-size:11.5px;color:var(--sub);text-align:center;margin-top:8px;padding:0 16px;line-height:1.6}
+.ph{border:3px solid #3A3D40;border-radius:16px;overflow:hidden;background:#000;margin:0 auto}
+.ph img{display:block;width:100%}
+.num{font-family:Inter;font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:-.04em}
+.tag{font-size:10.5px;color:var(--sub);text-align:center;margin-top:6px}
+</style></head><body>
+<h1>App Store の画面写真 3案</h1>
+<p class="lead">いまは見出しのない画面写真を並べている。見出しを付けて、検索結果で何のアプリか一目で分かるようにする。中の画面は今の本物の画面写真。大きさは Apple の決まり（6.9インチ：1320×2868 または 2868×1320）に合わせる。</p>
+
+<h2>A　縦の画像に、見出しと横の画面を2つ</h2>
+<p class="note"><b>主役：見出しの1行。</b>検索結果では縦の画像が3枚並んで見える。onsec は横で使うアプリなので、1枚に横の画面を2つ積む。</p>
+<div class="strip">
+ <div class="slide pt"><div class="hd">本番の0秒を、<br>正確に。</div><div class="sb">時刻サーバーに合わせて、秒まで。</div><div class="ph" style="width:236px;margin-top:30px"><img src="../../appstore/screenshots/iphone/01-standard.png"></div><div class="tag">誤差もミリ秒で出す</div><div class="ph" style="width:236px;margin-top:24px"><img src="../../appstore/screenshots/iphone/06-nixie.png"></div><div class="tag">タップしたときだけ、日付と状態</div></div>
+ <div class="slide pt"><div class="hd">ほかのアプリの<br>上に、小窓で。</div><div class="sb">台本や進行表を見ながら、秒が見える。</div><div class="ph" style="width:236px;margin-top:30px"><img src="../../appstore/screenshots/iphone/03-aurora.png"></div><div class="tag">フロート表示</div><div class="ph" style="width:236px;margin-top:24px"><img src="../../appstore/screenshots/iphone/01-standard.png"></div><div class="tag">画面は消えない</div></div>
+ <div class="slide pt"><div class="hd">デジタルも、<br>アナログも。</div><div class="sb">文字盤15種。放送局風のスタジオ表示も。</div><div class="ph" style="width:236px;margin-top:30px"><img src="../../appstore/screenshots/iphone/02-analog.png"></div><div class="tag">アナログ</div><div class="ph" style="width:236px;margin-top:24px"><img src="../../appstore/screenshots/iphone/06-nixie.png"></div><div class="tag">ニキシー管</div></div>
+ <div class="slide pt"><div class="hd">見た目は、<br>自由に。</div><div class="sb">テンプレート20、書体47、背景の動き20。</div><div class="ph" style="width:236px;margin-top:30px"><img src="../../appstore/screenshots/iphone/04-panel.png"></div><div class="tag">見た目の設定</div><div class="ph" style="width:236px;margin-top:24px"><img src="../../appstore/screenshots/iphone/03-aurora.png"></div><div class="tag">背景の動き</div></div>
+ <div class="slide pt"><div class="hd">広告なし。<br>データも<br>集めない。</div><div class="sb">アカウントなし。買い切り。</div><div class="ph" style="width:150px;margin-top:30px"><img src="../../appstore/screenshots/iphone/05-seg.png"></div><div class="tag">縦でも使える</div></div>
+</div>
+
+<h2>B　横の画像に、画面をいっぱいに</h2>
+<p class="note"><b>主役：本物の画面。</b>左に見出し、右に画面を大きく。使うときの向きのまま見せる。検索結果では1枚だけ大きく出る（縦の3枚並びにはならない）。</p>
+<div class="strip">
+ <div class="slide ls" style="display:flex;align-items:center"><div style="width:190px;padding-left:22px"><div style="font-weight:800;font-size:23px;line-height:1.35">本番の0秒を、正確に。</div><div style="font-size:11.5px;color:var(--sub);margin-top:10px;line-height:1.6">時刻サーバーに合わせて秒まで。誤差もミリ秒で。</div></div><div class="ph" style="width:356px;margin:0 0 0 12px"><img src="../../appstore/screenshots/iphone/01-standard.png"></div></div>
+ <div class="slide ls" style="display:flex;align-items:center"><div style="width:190px;padding-left:22px"><div style="font-weight:800;font-size:23px;line-height:1.35">ほかのアプリの上に、小窓で。</div><div style="font-size:11.5px;color:var(--sub);margin-top:10px;line-height:1.6">台本を見ながら、秒が見える。</div></div><div class="ph" style="width:356px;margin:0 0 0 12px"><img src="../../appstore/screenshots/iphone/03-aurora.png"></div></div>
+ <div class="slide ls" style="display:flex;align-items:center"><div style="width:190px;padding-left:22px"><div style="font-weight:800;font-size:23px;line-height:1.35">デジタルも、<br>アナログも。</div><div style="font-size:11.5px;color:var(--sub);margin-top:10px;line-height:1.6">文字盤15種とスタジオ表示。</div></div><div class="ph" style="width:356px;margin:0 0 0 12px"><img src="../../appstore/screenshots/iphone/02-analog.png"></div></div>
+</div>
+
+<h2>C　3枚で「時:分:秒」がつながる</h2>
+<p class="note"><b>主役：3枚にまたがる大きな数字。</b>検索結果に並ぶ最初の3枚で、時・分・秒を1つずつ見せる。秒の1枚だけ色を付けて「秒まで合う」を形で伝える。4枚目からは A と同じ作り。</p>
+<div class="strip">
+ <div class="slide pt"><div class="num" style="font-size:168px;text-align:center;line-height:1;white-space:nowrap">20<span style="color:var(--sub);font-weight:600">:</span></div><div class="hd" style="margin-top:48px;font-size:25px">現場のための、<br>時計。</div><div class="sb">イベント、舞台、配信、収録に。</div></div>
+ <div class="slide pt"><div class="num" style="font-size:168px;text-align:center;line-height:1;white-space:nowrap">06<span style="color:var(--sub);font-weight:600">:</span></div><div class="hd" style="margin-top:48px;font-size:25px">ほかのアプリの<br>上に、小窓で。</div><div class="sb">台本を見ながら、秒が見える。</div></div>
+ <div class="slide pt"><div class="num" style="font-size:168px;text-align:center;line-height:1;color:var(--org)">37</div><div class="hd" style="margin-top:48px;font-size:25px">秒まで、<br>合っている。</div><div class="sb">誤差もミリ秒で出す。</div></div>
+ <div class="slide pt"><div class="hd">デジタルも、<br>アナログも。</div><div class="sb">文字盤15種。放送局風のスタジオ表示も。</div><div class="ph" style="width:236px;margin-top:30px"><img src="../../appstore/screenshots/iphone/02-analog.png"></div><div class="tag">アナログ</div><div class="ph" style="width:236px;margin-top:24px"><img src="../../appstore/screenshots/iphone/06-nixie.png"></div><div class="tag">ニキシー管</div></div>
+ <div class="slide pt"><div class="hd">見た目は、<br>自由に。</div><div class="sb">テンプレート20、書体47、背景の動き20。</div><div class="ph" style="width:236px;margin-top:30px"><img src="../../appstore/screenshots/iphone/04-panel.png"></div><div class="tag">見た目の設定</div><div class="ph" style="width:236px;margin-top:24px"><img src="../../appstore/screenshots/iphone/03-aurora.png"></div><div class="tag">背景の動き</div></div>
+</div>
+</body></html>
