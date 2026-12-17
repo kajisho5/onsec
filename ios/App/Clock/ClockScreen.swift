@@ -33,7 +33,9 @@ struct ClockScreen: View {
             GeometryReader { geo in
                 let narrow = geo.size.width <= 720
                 let panelBottom = narrow
-                if panelOpen && panelBottom {
+                if let fold = Fold.read(geo) {
+                    folded(fold, look: look, size: geo.size, safe: safe)
+                } else if panelOpen && panelBottom {
                     VStack(spacing: 0) {
                         stage(look: look, size: CGSize(width: geo.size.width, height: geo.size.height * 0.38), safe: safe, bottomPanel: true)
                             .frame(height: geo.size.height * 0.38)
@@ -77,17 +79,85 @@ struct ClockScreen: View {
         })
     }
 
+    // MARK: 半分だけ開いた折りたたみ
+
+    /// 折り目で画面が2つに分かれているとき。1つ目（上か左）にデジタル、2つ目（下か右）にアナログを置く。
+    /// 見た目の設定を開いているあいだは、2つ目にパネルを置く。折り目の帯には何も置かない
+    private func folded(_ fold: Fold, look: Appearance, size: CGSize, safe: EdgeInsets) -> some View {
+        let first = fold.stacked
+            ? CGSize(width: size.width, height: fold.frame.minY)
+            : CGSize(width: fold.frame.minX, height: size.height)
+        let second = fold.stacked
+            ? CGSize(width: size.width, height: size.height - fold.frame.maxY)
+            : CGSize(width: size.width - fold.frame.maxX, height: size.height)
+        // 1つ目の面は、折り目の側には角の丸みもカメラもない
+        let firstSafe = EdgeInsets(
+            top: safe.top, leading: safe.leading,
+            bottom: fold.stacked ? 0 : safe.bottom, trailing: fold.stacked ? safe.trailing : 0
+        )
+        let secondSafe = EdgeInsets(
+            top: fold.stacked ? 0 : safe.top, leading: fold.stacked ? safe.leading : 0,
+            bottom: safe.bottom, trailing: safe.trailing
+        )
+        // 1つ目の面はデジタル（スタジオを選んでいるときはスタジオのまま）
+        var upperLook = look
+        if upperLook.display == .analog { upperLook.display = .digital }
+        let upper = stage(look: upperLook, size: first, safe: firstSafe, bottomPanel: true, foldedPane: true)
+            .frame(width: first.width, height: first.height)
+        let gap = Color.clear.frame(width: fold.stacked ? nil : fold.frame.width, height: fold.stacked ? fold.frame.height : nil)
+        let lower = Group {
+            if panelOpen {
+                panel.padding(secondSafe).background(UI.bg)
+            } else {
+                analogPane(look: look, safe: secondSafe)
+            }
+        }
+        .frame(width: second.width, height: second.height)
+        return Group {
+            if fold.stacked {
+                VStack(spacing: 0) { upper; gap; lower }
+            } else {
+                HStack(spacing: 0) { upper; gap; lower }
+            }
+        }
+    }
+
+    /// 折りたたみの2つ目の面に置くアナログ時計
+    private func analogPane(look: Appearance, safe: EdgeInsets) -> some View {
+        let schedule = ClockSchedule(
+            shiftMs: time.shiftFromDeviceClock(), animating: false,
+            continuous: look.secondMotion == .sweep, fps: ScreenRate.max
+        )
+        return TimelineView(schedule) { _ in
+            let now = time.now()
+            let parts = TimeFormat.zoned(now, zones.zone)
+            AnalogClock(
+                face: AnalogFaceDef.find(look.analogFace), look: look,
+                time: AnalogTime(
+                    parts: parts, ms: now.rounded(.down).truncatingRemainder(dividingBy: 1000),
+                    motion: look.secondMotion, hourFormat: look.hourFormat, trustSeconds: time.status() != .unsynced
+                )
+            )
+            .padding(EdgeInsets(top: max(20, safe.top), leading: max(20, safe.leading), bottom: max(20, safe.bottom), trailing: max(20, safe.trailing)))
+            .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { toggleChrome() }
+    }
+
     // MARK: 時計の面
 
-    private func stage(look: Appearance, size: CGSize, safe: EdgeInsets, bottomPanel: Bool) -> some View {
+    private func stage(look: Appearance, size: CGSize, safe: EdgeInsets, bottomPanel: Bool, foldedPane: Bool = false) -> some View {
         let palette = Palette(look)
         let narrow = size.width <= 720
         let side = narrow ? 16 : 32.0
+        // 左右の余白はそろえる。片側だけにカメラ部分がある画面（折りたたみを閉じたときの外側の画面）でも、時計が真ん中に来る
+        let sideBoth = max(side, safe.leading, safe.trailing)
         let pad = EdgeInsets(
             top: max(20, safe.top),
-            leading: max(side, safe.leading),
+            leading: panelOpen && !bottomPanel ? max(side, safe.leading) : sideBoth,
             bottom: bottomPanel ? 20 : max(20, safe.bottom),
-            trailing: panelOpen && !bottomPanel ? side : max(side, safe.trailing)
+            trailing: panelOpen && !bottomPanel ? side : sideBoth
         )
         let analog = look.display == .analog
         let studio = look.display == .studio
@@ -107,7 +177,7 @@ struct ClockScreen: View {
                 let lastSync = time.lastSyncAt().map { TimeFormat.timeLabel(TimeFormat.zoned($0, zone), look.hourFormat) }
                 let status = StatusText.make(st, compact: narrow, lastSync: lastSync, syncing: time.syncing)
                 VStack(spacing: 0) {
-                    if !panelOpen {
+                    if !panelOpen || foldedPane {
                         topBar(parts: parts, zone: zone, now: now, palette: palette, narrow: narrow)
                             .opacity(idle ? 0 : 1)
                     } else {
@@ -145,7 +215,7 @@ struct ClockScreen: View {
                         }
                     }
                     // 下にパネルを出しているあいだも、▲ と ■ の行は隠さない
-                    if !(panelOpen && bottomPanel) || status.level != .ok {
+                    if !(panelOpen && bottomPanel) || foldedPane || status.level != .ok {
                         statusLine(status, palette: palette, narrow: narrow)
                             .opacity(status.level == .ok && idle ? 0 : 1)
                     }
@@ -155,7 +225,7 @@ struct ClockScreen: View {
             .contentShape(Rectangle())
             .onTapGesture { toggleChrome() }
 
-            tools(narrow: narrow, safe: safe, bottomPanel: bottomPanel)
+            tools(narrow: narrow, safe: safe, bottomPanel: bottomPanel, canRotate: min(size.width, size.height) < OrientationLock.rotateMaxSide && !foldedPane)
                 .opacity(idle && !panelOpen ? 0 : 1)
                 .allowsHitTesting(!(idle && !panelOpen))
 
@@ -215,13 +285,13 @@ struct ClockScreen: View {
         .frame(minHeight: 36)
     }
 
-    private func tools(narrow: Bool, safe: EdgeInsets, bottomPanel: Bool) -> some View {
+    private func tools(narrow: Bool, safe: EdgeInsets, bottomPanel: Bool, canRotate: Bool) -> some View {
         HStack(spacing: 8) {
             if ClockPip.shared.isSupported {
                 ToolButton(title: L("フロート表示", "Float"), small: false, floatIcon: true) { toggleFloat() }
                     .disabled(floatBusy)
             }
-            if orientation.isAvailable {
+            if orientation.isAvailable && canRotate {
                 ToolButton(title: orientation.current == .landscape ? L("縦にする", "Portrait") : L("横にする", "Landscape"), small: false) {
                     orientation.set(orientation.current == .landscape ? .portrait : .landscape)
                     hideSoon()
@@ -499,4 +569,23 @@ struct PipHost: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: UIView, context: Context) {}
+}
+
+/// 折りたたみの折り目（半分だけ開いているときだけある）。iOS 27.1 から読める
+struct Fold {
+    let frame: CGRect
+    /// 折り目が横に走っていて、面が上下に並ぶか（机に立てた形）
+    var stacked: Bool { frame.width >= frame.height }
+
+    static func read(_ proxy: GeometryProxy) -> Fold? {
+        guard #available(iOS 27.1, *) else { return nil }
+        guard let r = proxy.reservedRegions(kind: .division).first else { return nil }
+        let f = r.frame
+        // どちらの面も時計を置ける広さがあるときだけ分ける
+        let size = proxy.size
+        let ok = f.width >= f.height
+            ? f.minY >= 120 && size.height - f.maxY >= 120
+            : f.minX >= 160 && size.width - f.maxX >= 160
+        return ok ? Fold(frame: f) : nil
+    }
 }
