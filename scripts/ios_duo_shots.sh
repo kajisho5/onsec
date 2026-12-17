@@ -98,18 +98,15 @@ step "開く（180 度）"
 lim 120 "$tool/.build/release/devicehubctl" "$dev" hinge 180
 sleep 6
 display="$inner"
+# 1 枚に 3 分あまりかかるので、枚数をしぼる（2026-12-17 の実行は 11 枚で 45 分の上限を超えた）
 shot open-01-landscape-standard landscape standard
-shot open-02-portrait-standard portrait standard
-shot open-03-landscape-studio-ring landscape studio-ring
-shot open-04-portrait-analog portrait analog
-shot open-05-landscape-aurora landscape aurora
 
 # 半分だけ開いた状態（100 度）。折り目が画面を2つに分けるので、時計が折り目にかからないかを見る
 step "半分だけ開く（100 度）"
 lim 120 "$tool/.build/release/devicehubctl" "$dev" hinge 100
 sleep 6
 shot half-01-landscape-standard landscape standard
-shot half-02-portrait-standard portrait standard
+shot half-02-landscape-studio-ring landscape studio-ring
 shot half-03-landscape-analog landscape analog
 python3 - "$out/shots" <<'PY'
 import struct, sys, pathlib
