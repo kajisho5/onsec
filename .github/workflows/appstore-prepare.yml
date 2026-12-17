@@ -11,7 +11,7 @@ on:
       version:
         description: "App Store のバージョン（ios/project.yml の MARKETING_VERSION と同じ）"
         type: string
-        default: "1.1"
+        default: "1.2"
       build:
         description: "TestFlight のビルド番号"
         type: string
