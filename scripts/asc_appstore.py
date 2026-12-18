@@ -1428,6 +1428,34 @@ def step_submit(c):
     c.report.ok(step, f"submitted: {state}. Release is MANUAL: once approved, it waits for \"Release\".")
 
 
+def step_release(c):
+    """Release an approved version to the App Store (only with --release; nothing else is changed).
+    Apple: POST /v1/appStoreVersionReleaseRequests, allowed while the version is Pending Developer Release."""
+    step = "Release to the App Store"
+    versions, _ = c.api.get_all(f"/v1/apps/{c.app_id}/appStoreVersions",
+                                {"filter[platform]": "IOS", "limit": "200"}, "App Store versions")
+    for v in versions:
+        print(f"  version {v['attributes'].get('versionString')}: {vstate(v)}")
+    target = next((v for v in versions if v["attributes"].get("versionString") == c.version_string), None)
+    if target is None:
+        raise Fatal(f"There is no App Store version {c.version_string}")
+    state = vstate(target)
+    if state in ON_STORE:
+        c.report.ok(step, f"version {c.version_string} is already on the App Store ({state}); nothing changed")
+        return
+    if state != "PENDING_DEVELOPER_RELEASE":
+        raise Fatal(f"Version {c.version_string} is {state}; only an approved version waiting for release "
+                    "(PENDING_DEVELOPER_RELEASE) can be released")
+    ok, status, body, err = c.api.write("POST", "/v1/appStoreVersionReleaseRequests", {
+        "data": {"type": "appStoreVersionReleaseRequests", "relationships": {
+            "appStoreVersion": {"data": {"type": "appStoreVersions", "id": target["id"]}}}}})
+    if not ok:
+        raise Fatal(f"Apple did not accept the release request: HTTP {status} {err}")
+    after = c.api.get_ok(f"/v1/appStoreVersions/{target['id']}", what="the version after the release request")
+    c.report.ok(step, f"release requested for {c.version_string}; state now {vstate(after['data'])}. "
+                      "It can take up to a day to show on the App Store.")
+
+
 def checklist(c):
     app = f"{ASC}/apps/{c.app_id}"
     items = [
@@ -1475,7 +1503,12 @@ def main(argv=None):
                     help="first take this version back out of App Review (to attach a new build)")
     ap.add_argument("--submit", action="store_true",
                     help="after every step is OK, submit the version for App Review (release stays manual)")
+    ap.add_argument("--release", action="store_true",
+                    help="only release the approved version to the App Store (nothing else is changed)")
     args = ap.parse_args(argv)
+    if args.release and (args.submit or args.withdraw or args.dry_run or args.check):
+        print("::error::--release cannot be combined with --submit, --withdraw, --dry-run or --check")
+        return 2
 
     with open(args.listing, encoding="utf-8") as f:
         listing = json.load(f)
@@ -1501,6 +1534,22 @@ def main(argv=None):
     if args.check:
         print("Check OK" + (f" ({len(warnings)} warning(s))" if warnings else ""))
         return 0
+
+    if args.release:
+        report = Report()
+        c = Ctx(Api(), report, listing, args)
+        print(f"\n== onsec {args.version}: releasing the approved version to the App Store")
+        for name, fn in (("App", step_app), ("Release to the App Store", step_release)):
+            print(f"\n-- {name}")
+            try:
+                fn(c)
+            except Fatal as e:
+                report.failed(name, str(e))
+                break
+        print("\n== Summary")
+        for status, step, detail in report.rows:
+            print(f"  {status:8} {step}")
+        return 1 if report.any_failed else 0
 
     if args.dry_run:
         api = DryApi(listing["app"]["bundleId"])
