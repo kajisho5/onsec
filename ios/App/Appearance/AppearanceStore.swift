@@ -9,19 +9,63 @@ final class AppearanceStore {
     static let key = "onsec.appearance.v1"
     static func slotKey(_ i: Int) -> String { "onsec.slot\(i).v1" }
     static let slotCount = 3
+    static let importedKey = "onsec.importedFonts.v1"
 
     private(set) var appearance: Appearance
     private(set) var slots: [Appearance?]
+    /// 読み込んだ書体の一覧。ほかの書体に切り替えても残し、一覧から選び直せる（消すのは「削除」を押したときだけ）
+    private(set) var importedFonts: [ImportedFont]
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         appearance = Self.read(defaults, Self.key) ?? .default
         slots = (0..<Self.slotCount).map { Self.read(defaults, Self.slotKey($0)) }
-        // 読み込んだ書体ファイルを、もう一度使えるように登録する
-        for a in [appearance] + slots.compactMap({ $0 }) {
-            if case .file(let id, _, _) = a.font { _ = FileStore.registerFont(id) }
+        if let data = defaults.data(forKey: Self.importedKey) {
+            do {
+                importedFonts = try JSONDecoder().decode([ImportedFont].self, from: data)
+            } catch {
+                print("onsec: 読み込んだ書体の一覧が読めませんでした: \(error)")
+                importedFonts = []
+            }
+        } else {
+            importedFonts = []
         }
+        // 今の設定と保存1〜3で使っている書体は、一覧になければ足す（一覧を持つ前のバージョンで読み込んだ書体）
+        for a in [appearance] + slots.compactMap({ $0 }) { remember(a.font) }
+        // 読み込んだ書体ファイルを、もう一度使えるように登録する
+        for f in importedFonts { _ = FileStore.registerFont(f.id) }
+    }
+
+    /// 読み込んだ書体なら一覧に足す
+    private func remember(_ font: FontChoice) {
+        guard case .file(let id, let family, let label) = font, !importedFonts.contains(where: { $0.id == id }) else { return }
+        importedFonts.append(ImportedFont(id: id, family: family, label: label))
+        writeImported()
+    }
+
+    private func writeImported() {
+        do {
+            defaults.set(try JSONEncoder().encode(importedFonts), forKey: Self.importedKey)
+        } catch {
+            print("onsec: 読み込んだ書体の一覧を保存できませんでした: \(error)")
+        }
+    }
+
+    /// どの設定（今の設定・保存1〜3）でも使っていない、読み込んだ書体か
+    func canRemoveImported(_ id: String) -> Bool {
+        !([appearance] + slots.compactMap { $0 }).contains { a in
+            if case .file(let used, _, _) = a.font { return used == id }
+            return false
+        }
+    }
+
+    /// 読み込んだ書体を一覧から消し、ファイルも消す（使っている間は消さない）
+    func removeImported(_ id: String) {
+        guard canRemoveImported(id) else { return }
+        importedFonts.removeAll { $0.id == id }
+        writeImported()
+        collectGarbage()
     }
 
     private static func read(_ d: UserDefaults, _ key: String) -> Appearance? {
@@ -41,6 +85,7 @@ final class AppearanceStore {
     func set(_ a: Appearance) {
         appearance = a
         write(a, Self.key)
+        remember(a.font)
         collectGarbage()
     }
 
@@ -62,8 +107,18 @@ final class AppearanceStore {
             if case .image(let id, _) = a.background { used.insert(id) }
             if case .file(let id, _, _) = a.font { used.insert(id) }
         }
+        used.formUnion(importedFonts.map(\.id))
         FileStore.removeAll(except: used)
     }
+}
+
+/// 読み込んだ書体1つ（ファイルの名前・書体の名前・一覧に出す名前）
+struct ImportedFont: Codable, Equatable, Identifiable {
+    var id: String
+    var family: String
+    var label: String
+
+    var choice: FontChoice { .file(fileId: id, family: family, label: label) }
 }
 
 /// 読み込んだ書体ファイルと背景の画像の置き場（アプリの中だけ。Application Support/onsec）

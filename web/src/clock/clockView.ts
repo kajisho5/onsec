@@ -207,7 +207,8 @@ export class ClockView {
     const rootBox = this.root.getBoundingClientRect();
     const { digitEm: d, sepEm: s } = this.metrics;
     const pe = PERIOD_EM[this.look.hourFormat];
-    const hd = this.hourDigits;
+    // 12時間表示は、時が1桁でも2桁ぶんの幅で大きさを決める（1時〜9時台だけ数字が大きくなるのを防ぐ）
+    const hd = this.look.hourFormat === 'h24' ? this.hourDigits : 2;
     const portrait = rootBox.height > rootBox.width * PORTRAIT_RATIO;
     this.root.dataset.layout = portrait ? 'portrait' : 'landscape';
     const availH = faceBox.height;

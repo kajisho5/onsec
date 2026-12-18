@@ -40,6 +40,13 @@ import Testing
         #expect(Appearance.sanitize(["effect": ["lowPower": true]]).effect.lowPower == true)
     }
 
+    @Test func テンプレートの小さい文字の色は背景に対して読める濃さ() {
+        for t in Template.all {
+            let r = Contrast.ratio(fg: t.value.sub, bg: t.value.bgColor)
+            #expect(r >= Contrast.minimum, "\(t.id) の小さい文字の色の比が \(r)")
+        }
+    }
+
     @Test func テンプレートは20個で書体はどれも同梱のもの() {
         #expect(Template.all.count == 20)
         #expect(Set(Template.all.map(\.id)).count == 20)
