@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT,
+  TEMPLATES,
   contrastRatio,
   dimmedLuminance,
   effectPeakRgb,
@@ -16,6 +17,12 @@ describe('contrast', () => {
   });
   it('見本の読みにくい組み合わせは 4.5 未満', () => {
     expect(contrastRatio(luminance(hexToRgb('#7F8C99')), luminance(hexToRgb('#3B4A5A')))).toBeCloseTo(2.64, 1);
+  });
+  it('どのテンプレートも、小さい文字の色は背景に対して 4.5 : 1 以上', () => {
+    for (const t of TEMPLATES) {
+      const r = contrastRatio(luminance(hexToRgb(t.value.sub)), luminance(hexToRgb(t.value.bgColor)));
+      expect(r, t.id).toBeGreaterThanOrEqual(4.5);
+    }
   });
   it('画像に黒を重ねると暗くなる', () => {
     expect(dimmedLuminance([255, 255, 255], 0.5)).toBeLessThan(luminance([255, 255, 255]));

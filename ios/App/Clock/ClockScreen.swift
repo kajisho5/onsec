@@ -202,7 +202,8 @@ struct ClockScreen: View {
                             .accessibilityElement()
                             .accessibilityLabel("\(Zone.label(zone, at: Date(timeIntervalSince1970: now / 1000))) \(TimeFormat.spoken(parts, look.hourFormat))")
                         } else {
-                        let hd = TimeFormat.digits(parts, look.hourFormat).hourDigits
+                        // 12時間表示は、時が1桁でも2桁ぶんの幅で大きさを決める（1時〜9時台だけ数字が大きくなるのを防ぐ）
+                        let hd = look.hourFormat == .h24 ? TimeFormat.digits(parts, look.hourFormat).hourDigits : 2
                         if let layout = DigitalLayout.fit(
                             // 数字は枠の 9 割に収めるが、カメラ部分や角の丸みをよけた幅も超えない
                             rootWidth: min(size.width, face.size.width / 0.9), rootHeight: size.height, faceHeight: face.size.height,

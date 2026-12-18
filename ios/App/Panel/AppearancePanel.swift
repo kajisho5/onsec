@@ -14,6 +14,8 @@ struct AppearancePanel: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var message: String?
+    /// 上書きしてよいかを聞いている保存枠
+    @State private var overwriteSlot: Int?
     @State private var showFonts = false
     /// 保存されていない見た目から切り替えるとき、先に保存するかを聞く
     @State private var pending: Appearance?
@@ -54,6 +56,19 @@ struct AppearancePanel: View {
         .foregroundStyle(UI.text)
         .font(.system(size: 14))
         .background(UI.bg)
+        .alert(
+            L("保存\((overwriteSlot ?? 0) + 1)を上書きしますか？", "Overwrite slot \((overwriteSlot ?? 0) + 1)?"),
+            isPresented: Binding(get: { overwriteSlot != nil }, set: { if !$0 { overwriteSlot = nil } }),
+            presenting: overwriteSlot
+        ) { i in
+            Button(L("上書きする", "Overwrite"), role: .destructive) {
+                store.saveSlot(i, a)
+                message = L("保存\(i + 1)に上書きしました", "Overwrote slot \(i + 1)")
+            }
+            Button(L("やめる", "Cancel"), role: .cancel) {}
+        } message: { _ in
+            Text(L("いま保存してある見た目は消えます", "The look saved there will be replaced."))
+        }
         .overlay(alignment: .leading) { Rectangle().fill(UI.line).frame(width: 1) }
         .overlay {
             if let next = pending { confirm(next) }
@@ -393,6 +408,9 @@ struct AppearancePanel: View {
         if !EffectSupport.available {
             note(L("この端末では背景エフェクトを使えません", "Background effects are not available on this device")).padding(.leading, 124)
         } else if let def = EffectDef.find(e.id) {
+            if reduceMotion {
+                note(L("端末の設定で動きを減らしているため、背景は止まった絵で出しています", "Reduce Motion is on, so the background is shown as a still picture")).padding(.leading, 124)
+            }
             SliderRow(label: L("強さ", "Strength"), value: (e.strength * 100).rounded(), range: 0...100, step: 5, unit: "%") { v in
                 setEffect { $0.strength = v / 100 }
             }
@@ -508,10 +526,8 @@ struct AppearancePanel: View {
                 SlotPreview(look: saved) { switchTo(saved) }
                     .accessibilityLabel(L("\(label)の見た目にする", "Use \(label)"))
                 Text(label).font(.system(size: 11)).foregroundStyle(UI.sub)
-                Button(L("上書き", "Overwrite")) {
-                    store.saveSlot(i, a)
-                    message = L("保存\(i + 1)に上書きしました", "Overwrote slot \(i + 1)")
-                }
+                // 間違って押しても消えないように、上書きの前に確かめる
+                Button(L("上書き", "Overwrite")) { overwriteSlot = i }
                 .font(.system(size: 12)).underline().foregroundStyle(UI.sub)
             } else {
                 Button {

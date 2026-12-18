@@ -114,7 +114,7 @@
   "nixie": {
     "digit": "#FF8A2A",
     "separator": "#B5561A",
-    "sub": "#9A6A4A",
+    "sub": "#B07E5C",
     "warn": "#E0A82E",
     "stop": "#E5484D",
     "bgColor": "#120703",

@@ -116,8 +116,20 @@ struct FontList: View {
         ForEach(locals, id: \.self) { fam in
             fontRow(choice: .local(family: fam), name: L("\(fam)（この端末）", "\(fam) (this device)"), on: a.font == .local(family: fam))
         }
-        if case .file = a.font {
-            fontRow(choice: a.font, name: a.font.label, on: true)
+        // 読み込んだ書体は、ほかの書体に切り替えても一覧に残す。使っていないものだけ消せる
+        ForEach(store.importedFonts) { f in
+            HStack(spacing: 4) {
+                fontRow(choice: f.choice, name: f.choice.label, on: a.font == f.choice)
+                if store.canRemoveImported(f.id) {
+                    Button(L("削除", "Delete")) {
+                        store.removeImported(f.id)
+                        message = L("「\(f.label)」を消しました", "Deleted \(f.label)")
+                    }
+                    .font(.system(size: 12)).underline().foregroundStyle(UI.sub)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .accessibilityLabel(L("読み込んだ書体「\(f.label)」を消す", "Delete imported font \(f.label)"))
+                }
+            }
         }
         HStack(spacing: 8) {
             if localFonts.isEmpty {

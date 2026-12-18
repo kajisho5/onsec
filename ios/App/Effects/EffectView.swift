@@ -132,6 +132,10 @@ final class EffectRenderer: NSObject, @preconcurrency MTKViewDelegate {
             nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.updateRunning() }
             },
+            // 端末の「視差効果を減らす」を切り替えたら、すぐに従う
+            nc.addObserver(forName: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateRunning() }
+            },
         ]
         updateRunning()
     }
@@ -155,7 +159,8 @@ final class EffectRenderer: NSObject, @preconcurrency MTKViewDelegate {
         updateRunning()
     }
 
-    /// 何も描かないときと、アプリが裏にいるときは止める
+    /// 何も描かないときと、アプリが裏にいるときは止める。
+    /// 端末の「視差効果を減らす」が入っているときは、動かさずに止まった絵を1枚だけ出す
     private func updateRunning() {
         guard let view else { return }
         let background = UIApplication.shared.applicationState == .background
@@ -163,7 +168,10 @@ final class EffectRenderer: NSObject, @preconcurrency MTKViewDelegate {
             toldFailure = true
             onReduce(L("背景エフェクトを止めました（この端末で描けませんでした）", "Background effect stopped (this device could not draw it)"))
         }
-        let on = !failed && settings.id != "none" && settings.strength > 0 && !background
+        let still = UIAccessibility.isReduceMotionEnabled
+        let on = !failed && settings.id != "none" && settings.strength > 0 && !background && !still
+        // 止まった絵が、動き出す前の何もない絵にならないようにする
+        if still, t == 0 { t = 20 }
         // 省電力のときは 30。ふだんは画面のいちばん速い描き替え（ProMotion なら 120）
         view.preferredFramesPerSecond = settings.lowPower ? 30 : ScreenRate.max
         if on {
@@ -171,7 +179,8 @@ final class EffectRenderer: NSObject, @preconcurrency MTKViewDelegate {
             view.isPaused = false
         } else {
             view.isPaused = true
-            // 前の絵を消す
+            // 前の絵を消す（動きを減らしているときは、止まった絵を描き直す）
+            lastNow = nil
             view.draw()
         }
     }
@@ -184,7 +193,17 @@ final class EffectRenderer: NSObject, @preconcurrency MTKViewDelegate {
         quietUntil = n + quiet
     }
 
-    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
+        // 止めている間は自動で描き直されない。画面の大きさ（向き）が変わったら、止まった絵を描き直す
+        guard view.isPaused else { return }
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, let view = self.view, view.isPaused else { return }
+                self.lastNow = nil
+                view.draw()
+            }
+        }
+    }
 
     func draw(in view: MTKView) {
         let nowSys = CACurrentMediaTime()
