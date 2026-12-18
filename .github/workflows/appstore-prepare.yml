@@ -3,6 +3,7 @@
 # 価格、画面写真（docs/appstore/screenshots/）、ビルドを App Store Connect に入れる。何回動かしても大丈夫。
 # 「審査用に追加」→「審査へ提出」は持ち主が App Store Connect で押す（runway の決まり）。
 # 持ち主に頼まれたときだけ submit を入れて、ここから審査に出す。withdraw は審査中のバージョンを取り下げてからビルドを差し替える。
+# release は承認済み（公開待ち）のバージョンを公開するだけで、ほかは何も変えない。これも持ち主に頼まれたときだけ。
 name: appstore-prepare
 
 on:
@@ -26,6 +27,10 @@ on:
         default: false
       submit:
         description: "全部うまくいったら審査に出す（持ち主に頼まれたときだけ。公開は手動のまま）"
+        type: boolean
+        default: false
+      release:
+        description: "承認済みのこのバージョンを公開する（持ち主に頼まれたときだけ。ほかは何も変えない）"
         type: boolean
         default: false
 
@@ -60,7 +65,13 @@ jobs:
           PRICE_JPY: ${{ inputs.price_jpy }}
           WITHDRAW: ${{ inputs.withdraw }}
           SUBMIT: ${{ inputs.submit }}
+          RELEASE: ${{ inputs.release }}
         run: |
+          if [ "$RELEASE" = "true" ]; then
+            "$RUNNER_TEMP/venv/bin/python" -I scripts/asc_appstore.py --listing docs/appstore/listing.json \
+              --version "$VERSION" --build "$BUILD" --price-jpy "$PRICE_JPY" --release
+            exit $?
+          fi
           extra=()
           if [ "$WITHDRAW" = "true" ]; then extra+=(--withdraw); fi
           if [ "$SUBMIT" = "true" ]; then extra+=(--submit); fi
