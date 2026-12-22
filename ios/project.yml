@@ -68,6 +68,20 @@ targets:
         # 120Hz の画面で、数字の切り替わりも滑らかに描けるようにする
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
+    scheme:
+      testTargets: [OnSecUITests]
+  # 実際に触って確かめるテスト（シミュレーターだけで使う。アプリには入らない）
+  OnSecUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: OnSec
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.seventhwell.onsec.uitests
+        GENERATE_INFOPLIST_FILE: true
   # ウィジェット（ロック画面・ホーム画面の時計）。アプリとデータは共有しない
   OnSecWidgets:
     type: app-extension

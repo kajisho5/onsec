@@ -4,11 +4,8 @@ iphone 02-neon landscape neon
 iphone 03-highvis landscape high-vis
 iphone 04-seg portrait seg
 iphone 05-nixie landscape nixie
-# iPad は縦で撮る。シミュレーターの iPad は縦のままで、アプリから向きを変えられない（iPad は向きを固定しない）。
-# 「landscape」と書くと、縦の画面を横に回しただけの画像になっていた
+# ここの iPad は縦だけ（simctl では端末を回せないため）。iPad でふつうに使う横向きは、run.sh の最後に UI テストで回して撮る
 ipad 01-standard portrait standard
-ipad 02-aurora portrait aurora
-ipad 03-seg portrait seg
 iphone 06-analog landscape analog
 iphone 07-analog-steel portrait analog-steel
 iphone 08-analog-roman landscape analog-roman

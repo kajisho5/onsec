@@ -39,9 +39,9 @@ jobs:
       - name: シミュレーター向けビルド（Debug）
         run: |
           set -o pipefail
-          xcodebuild build -project OnSec.xcodeproj -scheme OnSec -configuration Debug -sdk iphonesimulator \
+          xcodebuild build-for-testing -project OnSec.xcodeproj -scheme OnSec -configuration Debug -sdk iphonesimulator \
             -derivedDataPath build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= | tee build.log | grep -E '(error|warning: |\*\* )' || true
-          grep -q '\*\* BUILD SUCCEEDED \*\*' build.log
+          grep -q '\*\* TEST BUILD SUCCEEDED \*\*' build.log
       - name: 画面写真を撮る
         timeout-minutes: 40
         run: ../scripts/ios_store_shots.sh ${{ matrix.kind }} build/Build/Products/Debug-iphonesimulator/OnSec.app out

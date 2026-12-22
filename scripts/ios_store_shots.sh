@@ -1,5 +1,5 @@
 #!/bin/bash
-# App Store の画像に使う縦の画面写真を、シミュレーターで撮る（.github/workflows/store-shots.yml から呼ぶ）。
+# App Store の画像に使う画面写真（iPhone は縦、iPad は横）を、シミュレーターで撮る（.github/workflows/store-shots.yml から呼ぶ）。
 # 数字の切り替わりの途中を撮らないよう、切り替えの動きは止める。時刻は日本時間にそろえる。
 # 使い方：ios_store_shots.sh <iphone|ipad> <OnSec.app> <出力先>
 set -euo pipefail
@@ -23,6 +23,15 @@ dev="$(xcrun simctl list devices available -j | python3 -c "import json,sys,re; 
 xcrun simctl boot "$dev" 2>/dev/null || true
 step "起動待ち"; lim 480 xcrun simctl bootstatus "$dev" -b >/dev/null
 step "アプリを入れる"; lim 480 xcrun simctl install "$dev" "$app"
+
+# iPad は横向きで撮る（iPad は横で使うのがふつうのため）。端末を回すので、UI テストの仕組みを使う
+if [ "$kind" = ipad ]; then
+  "$root/ios/screenshots/ui_tests.sh" wide "$dev" "$(dirname "$app")/.." "$out/shots" \
+    high-vis:high-vis:: standard:standard:: aurora:aurora:: analog-steel:analog-steel:: neon:neon:: \
+    stopwatch-ja:standard:running:ja stopwatch-en:standard:running:en 2>&1 | tee "$out/logs/ipad.log"
+  ls -la "$out/shots"
+  exit 0
+fi
 
 # 「名前:見た目:言葉」。ストップウォッチは画面に文字が出るので、日本語と英語で撮る
 for item in high-vis:high-vis: standard:standard: aurora:aurora: analog-steel:analog-steel: neon:neon: stopwatch-ja:standard:ja stopwatch-en:standard:en; do

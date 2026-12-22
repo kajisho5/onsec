@@ -127,9 +127,15 @@ sleep 20
 lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-bg-3.png"
 grep -E 'onsec-(pip|debug float)' "$out/logs/float.log" || echo "小窓の記録がありません"
 
+step "左右に払う切り替え（iPhone）"
+"$here/ui_tests.sh" swipe "$iphone" "$(dirname "$app")/.."
+
 step "4) 画面写真（iPad）"
 # iPhone を止めてから iPad を起こす
 lim 120 xcrun simctl shutdown "$iphone" || true
 start_device "$ipad"
 shots ipad "$ipad"
+step "5) 画面写真（iPad の横向き）"
+"$here/ui_tests.sh" wide "$ipad" "$(dirname "$app")/.." "$out/shots/ipad" \
+  10-wide-standard:standard:: 11-wide-stopwatch:standard:running:ja 12-wide-stopwatch-stopped:high-vis:stopped:ja 13-wide-stopwatch-steel:analog-steel:running:en
 ls -la "$out/shots"/*
