@@ -107,6 +107,10 @@ public struct Appearance: Equatable, Sendable {
     public var studioFace: StudioFace = .ring
     /// スタジオで秒の下に出す桁：3（ミリ秒）、2（1/100秒）、0（出さない）
     public var msDigits: Int = 3
+    /// スタジオのリングの動き：tick は 1 秒に 1 点ずつ増える（積算）、sweep は 1 秒で 1 周する
+    public var ringMotion: SecondMotion = .tick
+    /// タイムコードのフレームレート
+    public var timecodeRate: TimecodeRate = .df2997
 
     public static let msDigitChoices = [3, 2, 0]
 
@@ -126,6 +130,11 @@ public struct Appearance: Equatable, Sendable {
     public var backgroundColor: String {
         if case .color(let c) = background { return c }
         return bgColor
+    }
+
+    /// スタジオの文字盤が毎コマ動くか
+    public var studioMoves: Bool {
+        studioFace == .timecode || msDigits > 0 || (studioFace == .ring && ringMotion == .sweep)
     }
 
     /// エフェクトの色（指定がなければ数字の色）
@@ -165,6 +174,8 @@ extension Appearance {
         if let w = number(r["weight"]), w >= 100, w <= 900 { out.weight = Int(w.rounded()) }
         if let f = (r["studioFace"] as? String).flatMap(StudioFace.init(rawValue:)) { out.studioFace = f }
         if let n = number(r["msDigits"]).flatMap({ Int(exactly: $0) }), msDigitChoices.contains(n) { out.msDigits = n }
+        if r["ringMotion"] as? String == "sweep" { out.ringMotion = .sweep }
+        if let t = (r["timecodeRate"] as? String).flatMap(TimecodeRate.init(rawValue:)) { out.timecodeRate = t }
         if let bg = r["background"] as? [String: Any] {
             if bg["kind"] as? String == "color", let c = bg["color"] as? String, isHex(c) {
                 out.background = .color(c)
@@ -220,6 +231,7 @@ extension Appearance {
             "background": bg, "font": f, "weight": weight, "effect": fx, "transition": transition.rawValue,
             "display": display.rawValue, "analogFace": analogFace, "secondMotion": secondMotion.rawValue,
             "hourFormat": hourFormat.rawValue, "studioFace": studioFace.rawValue, "msDigits": msDigits,
+            "ringMotion": ringMotion.rawValue, "timecodeRate": timecodeRate.rawValue,
         ]
     }
 
@@ -288,6 +300,8 @@ extension Appearance {
         out.hourFormat = hourFormat
         out.studioFace = studioFace
         out.msDigits = msDigits
+        out.ringMotion = ringMotion
+        out.timecodeRate = timecodeRate
         let fx = t.effect
         out.effect = fx.id == "none" ? effect.with(id: "none") : effect.with(id: fx.id, strength: fx.strength, color: .some(fx.color))
         out.effect.speed = fx.id == "none" ? effect.speed : fx.speed

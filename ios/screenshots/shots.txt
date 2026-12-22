@@ -1,4 +1,4 @@
-# 撮る画面写真。1行に「端末 名前 向き 見た目（appearances.json の名前）」。最後に running か stopped と書くと、ストップウォッチを記録の入った状態で開く。chrome と書くと操作の行を、looks・saved・shape・font・color・background・time と書くと設定のその見出しを開いた状態で撮る。端末は iphone（6.9 インチ）か ipad（13 インチ）
+# 撮る画面写真。1行に「端末 名前 向き 見た目（appearances.json の名前）」。最後に running か stopped と書くと、ストップウォッチを記録の入った状態で開く。chrome と書くと操作の行を、looks・saved・shape・font・color・background・tone・time と書くと設定のその見出しを開いた状態で撮る。端末は iphone（6.9 インチ）か ipad（13 インチ）
 iphone 01-standard landscape standard
 iphone 02-neon landscape neon
 iphone 03-highvis landscape high-vis
@@ -27,3 +27,10 @@ iphone 27-background landscape neon background
 iphone 28-looks-portrait portrait neon looks
 iphone 29-font-portrait portrait standard font
 iphone 30-saved landscape standard saved
+iphone 31-ring-sweep landscape studio-sweep
+iphone 32-timecode-df landscape timecode-df
+iphone 33-timecode-25 portrait timecode-25
+iphone 34-tone landscape standard tone
+iphone 35-lipsync landscape standard lipsync
+iphone 36-lipsync-portrait portrait standard lipsync
+iphone 37-shape-timecode landscape timecode-df shape

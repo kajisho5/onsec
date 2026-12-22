@@ -11,12 +11,14 @@ struct ClockScreen: View {
     let store: AppearanceStore
     let battery: BatteryMonitor
     let stopwatch: StopwatchStore
+    let tone: ToneEngine
     let orientation: OrientationLock
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var idle = true
     @State private var idleTask: Task<Void, Never>?
     @State private var panelOpen = false
+    @State private var lipSync = false
     @State private var metrics = DigitMetrics.fallback
     @State private var metricsKey = ""
     @State private var note: String?
@@ -35,7 +37,15 @@ struct ClockScreen: View {
                 // 広い画面（iPad、開いた折りたたみ）では、時計とストップウォッチを並べる。狭い画面では切り替える
                 let roomy = min(geo.size.width, geo.size.height) >= OrientationLock.rotateMaxSide
                 let watchOpen = stopwatch.isOpen && !panelOpen
-                if let fold = Fold.read(geo) {
+                if lipSync {
+                    lipSyncPage(look: look, safe: safe)
+                        // 折り目があるときは、スケールが折り目をまたがないよう 1 つ目の面に収める
+                        .frame(
+                            maxWidth: Fold.read(geo).flatMap { $0.stacked ? nil : $0.frame.minX },
+                            maxHeight: Fold.read(geo).flatMap { $0.stacked ? $0.frame.minY : nil }
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                } else if let fold = Fold.read(geo) {
                     folded(fold, look: look, size: geo.size, safe: safe)
                 } else if watchOpen && !roomy {
                     stopwatchPage(look: look, safe: safe)
@@ -66,10 +76,11 @@ struct ClockScreen: View {
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .onAppear {
+            tone.refresh()
             remeasure(look)
             #if DEBUG
             debugReports()
-            if DebugHarness.open == "chrome" { idle = false } else if DebugHarness.open != nil { panelOpen = true }
+            if DebugHarness.open == "lipsync" { lipSync = true } else if DebugHarness.open == "chrome" { idle = false } else if DebugHarness.open != nil { panelOpen = true }
             #endif
         }
         .onChange(of: "\(look.font)|\(look.weight)") { remeasure(store.appearance) }
@@ -80,8 +91,12 @@ struct ClockScreen: View {
 
     private func panel(short: Bool, safe: EdgeInsets) -> some View {
         AppearancePanel(
-            store: store, zones: zones, short: short,
+            store: store, zones: zones, tone: tone, short: short,
             insets: EdgeInsets(top: 0, leading: max(20, safe.leading), bottom: safe.bottom, trailing: max(20, safe.trailing)),
+            onLipSync: {
+                panelOpen = false
+                lipSync = true
+            },
             onClose: { panelOpen = false }
         )
     }
@@ -94,6 +109,21 @@ struct ClockScreen: View {
         if size.height < 300 { return size.height }
         if isShort(size) { return min(200 + safe.bottom, size.height * 0.56) }
         return size.height * 0.45
+    }
+
+    private func lipSyncPage(look: Appearance, safe: EdgeInsets) -> some View {
+        let side = max(20, safe.leading, safe.trailing)
+        return LipSyncView(
+            time: time, tone: tone, look: look,
+            insets: EdgeInsets(top: max(16, safe.top), leading: side, bottom: max(16, safe.bottom), trailing: side),
+            setRate: { r in
+                var a = store.appearance
+                a.timecodeRate = r
+                store.set(a)
+            },
+            onClose: { lipSync = false }
+        )
+        .overlay(alignment: .topTrailing) { PipHost().frame(width: 2, height: 2).opacity(0.01).allowsHitTesting(false) }
     }
 
     // MARK: ストップウォッチ
@@ -213,21 +243,21 @@ struct ClockScreen: View {
     /// 折りたたみの2つ目の面に置くアナログ時計
     private func analogPane(look: Appearance, safe: EdgeInsets) -> some View {
         let schedule = ClockSchedule(
-            shiftMs: time.shiftFromDeviceClock(), animating: false,
-            continuous: look.secondMotion == .sweep, fps: ScreenRate.max
+            shiftMs: time.shiftFromDeviceClock() + ScreenRate.leadMs, animating: false
         )
         return TimelineView(schedule) { _ in
-            let now = time.now()
-            let parts = TimeFormat.zoned(now, zones.zone)
-            AnalogClock(
-                face: AnalogFaceDef.find(look.analogFace), look: look,
-                time: AnalogTime(
-                    parts: parts, ms: now.rounded(.down).truncatingRemainder(dividingBy: 1000),
-                    motion: look.secondMotion, hourFormat: look.hourFormat, trustSeconds: time.status() != .unsynced
+            everyFrame(look.secondMotion == .sweep, now: time.now() + ScreenRate.leadMs) { now in
+                let parts = TimeFormat.zoned(now, zones.zone)
+                AnalogClock(
+                    face: AnalogFaceDef.find(look.analogFace), look: look,
+                    time: AnalogTime(
+                        parts: parts, ms: now.rounded(.down).truncatingRemainder(dividingBy: 1000),
+                        motion: look.secondMotion, hourFormat: look.hourFormat, trustSeconds: time.status() != .unsynced
+                    )
                 )
-            )
-            .padding(EdgeInsets(top: max(20, safe.top), leading: max(20, safe.leading), bottom: max(20, safe.bottom), trailing: max(20, safe.trailing)))
-            .accessibilityHidden(true)
+                .padding(EdgeInsets(top: max(20, safe.top), leading: max(20, safe.leading), bottom: max(20, safe.bottom), trailing: max(20, safe.trailing)))
+                .accessibilityHidden(true)
+            }
         }
         .contentShape(Rectangle())
         .onTapGesture { toggleChrome() }
@@ -250,18 +280,15 @@ struct ClockScreen: View {
         let chrome = !idle && !panelOpen
         let showTools = chrome
         let canRotate = min(size.width, size.height) < OrientationLock.rotateMaxSide && !foldedPane
-        let analog = look.display == .analog
-        let studio = look.display == .studio
         let schedule = ClockSchedule(
-            shiftMs: time.shiftFromDeviceClock(),
+            shiftMs: time.shiftFromDeviceClock() + ScreenRate.leadMs,
             animating: look.display == .digital && !(reduceMotion || look.transition == .instant),
-            // アナログの「なめらか」と、スタジオで秒の下の桁を出すときは、1秒に60回描く
-            continuous: (analog && look.secondMotion == .sweep) || (studio && look.msDigits > 0),
             fps: ScreenRate.max
         )
         return ZStack(alignment: .topTrailing) {
+            // ここは 1 秒に 1 回（と数字が動く間）だけ描き直す。毎コマ動く文字盤は、clockFace の中だけを毎コマ描き直す
             TimelineView(schedule) { _ in
-                let now = time.now()
+                let now = time.now() + ScreenRate.leadMs
                 let zone = zones.zone
                 let parts = TimeFormat.zoned(now, zone)
                 let st = time.status()
@@ -363,19 +390,23 @@ struct ClockScreen: View {
         let busy = look.effect.id != "none" && EffectSupport.available
         switch look.display {
         case .studio:
-            StudioClock(nowMs: now, parts: parts, look: look, trustSeconds: trust, metrics: metrics)
+            everyFrame(look.studioMoves, now: now) { t in
+                StudioClock(nowMs: t, parts: TimeFormat.zoned(t, zone), look: look, trustSeconds: trust, metrics: metrics)
+            }
                 .frame(width: face.width, height: face.height)
                 .background { if busy, look.studioFace == .ring { calm(look) } }
                 .accessibilityElement()
                 .accessibilityLabel(spoken)
         case .analog:
-            AnalogClock(
-                face: AnalogFaceDef.find(look.analogFace), look: look,
-                time: AnalogTime(
-                    parts: parts, ms: now.rounded(.down).truncatingRemainder(dividingBy: 1000),
-                    motion: look.secondMotion, hourFormat: look.hourFormat, trustSeconds: trust
+            everyFrame(look.secondMotion == .sweep, now: now) { t in
+                AnalogClock(
+                    face: AnalogFaceDef.find(look.analogFace), look: look,
+                    time: AnalogTime(
+                        parts: TimeFormat.zoned(t, zone), ms: t.rounded(.down).truncatingRemainder(dividingBy: 1000),
+                        motion: look.secondMotion, hourFormat: look.hourFormat, trustSeconds: trust
+                    )
                 )
-            )
+            }
             .frame(width: face.width, height: face.height)
             .background { if busy { calm(look) } }
             .accessibilityElement()
@@ -386,6 +417,16 @@ struct ClockScreen: View {
                     .frame(width: face.width, height: face.height)
                     .accessibilityLabel(spoken)
             }
+        }
+    }
+
+    /// moving のときは毎コマ、その絵が画面に出る時刻で描く。そうでないときは now のまま
+    @ViewBuilder
+    private func everyFrame<C: View>(_ moving: Bool, now: Double, @ViewBuilder _ content: @escaping (Double) -> C) -> some View {
+        if moving {
+            FrameView { f in content(time.now(at: f.target)) }
+        } else {
+            content(now)
         }
     }
 
@@ -567,7 +608,8 @@ struct ClockScreen: View {
             // スタジオの小窓は、同じ色と書体のデジタルに、秒の下の桁を付けて出す
             display: a.display == .studio ? DisplayMode.digital.rawValue : a.display.rawValue, hourFormat: a.hourFormat.rawValue, timeZone: zones.zone,
             analogKey: analogLayers?.key ?? "", analog: analogLayers, glyphsKey: key, glyphs: glyphs,
-            fractionDigits: a.display == .studio ? a.msDigits : 0
+            fractionDigits: a.display == .studio && a.studioFace != .timecode ? a.msDigits : 0,
+            timecode: a.display == .studio && a.studioFace == .timecode ? a.timecodeRate : nil
         )
     }
 
@@ -597,14 +639,14 @@ struct ClockScreen: View {
 @MainActor
 enum ScreenRate {
     static var max: Int { Swift.max(60, UIScreen.main.maximumFramesPerSecond) }
+    /// 描いてから画面に出るまでの 1 コマぶん（ミリ秒）。秒の変わり目の絵は、このぶんだけ早く用意する
+    static var leadMs: Double { 1000 / Double(max) }
 }
 
 /// 正しい秒の頭（と、数字が動いている 120 ミリ秒の間）に描き直す予定
 struct ClockSchedule: TimelineSchedule {
     var shiftMs: Double
     var animating: Bool
-    /// アナログの「なめらか」とスタジオの秒の下の桁：画面のいちばん速い描き替え（ProMotion なら1秒に120回）で描き続ける
-    var continuous = false
     /// 動いている間に描く1秒あたりの回数（ScreenRate.max を作るときに入れる）
     var fps = 60
 
@@ -612,15 +654,10 @@ struct ClockSchedule: TimelineSchedule {
         var t = start.timeIntervalSince1970 * 1000
         var first = true
         let shift = shiftMs, anim = animating && mode == .normal
-        let smooth = continuous && mode == .normal
         return AnyIterator {
             if first {
                 first = false
                 return start
-            }
-            if smooth {
-                t += 1000.0 / Double(fps)
-                return Date(timeIntervalSince1970: t / 1000)
             }
             t = DigitAnim.nextDraw(afterDeviceMs: t, shiftMs: shift, animating: anim, fps: Double(fps))
             return Date(timeIntervalSince1970: t / 1000)

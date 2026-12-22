@@ -2,6 +2,7 @@ import Foundation
 import Network
 import Observation
 import OnSecCore
+import QuartzCore
 
 /// 時刻の窓口。時刻サーバーと合わせ、正しい時刻と同期の状態を出す。画面はここだけを見る（Web の web/src/time.ts と同じ役目）。
 ///
@@ -117,6 +118,11 @@ final class TimeService {
     func now() -> Double {
         guard let estimate else { return Date().timeIntervalSince1970 * 1000 }
         return origin + Self.mono() + estimate.offsetMs
+    }
+
+    /// 画面のコマが出る時刻 host（CACurrentMediaTime と同じ時計の秒）での正しい時刻。nil はいま
+    func now(at host: Double?) -> Double {
+        now() + (host.map { max(0, $0 - CACurrentMediaTime()) } ?? 0) * 1000
     }
 
     /// 端末の時計（Date）に足すと正しい時刻になる量（ms）。画面を秒の境目で描き直す予定を立てるのに使う

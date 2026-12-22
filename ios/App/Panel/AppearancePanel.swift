@@ -8,8 +8,10 @@ import UIKit
 struct AppearancePanel: View {
     let store: AppearanceStore
     let zones: ZoneStore
+    @Bindable var tone: ToneEngine
     let short: Bool
     let insets: EdgeInsets
+    let onLipSync: () -> Void
     let onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -37,6 +39,7 @@ struct AppearancePanel: View {
                 case .font: FontList(store: store, short: short, insets: insets)
                 case .color: rows { colorRows }
                 case .background: rows { backgroundRow; imageDimRow; effectRows }
+                case .tone: rows { toneRows }
                 case .time: rows { timeRows }
                 }
             }
@@ -200,6 +203,33 @@ struct AppearancePanel: View {
             .pickerStyle(.segmented).fixedSize()
             Spacer(minLength: 0)
         }
+        if a.studioFace == .timecode {
+            row(L("フレームレート", "Frame rate")) {
+                Picker(L("フレームレート", "Frame rate"), selection: Binding(get: { a.timecodeRate }, set: { v in set { $0.timecodeRate = v } })) {
+                    ForEach(TimecodeRate.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.menu).tint(UI.text).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            note(a.timecodeRate.dropFrame
+                ? L("SMPTEドロップフレーム。0時起点のタイムオブデイで、規格上、実時刻との差が最大 約0.15秒生じます", "SMPTE drop-frame time of day, counted from midnight. By design it can differ from real time by up to about 0.15 s")
+                : L("SMPTEノンドロップフレーム。0時起点のタイムオブデイです", "SMPTE non-drop time of day, counted from midnight"))
+        } else {
+            fractionRows
+        }
+    }
+
+    @ViewBuilder
+    private var fractionRows: some View {
+        if a.studioFace == .ring {
+            row(L("リング動作", "Ring motion")) {
+                Picker(L("リング動作", "Ring motion"), selection: Binding(get: { a.ringMotion }, set: { v in set { $0.ringMotion = v } })) {
+                    Text(L("積算", "Fill")).tag(SecondMotion.tick)
+                    Text(L("スイープ", "Sweep")).tag(SecondMotion.sweep)
+                }
+                .pickerStyle(.segmented).fixedSize()
+                Spacer(minLength: 0)
+            }
+        }
         row(L("秒以下", "Fraction")) {
             Picker(L("秒以下", "Fraction"), selection: Binding(get: { a.msDigits }, set: { v in set { $0.msDigits = v } })) {
                 Text(L("1/1000", "ms")).tag(3)
@@ -209,7 +239,7 @@ struct AppearancePanel: View {
             .pickerStyle(.segmented).fixedSize()
             Spacer(minLength: 0)
         }
-        note(L("画面のリフレッシュレートは60〜120 Hzのため、最下位の桁は間引いて表示されます。同期誤差（通常 数〜十数 ms）未満の桁は参考値です。", "The screen redraws 60 to 120 times a second, so the last digit skips. Digits finer than the sync error (usually a few to a dozen ms) are approximate."))
+        note(L("表示は画面のリフレッシュレート（この端末は最大\(ScreenRate.max) Hz、1コマ\(String(format: "%.1f", ScreenRate.leadMs)) ms）で更新されます。同期誤差（通常 数〜十数 ms）未満の桁は参考値です。", "The screen redraws up to \(ScreenRate.max) times a second (\(String(format: "%.1f", ScreenRate.leadMs)) ms steps), so the last digit skips. Digits finer than the sync error (usually a few to a dozen ms) are approximate."))
     }
 
     @ViewBuilder
@@ -294,6 +324,49 @@ struct AppearancePanel: View {
         }
         .font(.system(size: 14)).underline().foregroundStyle(UI.sub)
         .frame(minHeight: 48)
+    }
+
+    /// トーンの設定（docs/design/v10/studio.png）と、リップシンクの入り口
+    @ViewBuilder
+    private var toneRows: some View {
+        row(L("トーン", "Tone")) {
+            Picker(L("トーン", "Tone"), selection: $tone.mode) {
+                Text(L("OFF", "Off")).tag(ToneMode.off)
+                Text(L("毎秒", "1 s")).tag(ToneMode.everySecond)
+                Text(L("毎分00秒", "1 min")).tag(ToneMode.everyMinute)
+                Text(L("時報", "Time signal")).tag(ToneMode.timeSignal)
+            }
+            .pickerStyle(.segmented).fixedSize()
+            Spacer(minLength: 0)
+        }
+        row(L("リップシンク", "Lip sync")) {
+            ToolButton(title: L("スケールを表示", "Open scale"), action: onLipSync)
+            Spacer(minLength: 0)
+        }
+        row(L("音源", "Sound")) {
+            Picker(L("音源", "Sound"), selection: $tone.sound) {
+                Text("1 kHz").tag(ToneSound.sine)
+                Text(L("クリック", "Click")).tag(ToneSound.click)
+                Text(L("ウッドブロック", "Wood")).tag(ToneSound.wood)
+            }
+            .pickerStyle(.segmented).fixedSize()
+            .disabled(tone.mode == .timeSignal)
+            Spacer(minLength: 0)
+        }
+        row(L("消音モード", "Silent mode")) {
+            Picker(L("消音モード", "Silent mode"), selection: $tone.ignoresSilent) {
+                Text(L("無視", "Ignore")).tag(true)
+                Text(L("連動", "Follow")).tag(false)
+            }
+            .pickerStyle(.segmented).fixedSize()
+            Spacer(minLength: 0)
+        }
+        if let e = tone.error {
+            WarnLine(text: L("トーンを出力できません（\(e)）", "Cannot play the tone (\(e))"))
+        }
+        note(tone.mode == .timeSignal
+            ? L("時報：57・58・59秒 予報音 440 Hz ／ 00秒 正報音 880 Hz", "Time signal: 440 Hz at 57, 58 and 59 s, 880 Hz at 00 s")
+            : L("同期時刻の秒頭に出力。未同期時は停止します", "Plays on the synced second. Stops while not synced"))
     }
 
     /// 公開しているページ（日本語以外は英語のページ）
@@ -609,7 +682,7 @@ struct AppearancePanel: View {
 
 /// 設定の見出し
 enum PanelTab: CaseIterable {
-    case looks, saved, shape, font, color, background, time
+    case looks, saved, shape, font, color, background, tone, time
 
     var label: String {
         switch self {
@@ -619,6 +692,7 @@ enum PanelTab: CaseIterable {
         case .font: L("フォント", "Font")
         case .color: L("カラー", "Color")
         case .background: L("背景", "Background")
+        case .tone: L("トーン", "Tone")
         case .time: L("時刻", "Time")
         }
     }

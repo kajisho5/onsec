@@ -104,6 +104,15 @@ final class FontRegistry {
 }
 
 /// 書体の寸法（数字の大きさに対する割合）。Web の clockView.ts の remeasure() と同じ測り方
+extension FontRegistry {
+    /// 書体にその字があるか（ないと、別の書体の字で代わりに描かれてしまう）
+    nonisolated static func has(_ c: Character, in font: UIFont) -> Bool {
+        let u = Array(String(c).utf16)
+        var g = [CGGlyph](repeating: 0, count: u.count)
+        return CTFontGetGlyphsForCharacters(font as CTFont, u, &g, u.count)
+    }
+}
+
 struct DigitMetrics: Equatable {
     /// 数字1文字の幅（一番広い数字）
     var digitEm: CGFloat

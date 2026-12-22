@@ -20,3 +20,17 @@ public enum StudioMath {
     /// 60 点の輪・60 目盛りのバーで、光らせる数（0 秒で 1 つ、59 秒で 60 個）
     public static func litCount(second s: Int) -> Int { min(60, max(0, s) + 1) }
 }
+
+/// リングスイープ：明るい点が 1 秒で 1 周する。真上を通る瞬間が秒の頭
+extension StudioMath {
+    /// 尾の長さ（60 点のうち）
+    static let tail = 20.0
+
+    /// 点 index（0 が真上）の明るさ 0〜1。ms は秒の頭からの経過
+    public static func sweepLevel(index: Int, ms: Double) -> Double {
+        let head = ms / 1000 * 60
+        let d = (head - Double(index)).truncatingRemainder(dividingBy: 60)
+        let behind = d < 0 ? d + 60 : d
+        return behind < tail ? pow(1 - behind / tail, 1.6) : 0
+    }
+}
