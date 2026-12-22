@@ -82,6 +82,27 @@ elif kind == 'B':
     use(o, mat('ball', lin('#FF1E0E'), .25, emit=1.1, coat=.6))
     area((-2, 2.4, 3), (0, 0, 0), 1.6, 1.0, 130); area((2.4, -2, 2.2), (0, 0, 0), .6, 1.8, 25, (.7, .8, 1))
     cam((0, 0, 6), (0, 0, 0), 2.16)
+elif kind[0] in 'MN':
+    # B の輪に日時計を重ねる。
+    # M 影の針：輪の中に立てた赤い針の影が、真上の切れ目をぴったり通り抜ける
+    # N 光の針：真上からの光が切れ目を通り、輪の影の中に 1 本の光の針を落とす。中心に赤い点
+    ground, ringcol, amb, sun = {'1': ('#F3E9DC', '#FFFFFF', .30, 6.0), '2': ('#34478A', '#FFF7EA', .40, 7.5)}[kind[1]]
+    sc.view_settings.view_transform = 'Khronos PBR Neutral'; sc.view_settings.look = 'None'
+    world((.34, .48, 1), amb)
+    use(box((0, 0, -.5), (12, 12, 1)), mat('ground', lin(ground), .7))
+    h = .20 if kind[0] == 'M' else .26
+    gap = .25 if kind[0] == 'M' else .20
+    ring = cyl(.74, h, h/2, 512); cut(ring, cyl(.48, 1, h/2, 512)); cut(ring, box((0, .62, h/2), (gap, .6, 1)))
+    bevel(ring, .035, 8); use(ring, mat('ring', lin(ringcol), .42, coat=.25))
+    red = mat('red', lin('#FF1E0E'), .3, coat=.6)
+    d = bpy.data.lights.new('sun', 'SUN'); d.energy = sun; d.angle = math.radians(.7); d.color = (1, .91, .77)
+    o = bpy.data.objects.new('sun', d); sc.collection.objects.link(o)
+    if kind[0] == 'M':
+        fin = box((0, -.17, .245), (.16, .36, .49)); bevel(fin, .02); use(fin, red); ray = (0, .9, -.62)
+    else:
+        hub = cyl(.085, .10, .05, 128); bevel(hub, .02); use(hub, red); ray = (0, -.9, -.40)
+    o.rotation_euler = Vector(ray).to_track_quat('-Z', 'Y').to_euler()
+    cam((0, 0, 6), (0, 0, 0), 2.16)
 else:
     # ガラスのコロン：2 つのガラスの粒が、奥の地平線の光をそれぞれの中に映す
     world((.6, .8, 1), .35)
