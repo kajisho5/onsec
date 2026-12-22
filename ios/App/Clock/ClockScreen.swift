@@ -10,6 +10,7 @@ struct ClockScreen: View {
     let zones: ZoneStore
     let store: AppearanceStore
     let battery: BatteryMonitor
+    let stopwatch: StopwatchStore
     let orientation: OrientationLock
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -33,8 +34,16 @@ struct ClockScreen: View {
             GeometryReader { geo in
                 let narrow = geo.size.width <= 720
                 let panelBottom = narrow
+                // 広い画面（iPad、開いた折りたたみ）では、時計とストップウォッチを並べる。狭い画面では切り替える
+                let roomy = min(geo.size.width, geo.size.height) >= OrientationLock.rotateMaxSide
+                let watchOpen = stopwatch.isOpen && !panelOpen
                 if let fold = Fold.read(geo) {
                     folded(fold, look: look, size: geo.size, safe: safe)
+                } else if watchOpen && !roomy {
+                    stopwatchPage(look: look, safe: safe)
+                        .transition(.move(edge: .trailing))
+                } else if watchOpen {
+                    withStopwatch(look: look, size: geo.size, safe: safe)
                 } else if panelOpen && panelBottom {
                     VStack(spacing: 0) {
                         stage(look: look, size: CGSize(width: geo.size.width, height: geo.size.height * 0.38), safe: safe, bottomPanel: true)
@@ -52,6 +61,7 @@ struct ClockScreen: View {
                     }
                 }
             }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: stopwatch.isOpen)
             .ignoresSafeArea()
         }
         .background(
@@ -77,6 +87,75 @@ struct ClockScreen: View {
             panelOpen = false
             hideSoon()
         })
+    }
+
+    // MARK: ストップウォッチ
+
+    private func openStopwatch(_ open: Bool) {
+        stopwatch.isOpen = open
+        idleTask?.cancel()
+        idle = true
+    }
+
+    /// 狭い画面（iPhone）：全画面のストップウォッチ。右へ払うか「時計にもどる」で時計に戻る
+    private func stopwatchPage(look: Appearance, safe: EdgeInsets) -> some View {
+        let side = max(20, safe.leading, safe.trailing)
+        let b = battery.reading.flatMap { $0.isLow || batteryAlways ? $0 : nil }
+        return StopwatchView(
+            store: stopwatch, time: time, zone: zones.zone, look: look, metrics: metrics, fullScreen: true,
+            insets: EdgeInsets(top: max(16, safe.top), leading: side, bottom: max(20, safe.bottom), trailing: side),
+            battery: b, onClose: { openStopwatch(false) }
+        )
+        // 小窓の元になる層は、いつも画面の中に置いておく
+        .overlay(alignment: .topTrailing) { PipHost().frame(width: 2, height: 2).opacity(0.01).allowsHitTesting(false) }
+        .simultaneousGesture(swipe { dx in if dx > 0 { openStopwatch(false) } })
+    }
+
+    /// 広い画面：時計が 2/3、ストップウォッチが 1/3。横向きは右、縦向きは下に置く
+    private func withStopwatch(look: Appearance, size: CGSize, safe: EdgeInsets) -> some View {
+        let side = size.width > size.height
+        let paneSize = side
+            ? CGSize(width: size.width / 3, height: size.height)
+            : CGSize(width: size.width, height: size.height * 0.38)
+        let clockSize = side
+            ? CGSize(width: size.width - paneSize.width, height: size.height)
+            : CGSize(width: size.width, height: size.height - paneSize.height)
+        let clockSafe = EdgeInsets(
+            top: safe.top, leading: safe.leading, bottom: side ? safe.bottom : 0, trailing: side ? 0 : safe.trailing
+        )
+        let clock = stage(look: look, size: clockSize, safe: clockSafe, bottomPanel: !side)
+            .frame(width: clockSize.width, height: clockSize.height)
+        let pane = stopwatchPane(look: look, safe: EdgeInsets(
+            top: side ? safe.top : 0, leading: side ? 0 : safe.leading, bottom: safe.bottom, trailing: safe.trailing
+        ))
+        .frame(width: paneSize.width, height: paneSize.height)
+        .overlay(alignment: side ? .leading : .top) {
+            Rectangle().fill(Palette(look).sub.opacity(0.35)).frame(width: side ? 1 : nil, height: side ? nil : 1)
+        }
+        return Group {
+            if side {
+                HStack(spacing: 0) { clock; pane }
+            } else {
+                VStack(spacing: 0) { clock; pane }
+            }
+        }
+    }
+
+    /// 時計と並べるストップウォッチ
+    private func stopwatchPane(look: Appearance, safe: EdgeInsets) -> some View {
+        StopwatchView(
+            store: stopwatch, time: time, zone: zones.zone, look: look, metrics: metrics, fullScreen: false,
+            insets: EdgeInsets(top: max(20, safe.top), leading: max(24, safe.leading), bottom: max(24, safe.bottom), trailing: max(24, safe.trailing)),
+            battery: nil, onClose: { openStopwatch(false) }
+        )
+    }
+
+    /// 横に払う動き。縦に払ったとき（記録の一覧を送るとき）は何もしない
+    private func swipe(_ done: @escaping (Double) -> Void) -> some Gesture {
+        DragGesture(minimumDistance: 40).onEnded { v in
+            let dx = v.translation.width, dy = v.translation.height
+            if abs(dx) > 80, abs(dx) > abs(dy) * 2 { done(dx) }
+        }
     }
 
     // MARK: 半分だけ開いた折りたたみ
@@ -108,6 +187,8 @@ struct ClockScreen: View {
         let lower = Group {
             if panelOpen {
                 panel.padding(secondSafe).background(UI.bg)
+            } else if stopwatch.isOpen {
+                stopwatchPane(look: look, safe: secondSafe)
             } else {
                 analogPane(look: look, safe: secondSafe)
             }
@@ -225,8 +306,12 @@ struct ClockScreen: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { toggleChrome() }
+            // 狭い画面では、左へ払うとストップウォッチに切り替わる
+            .simultaneousGesture(swipe { dx in
+                if dx < 0, !panelOpen, !foldedPane, !stopwatch.isOpen, min(size.width, size.height) < OrientationLock.rotateMaxSide { openStopwatch(true) }
+            })
 
-            tools(narrow: narrow, safe: safe, bottomPanel: bottomPanel, canRotate: min(size.width, size.height) < OrientationLock.rotateMaxSide && !foldedPane)
+            tools(narrow: narrow, short: size.width < 900, safe: safe, bottomPanel: bottomPanel, canRotate: min(size.width, size.height) < OrientationLock.rotateMaxSide && !foldedPane)
                 .opacity(idle && !panelOpen ? 0 : 1)
                 .allowsHitTesting(!(idle && !panelOpen))
 
@@ -286,10 +371,11 @@ struct ClockScreen: View {
         .frame(minHeight: 36)
     }
 
-    private func tools(narrow: Bool, safe: EdgeInsets, bottomPanel: Bool, canRotate: Bool) -> some View {
+    /// short：日付の行とぶつからないよう、短い言葉のボタンにする
+    private func tools(narrow: Bool, short: Bool, safe: EdgeInsets, bottomPanel: Bool, canRotate: Bool) -> some View {
         HStack(spacing: 8) {
             if ClockPip.shared.isSupported {
-                ToolButton(title: L("フロート表示", "Float"), small: false, floatIcon: true) { toggleFloat() }
+                ToolButton(title: short ? L("フロート", "Float") : L("フロート表示", "Float"), small: false, floatIcon: true) { toggleFloat() }
                     .disabled(floatBusy)
             }
             if orientation.isAvailable && canRotate {
@@ -298,7 +384,11 @@ struct ClockScreen: View {
                     hideSoon()
                 }
             }
-            ToolButton(title: L("見た目", "Appearance"), small: false) {
+            if !stopwatch.isOpen && !panelOpen {
+                ToolButton(title: short ? L("計測", "Timer") : L("ストップウォッチ", "Stopwatch"), small: false) { openStopwatch(true) }
+                    .accessibilityLabel(L("ストップウォッチ", "Stopwatch"))
+            }
+            ToolButton(title: short ? L("見た目", "Look") : L("見た目", "Appearance"), small: false) {
                 panelOpen.toggle()
                 if panelOpen {
                     idleTask?.cancel()

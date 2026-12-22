@@ -22,6 +22,18 @@ enum DebugHarness {
 
     static var floatTest: Bool { UserDefaults.standard.bool(forKey: "onsecFloatTest") }
 
+    /// 起動引数 `-onsecStopwatchDemo running|stopped`：ストップウォッチを、記録の入った状態で開く（画面写真用。保存はしない）
+    static func stopwatchDemo(now: Double) -> Stopwatch? {
+        guard let kind = UserDefaults.standard.string(forKey: "onsecStopwatchDemo") else { return nil }
+        let mono = TimeService.mono(), ago = 202_700.0
+        var w = Stopwatch()
+        w.start(mono: mono - ago, wall: Date().timeIntervalSince1970 * 1000 - ago, clockMs: now - ago, trusted: true)
+        w.lap(mono: mono - ago + 94_500, clockMs: now - ago + 94_500, trusted: true)
+        w.lap(mono: mono - ago + 151_200, clockMs: now - ago + 151_200, trusted: false)
+        if kind == "stopped" { w.stop(mono: mono, clockMs: now, trusted: true) }
+        return w
+    }
+
     static func log(_ s: String) {
         FileHandle.standardError.write(Data("onsec-debug \(s)\n".utf8))
     }

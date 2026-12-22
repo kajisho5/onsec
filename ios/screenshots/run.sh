@@ -44,11 +44,11 @@ boot() { xcrun simctl boot "$1" 2>/dev/null || true; step "起動待ち $1"; lim
 start_device() { boot "$1"; lim 60 xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 || true; }
 start_device "$iphone"
 
-run_app() { # 端末 ログ名 向き 見た目
-  local dev="$1" name="$2" orient="$3" look="$4"
+run_app() { # 端末 ログ名 向き 見た目 [ストップウォッチの状態 running / stopped]
+  local dev="$1" name="$2" orient="$3" look="$4" watch="${5:-}"
   local json
   json="$(python3 -c "import json,sys,base64; print(base64.b64encode(json.dumps(json.load(open(sys.argv[1]))[sys.argv[2]]).encode()).decode())" "$here/appearances.json" "$look")"
-  launch "$dev" "$out/logs/$name.log" -onsec.orientation "$orient" -onsecAppearance "$json"
+  launch "$dev" "$out/logs/$name.log" -onsec.orientation "$orient" -onsecAppearance "$json" ${watch:+-onsecStopwatchDemo "$watch"}
 }
 
 # 起動。起きたばかりの端末は起動を受け付けないことがあるので、3回まで間をあけてやり直す。
@@ -93,10 +93,10 @@ grep 'onsec-debug state' "$out/logs/smoke.log" | tail -1 | grep -q '"synced":tru
 
 # 2) 画面写真（shots.txt のうち、その端末のぶんだけを撮る）
 shots() { # 種類（iphone / ipad） 端末
-grep -v '^#' "$here/shots.txt" | while read -r kind name orient look; do
+grep -v '^#' "$here/shots.txt" | while read -r kind name orient look watch; do
   [ "$kind" = "$1" ] || continue
   dev="$2"
-  run_app "$dev" "$kind-$name" "$orient" "$look"
+  run_app "$dev" "$kind-$name" "$orient" "$look" "$watch"
   wait_ready "$out/logs/$kind-$name.log" 90 || { echo "$kind $name: 画面が開きませんでした"; exit 1; }
   sleep 2
   mkdir -p "$out/shots/$kind"
