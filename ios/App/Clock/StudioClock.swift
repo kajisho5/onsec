@@ -15,39 +15,51 @@ struct StudioClock: View {
     let trustSeconds: Bool
     /// 数字 1 文字と「:」の幅。数字は 1 桁ずつ同じ幅の枠に置く（幅がそろっていない書体でも、数字が左右に動かない）
     let metrics: DigitMetrics
+    /// 出している地域と、デュアルゾーンの 2 つめの地域
+    let primary: TimeZone
+    let second: TimeZone
 
     var body: some View {
         GeometryReader { geo in
             let palette = Palette(look)
-            let d = TimeFormat.digits(parts, look.hourFormat)
-            let hour = String(d.digits[0..<2]).trimmingCharacters(in: .whitespaces)
-            let minute = String(d.digits[2..<4])
-            let second = trustSeconds ? String(d.digits[4..<6]) : "--"
             let ms = nowMs - (nowMs / 1000).rounded(.down) * 1000
-            let tc = look.studioFace == .timecode ? Timecode(msOfDay: Timecode.msOfDay(parts, ms: ms), rate: look.timecodeRate) : nil
+            let tc = look.studioFace.showsTimecode ? Timecode(msOfDay: Timecode.msOfDay(parts, ms: ms), rate: look.timecodeRate) : nil
             let frac = trustSeconds ? StudioMath.fraction(ms: ms, digits: look.msDigits)
                 : StudioMath.unknownFraction(digits: look.msDigits)
             let lit = trustSeconds ? StudioMath.litCount(second: parts.s) : 0
-            let t = Texts(period: d.period, hour: hour, minute: minute, second: second, fraction: frac)
+            let t = texts(parts, fraction: frac)
+            // タイムコードはいつも 24 時間表示。番号は SMPTE の数え方のまま出す
+            let code = tc.map { c in
+                Texts(period: "", hour: TimeFormat.pad2(trustSeconds ? c.h : parts.h), minute: TimeFormat.pad2(trustSeconds ? c.m : parts.mi),
+                      second: trustSeconds ? TimeFormat.pad2(c.s) : "--", fraction: trustSeconds ? TimeFormat.pad2(c.f) : "--")
+            } ?? t
             switch look.studioFace {
             case .ring: ring(geo.size, t, lit: lit, ms: ms, palette: palette)
             case .bar: bar(geo.size, t, lit: lit, palette: palette)
             case .timecode:
-                // タイムコードはいつも 24 時間表示。番号は SMPTE の数え方のまま出す
-                let code = tc.map { c in
-                    Texts(period: "", hour: TimeFormat.pad2(trustSeconds ? c.h : parts.h), minute: TimeFormat.pad2(trustSeconds ? c.m : parts.mi),
-                          second: trustSeconds ? TimeFormat.pad2(c.s) : "--", fraction: trustSeconds ? TimeFormat.pad2(c.f) : "--")
-                } ?? t
                 if geo.size.height > geo.size.width * DigitalLayout.portraitRatio {
                     stackedTimecode(geo.size, code, palette: palette)
                 } else {
                     timecode(geo.size, code, palette: palette)
                 }
+            case .led: ledRing(geo.size, t, lit: lit, palette: palette)
+            case .dual: dual(geo.size, t, code: code, palette: palette)
+            case .backtime: backtime(geo.size, t, palette: palette)
+            case .zones: zones(geo.size, t, palette: palette)
             }
         }
     }
 
-    private struct Texts {
+    /// 時・分・秒の文字
+    func texts(_ parts: TimeParts, fraction: String = "") -> Texts {
+        let d = TimeFormat.digits(parts, look.hourFormat)
+        return Texts(
+            period: d.period, hour: String(d.digits[0..<2]).trimmingCharacters(in: .whitespaces), minute: String(d.digits[2..<4]),
+            second: trustSeconds ? String(d.digits[4..<6]) : "--", fraction: fraction
+        )
+    }
+
+    struct Texts {
         var period: String, hour: String, minute: String, second: String, fraction: String
     }
 
@@ -56,7 +68,7 @@ struct StudioClock: View {
     }
 
     /// 数字の並び。1 桁ずつ、いちばん広い数字の幅の枠に置く。空白の桁は幅だけ取る
-    private func digits(_ s: String, _ size: CGFloat, _ p: Palette) -> some View {
+    func digits(_ s: String, _ size: CGFloat, _ p: Palette) -> some View {
         HStack(alignment: .lastTextBaseline, spacing: 0) {
             ForEach(Array(s.enumerated()), id: \.offset) { _, c in
                 Text(c == " " ? "0" : String(c))
@@ -69,7 +81,7 @@ struct StudioClock: View {
     }
 
     /// 「:」。デジタルと同じく太さ 400 で、「:」の幅の枠に置く
-    private func sep(_ size: CGFloat, _ p: Palette) -> some View {
+    func sep(_ size: CGFloat, _ p: Palette) -> some View {
         Text(":").font(font(size, weight: 400)).foregroundStyle(p.separator)
             .fixedSize()
             .frame(width: metrics.sepEm * size)
@@ -87,7 +99,7 @@ struct StudioClock: View {
     /// 秒とフレームの間。ノンドロップは「:」、ドロップフレームは「;」。
     /// 「;」のない書体（7 セグなど）では、同じ意味で使われる「.」にする
     @ViewBuilder
-    private func frameSep(_ size: CGFloat, _ p: Palette, lift: Bool) -> some View {
+    func frameSep(_ size: CGFloat, _ p: Palette, lift: Bool) -> some View {
         if !look.timecodeRate.dropFrame {
             sep(size, p)
         } else if FontRegistry.has(";", in: FontRegistry.shared.font(look.font, weight: 400, size: 20)) {
@@ -100,7 +112,7 @@ struct StudioClock: View {
     }
 
     @ViewBuilder
-    private func period(_ s: String, size: CGFloat, _ p: Palette) -> some View {
+    func period(_ s: String, size: CGFloat, _ p: Palette) -> some View {
         if !s.isEmpty {
             Text(s).font(.system(size: size * 0.3, weight: .semibold)).foregroundStyle(p.sub)
                 .lineLimit(1).fixedSize()
@@ -109,7 +121,7 @@ struct StudioClock: View {
     }
 
     /// AM/PM・午前/午後の幅（数字の大きさに対する割合）
-    private var periodEm: Double { DigitalLayout.periodEm(look.hourFormat) }
+    var periodEm: Double { DigitalLayout.periodEm(look.hourFormat) }
     /// 秒の下の桁の幅（「.」を含む。数字の大きさに対する割合）
     private func fractionEm(_ count: Int) -> Double {
         count == 0 ? 0 : metrics.sepEm + Double(count) * metrics.digitEm
@@ -178,6 +190,36 @@ struct StudioClock: View {
             dot(i, r, side * (0.011 + 0.01 * k), 0.13 + 0.87 * k)
             dot(i, r * 0.885, side * 0.0055, i < lit ? 0.85 : 0.15)
         }
+    }
+
+    /// LED スタジオ：同じ大きさの 60 点の輪と、その外側でいつも光る 12 点。中に 7 セグの 時:分 と 秒
+    private func ledRing(_ size: CGSize, _ t: Texts, lit: Int, palette p: Palette) -> some View {
+        let side = min(size.width, size.height)
+        let hm = min(side * 0.21, side * 0.7 / (4 * metrics.digitEm + metrics.sepEm + periodEm))
+        return ZStack {
+            Canvas { ctx, sz in
+                let dot = side * 0.0135
+                func fill(_ i: Int, _ r: CGFloat, _ opacity: Double) {
+                    let a = Double(i) / 60 * 2 * .pi - .pi / 2
+                    let rect = CGRect(x: sz.width / 2 + r * cos(a) - dot, y: sz.height / 2 + r * sin(a) - dot, width: dot * 2, height: dot * 2)
+                    ctx.fill(Path(ellipseIn: rect), with: .color(p.digit.opacity(opacity)))
+                }
+                for i in 0..<60 {
+                    fill(i, side * 0.435, i < lit ? 1 : 0.14)
+                    if i % 5 == 0 { fill(i, side * 0.48, trustSeconds ? 1 : 0.14) }
+                }
+            }
+            VStack(spacing: side * 0.045) {
+                HStack(spacing: 0) {
+                    period(t.period, size: hm, p)
+                    digits(t.hour, hm, p)
+                    sep(hm, p)
+                    digits(t.minute, hm, p)
+                }
+                digits(t.second, hm * 0.66, p)
+            }
+        }
+        .frame(width: size.width, height: size.height)
     }
 
     // MARK: 大きな数字と 60 目盛りのバー

@@ -196,14 +196,16 @@ struct AppearancePanel: View {
     private var studioRows: some View {
         row(L("レイアウト", "Style")) {
             Picker(L("レイアウト", "Style"), selection: Binding(get: { a.studioFace }, set: { v in set { $0.studioFace = v } })) {
-                Text(L("リング", "Ring")).tag(StudioFace.ring)
-                Text(L("バー", "Bar")).tag(StudioFace.bar)
-                Text(L("タイムコード", "Timecode")).tag(StudioFace.timecode)
+                ForEach(StudioFace.allCases, id: \.self) { Text($0.label).tag($0) }
             }
-            .pickerStyle(.segmented).fixedSize()
-            Spacer(minLength: 0)
+            .pickerStyle(.menu).tint(UI.text).frame(maxWidth: .infinity, alignment: .leading)
         }
-        if a.studioFace == .timecode {
+        if a.studioFace == .zones {
+            zoneRow
+            secondZoneRow
+        } else if a.studioFace == .led {
+            note(L("フォントは7セグ固定。数字のカラーが標準のときはLEDレッドで表示し、変更するとその色になります", "Uses the 7-segment font. Digits are LED red until you change the digit color"))
+        } else if a.studioFace.showsTimecode {
             row(L("フレームレート", "Frame rate")) {
                 Picker(L("フレームレート", "Frame rate"), selection: Binding(get: { a.timecodeRate }, set: { v in set { $0.timecodeRate = v } })) {
                     ForEach(TimecodeRate.allCases, id: \.self) { Text($0.label).tag($0) }
@@ -213,7 +215,7 @@ struct AppearancePanel: View {
             note(a.timecodeRate.dropFrame
                 ? L("SMPTEドロップフレーム。0時起点のタイムオブデイで、規格上、実時刻との差が最大 約0.15秒生じます", "SMPTE drop-frame time of day, counted from midnight. By design it can differ from real time by up to about 0.15 s")
                 : L("SMPTEノンドロップフレーム。0時起点のタイムオブデイです", "SMPTE non-drop time of day, counted from midnight"))
-        } else {
+        } else if a.studioFace.hasFraction {
             fractionRows
         }
     }
@@ -410,6 +412,20 @@ struct AppearancePanel: View {
         return row(L("タイムゾーン", "Time zone")) {
             Picker(L("タイムゾーン", "Time zone"), selection: Binding(get: { zones.choice }, set: { zones.set($0) })) {
                 Text(L("端末の設定（\(Zone.label(.current, at: now))）", "This device (\(Zone.label(.current, at: now)))")).tag(Zone.device)
+                ForEach(Zone.fixed, id: \.self) { z in Text(Zone.label(TimeZone(identifier: z)!, at: now)).tag(z) }
+                Section(L("その他の地域", "Other regions")) {
+                    ForEach(Zone.others(), id: \.self) { z in Text(z.replacingOccurrences(of: "_", with: " ")).tag(z) }
+                }
+            }
+            .pickerStyle(.menu).tint(UI.text).frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// デュアルゾーンの 2 つめの地域
+    private var secondZoneRow: some View {
+        let now = Date()
+        return row(L("サブゾーン", "Second zone")) {
+            Picker(L("サブゾーン", "Second zone"), selection: Binding(get: { zones.secondChoice }, set: { zones.setSecond($0) })) {
                 ForEach(Zone.fixed, id: \.self) { z in Text(Zone.label(TimeZone(identifier: z)!, at: now)).tag(z) }
                 Section(L("その他の地域", "Other regions")) {
                     ForEach(Zone.others(), id: \.self) { z in Text(z.replacingOccurrences(of: "_", with: " ")).tag(z) }

@@ -34,3 +34,11 @@ iphone 34-tone landscape standard tone
 iphone 35-lipsync landscape standard lipsync
 iphone 36-lipsync-portrait portrait standard lipsync
 iphone 37-shape-timecode landscape timecode-df shape
+iphone 38-led landscape face-led
+iphone 39-led-portrait portrait face-led
+iphone 40-dual landscape face-dual
+iphone 41-dual-portrait portrait face-dual
+iphone 42-backtime landscape face-backtime
+iphone 43-backtime-portrait portrait face-backtime
+iphone 44-zones landscape face-zones
+iphone 45-zones-portrait portrait face-zones

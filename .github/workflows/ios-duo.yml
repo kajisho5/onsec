@@ -1,10 +1,9 @@
 # iPhone Duo（折りたたみ）のシミュレーターでアプリを開き、画面写真を撮って崩れを調べる（scripts/ios_duo_shots.sh）。
+# 1 回に 40 分以上かかるので、プルリクエストのたびには動かさない。App Store に出す前と、折りたたみの並べ方を変えたときに手で動かす。
 # 調べるための道具。App Store 用の画面写真と動作確認は ios-sim が受け持つ。
 name: ios-duo
 
 on:
-  pull_request:
-    paths: [".github/workflows/ios-duo.yml", "scripts/ios_duo_shots.sh", "ios/App/**"]
   workflow_dispatch:
 
 concurrency:

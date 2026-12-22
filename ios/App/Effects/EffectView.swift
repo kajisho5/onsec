@@ -136,6 +136,13 @@ final class EffectRenderer: NSObject, @preconcurrency MTKViewDelegate {
             nc.addObserver(forName: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.updateRunning() }
             },
+            // 端末が熱くなったら背景を軽くし、冷めたら戻す
+            nc.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.resetMeasure(quiet: 2)
+                    self?.updateRunning()
+                }
+            },
         ]
         updateRunning()
     }
@@ -172,8 +179,9 @@ final class EffectRenderer: NSObject, @preconcurrency MTKViewDelegate {
         let on = !failed && settings.id != "none" && settings.strength > 0 && !background && !still
         // 止まった絵が、動き出す前の何もない絵にならないようにする
         if still, t == 0 { t = 20 }
-        // 省電力のときは 30。ふだんは画面のいちばん速い描き替え（ProMotion なら 120）
-        view.preferredFramesPerSecond = settings.lowPower ? 30 : ScreenRate.max
+        // 省電力のときと、端末が熱いときは 30（slow）。ふだんは画面のいちばん速い描き替え（ProMotion なら 120）。
+        // 熱いまま描き続けると、端末が画面全体の描き替えを遅くして、時計の数字まで飛び飛びになる
+        view.preferredFramesPerSecond = slow ? 30 : ScreenRate.max
         if on {
             if view.isPaused { lastNow = nil; resetMeasure(quiet: 2) }
             view.isPaused = false
@@ -183,6 +191,11 @@ final class EffectRenderer: NSObject, @preconcurrency MTKViewDelegate {
             lastNow = nil
             view.draw()
         }
+    }
+
+    /// 30 fps に落として描くか
+    private var slow: Bool {
+        settings.lowPower || [.serious, .critical].contains(ProcessInfo.processInfo.thermalState)
     }
 
     private func resetMeasure(quiet: Double) {
@@ -254,7 +267,7 @@ final class EffectRenderer: NSObject, @preconcurrency MTKViewDelegate {
     private func checkLoad(_ n: CFTimeInterval, def: EffectDef, particles: Int) {
         guard (n - windowStart) * 1000 >= 3000, count >= 10 else { return }
         let avg = sumInterval / Double(count)
-        if avg > EffectClock.slowLimitMs(lowPower: settings.lowPower) {
+        if avg > EffectClock.slowLimitMs(lowPower: slow) {
             if def.points, let to = EffectClock.reducedParticles(particles) {
                 particleOverride = to
                 onReduce(L("負荷軽減：パーティクル数を \(Self.count(particles)) → \(Self.count(to)) に変更しました", "Running slowly, so particles were reduced from \(Self.count(particles)) to \(Self.count(to))"))

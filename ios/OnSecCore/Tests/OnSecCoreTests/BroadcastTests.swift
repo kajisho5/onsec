@@ -109,3 +109,32 @@ import Testing
         #expect(StudioMath.sweepLevel(index: 30, ms: 500) == 1)
     }
 }
+
+@Suite struct StudioFaceTests {
+    private func parts(_ h: Int, _ m: Int, _ s: Int) -> TimeParts { TimeParts(y: 2026, mo: 12, d: 22, wd: 2, h: h, mi: m, s: s) }
+
+    @Test func 正時までの残り() {
+        let a = Backtime(parts(19, 46, 7))
+        #expect(a.minutes == 13 && a.seconds == 53 && a.targetHour == 20)
+        let zero = Backtime(parts(20, 0, 0))
+        #expect(zero.minutes == 0 && zero.seconds == 0 && zero.targetHour == 20)
+        let next = Backtime(parts(23, 0, 1))
+        #expect(next.minutes == 59 && next.seconds == 59 && next.targetHour == 0)
+    }
+
+    @Test func LEDは標準の色のときだけ赤くする() {
+        var a = Appearance.default
+        #expect(a.rendered == a)
+        a.display = .studio
+        a.studioFace = .led
+        #expect(a.rendered.digit == Appearance.ledRed && a.rendered.font == .bundled("DSEG7"))
+        a.digit = "#3DFF6E"
+        #expect(a.rendered.digit == "#3DFF6E")
+    }
+
+    @Test func 地域の短い名前() {
+        #expect(Zone.city(TimeZone(identifier: "Asia/Tokyo")!) == "TOKYO")
+        #expect(Zone.city(TimeZone(identifier: "America/New_York")!) == "NEW YORK")
+        #expect(Zone.city(TimeZone(identifier: "UTC")!) == "UTC")
+    }
+}

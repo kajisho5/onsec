@@ -109,7 +109,7 @@
       "promotionalText": "時刻サーバーと同期した時刻を全画面で表示。同期誤差を ms 単位で確認できる、現場のためのクロックです。",
       "supportUrl": "https://onsec.seventh-well.com/support/",
       "marketingUrl": "https://onsec.seventh-well.com/about/",
-      "whatsNew": "・操作画面と表示設定を刷新。設定中も時計を確認できます\n・ストップウォッチを追加。経過時間とともに、スタート・ラップ・ストップの実時刻を記録します\n・アナログとスタジオの表示サイズを拡大。縦向きのタイムコードを大型化\n・標準フォントを変更し、視認性を改善\n・アプリアイコンを刷新\n・タイムコードを SMPTE 形式（ドロップフレーム対応）に変更\n・時報トーン、リップシンク用スケール、リングスイープを追加\n・画面のリフレッシュレートに合わせ、表示タイミングの精度を改善"
+      "whatsNew": "・操作画面と表示設定を刷新。設定中も時計を確認できます\n・ストップウォッチを追加。経過時間とともに、スタート・ラップ・ストップの実時刻を記録します\n・アナログとスタジオの表示サイズを拡大。縦向きのタイムコードを大型化\n・標準フォントを変更し、視認性を改善\n・アプリアイコンを刷新\n・タイムコードを SMPTE 形式（ドロップフレーム対応）に変更\n・時報トーン、リップシンク用スケール、リングスイープを追加\n・スタジオに4つのレイアウトを追加（LEDスタジオ、時刻とタイムコードの同時表示、正時カウントダウン、2地域の同時表示）\n・画面のリフレッシュレートに合わせ、表示タイミングの精度を改善"
     },
     "en-US": {
       "name": "onsec",
@@ -120,7 +120,7 @@
       "promotionalText": "Your local time, synced to the second, full screen, with its error shown in milliseconds.",
       "supportUrl": "https://onsec.seventh-well.com/en/support/",
       "marketingUrl": "https://onsec.seventh-well.com/en/about/",
-      "whatsNew": "- Redesigned controls and display settings; the clock stays visible while you adjust it\n- New stopwatch: along with the elapsed time, it logs the time of day of every start, lap and stop\n- Larger analog and studio faces, and a large stacked timecode in portrait\n- New default typeface for better legibility\n- New app icon\n- Timecode is now SMPTE HH:MM:SS:FF, with drop-frame support\n- New time-signal tones, a lip-sync scale and a ring that sweeps once a second\n- Drawing now follows the actual refresh rate of the screen, for more accurate timing"
+      "whatsNew": "- Redesigned controls and display settings; the clock stays visible while you adjust it\n- New stopwatch: along with the elapsed time, it logs the time of day of every start, lap and stop\n- Larger analog and studio faces, and a large stacked timecode in portrait\n- New default typeface for better legibility\n- New app icon\n- Timecode is now SMPTE HH:MM:SS:FF, with drop-frame support\n- New time-signal tones, a lip-sync scale and a ring that sweeps once a second\n- Four new studio layouts: LED studio, clock with timecode, countdown to the hour, and dual time zones\n- Drawing now follows the actual refresh rate of the screen, for more accurate timing"
     }
   },
   "screenshots": {

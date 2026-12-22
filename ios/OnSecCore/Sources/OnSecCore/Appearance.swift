@@ -76,8 +76,29 @@ public enum Transition: String, CaseIterable, Sendable {
 
 public enum DisplayMode: String, Sendable { case digital, analog, studio }
 
-/// スタジオ（デジタルのスタジオ時計）の見た目：60点の輪、目盛りのバー、タイムコード風
-public enum StudioFace: String, Sendable, CaseIterable { case ring, bar, timecode }
+/// スタジオ（デジタルのスタジオ時計）の見た目
+public enum StudioFace: String, Sendable, CaseIterable {
+    /// 60 点の輪、目盛りのバー、タイムコード
+    case ring, bar, timecode
+    /// LED の輪と 7 セグ、実時刻とタイムコード、正時までの残り、2 つの地域
+    case led, dual, backtime, zones
+
+    public var label: String {
+        switch self {
+        case .ring: L("リング", "Ring")
+        case .bar: L("バー", "Bar")
+        case .timecode: L("タイムコード", "Timecode")
+        case .led: L("LEDスタジオ", "LED studio")
+        case .dual: L("デュアル（時刻＋TC）", "Dual (clock + TC)")
+        case .backtime: L("正時カウントダウン", "Countdown to the hour")
+        case .zones: L("デュアルゾーン", "Dual zone")
+        }
+    }
+
+    public var showsTimecode: Bool { self == .timecode || self == .dual }
+    /// 秒以下の桁を選べるか
+    public var hasFraction: Bool { self == .ring || self == .bar }
+}
 /// 秒針の動き：1秒ごと（正しい秒の瞬間に1目盛り）／なめらか
 public enum SecondMotion: String, Sendable { case tick, sweep }
 
@@ -134,7 +155,7 @@ public struct Appearance: Equatable, Sendable {
 
     /// スタジオの文字盤が毎コマ動くか
     public var studioMoves: Bool {
-        studioFace == .timecode || msDigits > 0 || (studioFace == .ring && ringMotion == .sweep)
+        studioFace.showsTimecode || (studioFace.hasFraction && msDigits > 0) || (studioFace == .ring && ringMotion == .sweep)
     }
 
     /// エフェクトの色（指定がなければ数字の色）

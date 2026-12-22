@@ -28,7 +28,7 @@ struct ClockScreen: View {
     private static let idleSeconds: Double = 4
 
     var body: some View {
-        let look = store.appearance
+        let look = store.appearance.rendered
         // カメラ部分（Dynamic Island）や角の丸みの幅は、安全な領域を無視する前の外側で読む
         // （ignoresSafeArea の内側の GeometryReader では、いつも 0 になる）
         GeometryReader { outer in
@@ -83,7 +83,7 @@ struct ClockScreen: View {
             if DebugHarness.open == "lipsync" { lipSync = true } else if DebugHarness.open == "chrome" { idle = false } else if DebugHarness.open != nil { panelOpen = true }
             #endif
         }
-        .onChange(of: "\(look.font)|\(look.weight)") { remeasure(store.appearance) }
+        .onChange(of: "\(look.font)|\(look.weight)") { remeasure(store.appearance.rendered) }
         .onChange(of: time.revision) { sendFloat() }
         .onChange(of: look) { sendFloat() }
         .onChange(of: zones.zone) { sendFloat() }
@@ -361,7 +361,8 @@ struct ClockScreen: View {
         case .analog: used = min(face.width, face.height)
         case .studio:
             switch look.studioFace {
-            case .ring: used = min(face.width, face.height)
+            case .ring, .led: used = min(face.width, face.height)
+            case .dual, .backtime, .zones: used = face.height * 0.95
             case .bar: used = face.height * 0.8
             case .timecode: used = face.height > face.width * DigitalLayout.portraitRatio ? face.height : face.height * 0.6
             }
@@ -391,10 +392,10 @@ struct ClockScreen: View {
         switch look.display {
         case .studio:
             everyFrame(look.studioMoves, now: now) { t in
-                StudioClock(nowMs: t, parts: TimeFormat.zoned(t, zone), look: look, trustSeconds: trust, metrics: metrics)
+                StudioClock(nowMs: t, parts: TimeFormat.zoned(t, zone), look: look, trustSeconds: trust, metrics: metrics, primary: zone, second: zones.second)
             }
                 .frame(width: face.width, height: face.height)
-                .background { if busy, look.studioFace == .ring { calm(look) } }
+                .background { if busy, look.studioFace == .ring || look.studioFace == .led { calm(look) } }
                 .accessibilityElement()
                 .accessibilityLabel(spoken)
         case .analog:
@@ -595,7 +596,7 @@ struct ClockScreen: View {
     @State private var analogLayers: ClockPip.AnalogLayers?
 
     private func floatParams() -> ClockPip.Params {
-        let a = store.appearance
+        let a = store.appearance.rendered
         let key = ClockPip.Glyphs.key(a)
         if glyphs?.key != key { glyphs = ClockPip.Glyphs.make(a) }
         if a.display == .analog, analogLayers?.key != ClockPip.AnalogLayers.key(a) { analogLayers = ClockPip.AnalogLayers.make(a) }
@@ -608,8 +609,9 @@ struct ClockScreen: View {
             // スタジオの小窓は、同じ色と書体のデジタルに、秒の下の桁を付けて出す
             display: a.display == .studio ? DisplayMode.digital.rawValue : a.display.rawValue, hourFormat: a.hourFormat.rawValue, timeZone: zones.zone,
             analogKey: analogLayers?.key ?? "", analog: analogLayers, glyphsKey: key, glyphs: glyphs,
-            fractionDigits: a.display == .studio && a.studioFace != .timecode ? a.msDigits : 0,
-            timecode: a.display == .studio && a.studioFace == .timecode ? a.timecodeRate : nil
+            fractionDigits: a.display == .studio && a.studioFace.hasFraction ? a.msDigits : 0,
+            timecode: a.display == .studio && a.studioFace.showsTimecode ? a.timecodeRate : nil,
+            backtime: a.display == .studio && a.studioFace == .backtime
         )
     }
 

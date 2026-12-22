@@ -64,5 +64,10 @@
     "@fontsource/vt323": "^5.3.1",
     "dseg": "^0.46.0",
     "hono": "^5.0.1"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.9"
+    }
   }
 }

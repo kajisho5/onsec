@@ -33,6 +33,16 @@ public enum Zone {
         return zone.localizedName(for: style, locale: Locale(identifier: japanese ? "ja" : "en")) ?? id
     }
 
+    /// 文字盤に出す短い名前（TOKYO、NEW YORK、UTC）
+    public static func city(_ zone: TimeZone) -> String {
+        let id = zone.identifier
+        if ["UTC", "Etc/UTC", "GMT"].contains(id) { return "UTC" }
+        return (id.split(separator: "/").last.map(String.init) ?? id).replacingOccurrences(of: "_", with: " ").uppercased()
+    }
+
+    /// 2 つめの地域（デュアルゾーン）の保存先。初期は UTC
+    public static let secondKey = "onsec.timeZone.second"
+
     /// 選べる地域の一覧（よく使う地域を除く）
     public static func others() -> [String] {
         TimeZone.knownTimeZoneIdentifiers.filter { !fixed.contains($0) }.sorted()

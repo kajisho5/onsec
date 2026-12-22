@@ -308,12 +308,14 @@ extension ClockPip {
         var fractionDigits = 0
         /// タイムコードを出すときのフレームレート（出さないときは nil）
         var timecode: TimecodeRate?
+        /// 時刻の代わりに、次の正時までの残りを出す
+        var backtime = false
 
         init(
             nowMs: Double, synced: Bool, attempted: Bool, errorMs: Double, syncAgeMs: Double,
             digit: UIColor, separator: UIColor, sub: UIColor, warn: UIColor, stop: UIColor, bg: UIColor, weight: Int,
             display: String, hourFormat: String, timeZone: TimeZone, analogKey: String, analog: AnalogLayers?,
-            glyphsKey: String, glyphs: Glyphs?, fractionDigits: Int = 0, timecode: TimecodeRate? = nil
+            glyphsKey: String, glyphs: Glyphs?, fractionDigits: Int = 0, timecode: TimecodeRate? = nil, backtime: Bool = false
         ) {
             self.nowMs = nowMs
             self.synced = synced
@@ -336,6 +338,7 @@ extension ClockPip {
             self.glyphs = glyphs
             self.fractionDigits = fractionDigits
             self.timecode = timecode
+            self.backtime = backtime
         }
     }
 
@@ -449,6 +452,11 @@ extension ClockPip {
         /// 時:分:秒。タイムコードのときは、その番号のまま（いつも 24 時間表示）
         private func hms(_ parts: Zoned?, hour: String?) -> String {
             if let t = timecode { return String(format: "%02d:%02d:%02d", t.h, t.m, t.s) }
+            if p?.backtime == true {
+                guard let parts, trustSeconds else { return "--:--" }
+                let b = Backtime(TimeParts(y: 0, mo: 1, d: 1, wd: 0, h: parts.h, mi: parts.mi, s: parts.s))
+                return String(format: "%02d:%02d", b.minutes, b.seconds)
+            }
             guard let parts, let hour else { return "--:--:--" }
             return "\(hour):" + String(format: "%02d:", parts.mi) + (trustSeconds ? String(format: "%02d", parts.s) : "--")
         }
@@ -458,7 +466,7 @@ extension ClockPip {
         /// 字の画像がまだ届いていないとき（開いた直後の一瞬など）だけ使う。端末の書体で描く
         func draw(in rect: CGRect) {
             let stopped = unixMs == nil
-            let format = p?.timecode != nil ? "h24" : p?.hourFormat ?? "h24"
+            let format = p?.timecode != nil || p?.backtime == true ? "h24" : p?.hourFormat ?? "h24"
             let parts = unixMs.map { Zoned($0, zone) }
             let hp = parts.map { Face.hourParts($0.h, format) }
             // 小窓には同期の状態の文を出さない。秒を信じられないとき（未同期）は秒を「--」にする
@@ -507,7 +515,7 @@ extension ClockPip {
         /// デジタルを、画面で選んだ書体の字の画像で描く。並べ方は draw(in:) と同じ
         func draw(in rect: CGRect, glyphs g: Glyphs) {
             let stopped = unixMs == nil
-            let format = p?.timecode != nil ? "h24" : p?.hourFormat ?? "h24"
+            let format = p?.timecode != nil || p?.backtime == true ? "h24" : p?.hourFormat ?? "h24"
             let parts = unixMs.map { Zoned($0, zone) }
             let hp = parts.map { Face.hourParts($0.h, format) }
             let digits = hms(parts, hour: hp?.hour)

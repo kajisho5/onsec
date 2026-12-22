@@ -447,5 +447,129 @@
     "display": "studio",
     "studioFace": "timecode",
     "timecodeRate": "25"
+  },
+  "face-led": {
+    "digit": "#E8E6E1",
+    "separator": "#8A8D90",
+    "sub": "#8A8D90",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#0B0C0D",
+    "background": {
+      "kind": "color",
+      "color": "#0B0C0D"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "Archivo"
+    },
+    "weight": 700,
+    "effect": {
+      "id": "none",
+      "strength": 0.6,
+      "speed": 1,
+      "color": null,
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide",
+    "display": "studio",
+    "studioFace": "led",
+    "timecodeRate": "29.97df"
+  },
+  "face-dual": {
+    "digit": "#E8E6E1",
+    "separator": "#8A8D90",
+    "sub": "#8A8D90",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#0B0C0D",
+    "background": {
+      "kind": "color",
+      "color": "#0B0C0D"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "Archivo"
+    },
+    "weight": 700,
+    "effect": {
+      "id": "none",
+      "strength": 0.6,
+      "speed": 1,
+      "color": null,
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide",
+    "display": "studio",
+    "studioFace": "dual",
+    "timecodeRate": "29.97df"
+  },
+  "face-backtime": {
+    "digit": "#E8E6E1",
+    "separator": "#8A8D90",
+    "sub": "#8A8D90",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#0B0C0D",
+    "background": {
+      "kind": "color",
+      "color": "#0B0C0D"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "Archivo"
+    },
+    "weight": 700,
+    "effect": {
+      "id": "none",
+      "strength": 0.6,
+      "speed": 1,
+      "color": null,
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide",
+    "display": "studio",
+    "studioFace": "backtime",
+    "timecodeRate": "29.97df"
+  },
+  "face-zones": {
+    "digit": "#E8E6E1",
+    "separator": "#8A8D90",
+    "sub": "#8A8D90",
+    "warn": "#E0A82E",
+    "stop": "#E5484D",
+    "bgColor": "#0B0C0D",
+    "background": {
+      "kind": "color",
+      "color": "#0B0C0D"
+    },
+    "font": {
+      "kind": "bundled",
+      "name": "Archivo"
+    },
+    "weight": 700,
+    "effect": {
+      "id": "none",
+      "strength": 0.6,
+      "speed": 1,
+      "color": null,
+      "particles": 20000,
+      "syncToSecond": true,
+      "lowPower": false,
+      "inFloat": false
+    },
+    "transition": "slide",
+    "display": "studio",
+    "studioFace": "zones",
+    "timecodeRate": "29.97df"
   }
 }
