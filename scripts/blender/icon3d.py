@@ -1,0 +1,91 @@
+# アプリアイコンの立体の案。使い方: blender -b -P icon3d.py -- <J|K|L> <出力.png> <大きさ> <サンプル数>
+import bpy, math, sys
+from mathutils import Vector
+kind, out, size, samples = sys.argv[sys.argv.index('--')+1:]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
+sc.cycles.samples = int(samples); sc.cycles.use_denoising = True
+sc.cycles.max_bounces = 16; sc.cycles.transmission_bounces = 16; sc.cycles.caustics_refractive = True
+sc.render.resolution_x = sc.render.resolution_y = int(size)
+sc.render.filepath = out; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGB'
+sc.view_settings.view_transform = 'AgX'
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
+def world(c, s):
+    n = w.node_tree.nodes['Background']; n.inputs[0].default_value = (*c, 1); n.inputs[1].default_value = s
+def lin(h):
+    v = [int(h[i:i+2], 16)/255 for i in (1, 3, 5)]
+    return tuple(x/12.92 if x <= .04045 else ((x+.055)/1.055)**2.4 for x in v)
+def mat(name, color, rough=.5, metal=0, trans=0, emit=0, ior=1.5, coat=0):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    p = m.node_tree.nodes['Principled BSDF'].inputs
+    p['Base Color'].default_value = (*color, 1); p['Roughness'].default_value = rough; p['Metallic'].default_value = metal
+    p['Transmission Weight'].default_value = trans; p['IOR'].default_value = ior; p['Coat Weight'].default_value = coat
+    if emit: p['Emission Color'].default_value = (*color, 1); p['Emission Strength'].default_value = emit
+    return m
+def use(o, m): o.data.materials.clear(); o.data.materials.append(m); return o
+def smooth(o):
+    for p in o.data.polygons: p.use_smooth = True
+def bevel(o, width, seg=6):
+    b = o.modifiers.new('b', 'BEVEL'); b.width = width; b.segments = seg; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(40)
+    o.modifiers.new('n', 'WEIGHTED_NORMAL')
+    smooth(o)
+def box(loc, dim):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc); o = bpy.context.object; o.scale = dim
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); return o
+def cyl(r, d, z, v=256):
+    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=d, location=(0, 0, z), vertices=v); return bpy.context.object
+def cut(a, b):
+    m = a.modifiers.new('c', 'BOOLEAN'); m.object = b; m.operation = 'DIFFERENCE'; m.solver = 'EXACT'
+    bpy.context.view_layer.objects.active = a; bpy.ops.object.modifier_apply(modifier='c'); bpy.data.objects.remove(b)
+def area(loc, target, sx, sy, power, color=(1, 1, 1)):
+    d = bpy.data.lights.new('a', 'AREA'); d.shape = 'RECTANGLE'; d.size = sx; d.size_y = sy; d.energy = power; d.color = color
+    o = bpy.data.objects.new('a', d); sc.collection.objects.link(o); o.location = loc
+    o.rotation_euler = (Vector(target)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); return o
+def cam(loc, target, scale):
+    d = bpy.data.cameras.new('c'); d.type = 'ORTHO'; d.ortho_scale = scale
+    o = bpy.data.objects.new('c', d); sc.collection.objects.link(o); o.location = loc
+    o.rotation_euler = (Vector(target)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = o
+
+sc.view_settings.look = 'AgX - Medium High Contrast'
+if kind == 'J':
+    # 光の隙間：高級腕時計のように放射状に磨いた深い緑の文字盤。真上だけ細く開いて、奥の光がもれる
+    world((.5, .8, .75), .45)
+    m = mat('dial', lin('#0E7A5A'), .34, 1); nt = m.node_tree; p = nt.nodes['Principled BSDF']
+    t = nt.nodes.new('ShaderNodeTangent'); t.direction_type = 'RADIAL'; t.axis = 'Z'
+    p.inputs['Anisotropic'].default_value = .93; nt.links.new(t.outputs[0], p.inputs['Tangent'])
+    p.inputs['Coat Weight'].default_value = .5; p.inputs['Coat Roughness'].default_value = .08
+    plate = cyl(3, .4, -.2, 512); cut(plate, box((0, .47, -.2), (.13, .80, 1))); bevel(plate, .022, 5); use(plate, m)
+    use(box((0, .47, -.13), (.13, .80, .02)), mat('light', (1, .97, .88), emit=14))
+    area((-3, 0, 2.4), (0, 0, 0), 1.3, 1.3, 260, (.9, 1, .97)); area((3, 0, 2.4), (0, 0, 0), 1.3, 1.3, 260, (.9, 1, .97))
+    cam((0, 0, 6), (0, 0, 0), 2.2)
+elif kind == 'K':
+    # 日時計：白い石の皿に赤い刃が 1 枚。影が真上の刻みにぴたりと届く
+    world((.32, .5, 1), .42)
+    stone = mat('stone', lin('#F6EBDD'), .8)
+    slab = box((0, 0, -.5), (8, 8, 1)); cut(slab, cyl(.86, .36, 0)); cut(slab, box((0, .93, 0), (.16, .2, .16))); bevel(slab, .025); use(slab, stone)
+    fin = box((0, -.30, .05), (.16, .40, .46)); bevel(fin, .02); use(fin, mat('fin', lin('#FF2A1A'), .35, coat=.5))
+    d = bpy.data.lights.new('sun', 'SUN'); d.energy = 8.5; d.angle = math.radians(.8); d.color = (1, .87, .66)
+    o = bpy.data.objects.new('sun', d); sc.collection.objects.link(o)
+    o.rotation_euler = Vector((0, .9, -.40)).to_track_quat('-Z', 'Y').to_euler()
+    cam((0, .03, 6), (0, .03, 0), 2.12)
+else:
+    # ガラスのコロン：2 つのガラスの粒が、奥の地平線の光をそれぞれの中に映す
+    world((.6, .8, 1), .35)
+    m = bpy.data.materials.new('grad'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    co = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); r = nt.nodes.new('ShaderNodeValToRGB')
+    e = nt.nodes.new('ShaderNodeEmission'); ou = nt.nodes.new('ShaderNodeOutputMaterial'); e.inputs[1].default_value = 1.6
+    el = r.color_ramp.elements; el[0].position = .30; el[0].color = (*lin('#00103A'), 1); el[1].position = .70; el[1].color = (*lin('#0029A8'), 1)
+    for p, c in ((.44, '#0038B8'), (.495, '#8FF6FF'), (.505, '#FFFFFF'), (.53, '#19A0FF'), (.58, '#0048E0')): x = el.new(p); x.color = (*lin(c), 1)
+    nt.links.new(co.outputs['Generated'], sp.inputs[0]); nt.links.new(sp.outputs[1], r.inputs[0]); nt.links.new(r.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], ou.inputs[0])
+    use(box((0, 0, -1.5), (6, 6, .02)), m)
+    g = mat('glass', (1, 1, 1), .0, trans=1, ior=1.5)
+    lit = mat('lit', (1, 1, 1), .12, trans=.6, emit=.62, ior=1.45, coat=1)
+    for y in (.51, -.51):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=192, ring_count=96, radius=1, location=(0, y, 0)); o = bpy.context.object
+        for v in o.data.vertices:
+            c = v.co; k = (abs(c.x)**3.4+abs(c.y)**3.4+abs(c.z)**2.4)**(-1/3.2); v.co = (c.x*k*.42, c.y*k*.42, c.z*k*.27)
+        smooth(o); use(o, lit if y > 0 else g)
+    area((-1.4, 2.0, 3), (0, 0, 0), 2.4, 1.2, 60); area((2.2, -1.6, 2.6), (0, 0, 0), .9, 1.6, 20, (.8, .95, 1))
+    cam((0, 0, 6), (0, 0, 0), 2.2)
+bpy.ops.render.render(write_still=True)
