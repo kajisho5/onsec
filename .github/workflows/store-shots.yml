@@ -3,8 +3,6 @@
 name: store-shots
 
 on:
-  pull_request:
-    paths: [".github/workflows/store-shots.yml", "scripts/ios_store_shots.sh"]
   workflow_dispatch:
 
 concurrency:
