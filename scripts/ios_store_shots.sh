@@ -26,7 +26,7 @@ step "アプリを入れる"; lim 480 xcrun simctl install "$dev" "$app"
 
 for look in high-vis standard aurora analog-steel neon; do
   log="$out/logs/$look.log"; t=0
-  json="$(python3 -c "import json,sys,base64; a=json.load(open(sys.argv[1]))[sys.argv[2]]; a['transition']='none'; print(base64.b64encode(json.dumps(a).encode()).decode())" "$root/ios/screenshots/appearances.json" "$look")"
+  json="$(python3 -c "import json,sys,base64; a=json.load(open(sys.argv[1]))[sys.argv[2]]; a['transition']='instant'; print(base64.b64encode(json.dumps(a).encode()).decode())" "$root/ios/screenshots/appearances.json" "$look")"
   for try in 1 2 3; do
     step "起動 ${look}（${try}回目）"
     if lim 90 xcrun simctl launch --terminate-running-process --stderr="$log" "$dev" "$bundle_id" \
