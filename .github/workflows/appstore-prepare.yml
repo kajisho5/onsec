@@ -1,6 +1,6 @@
 # App Store：onsec を「審査に出す直前」まで用意する（scripts/asc_appstore.py）。ふだんは審査には出さない。
 # docs/appstore/listing.json の中身（日本語・英語の説明文、カテゴリ、年齢区分、著作権、審査メモ、EU を除く配る国）と、
-# 価格、画面写真（docs/appstore/screenshots/）、ビルドを App Store Connect に入れる。何回動かしても大丈夫。
+# 価格、画面写真（docs/appstore/slides/）、ビルドを App Store Connect に入れる。何回動かしても大丈夫。
 # 「審査用に追加」→「審査へ提出」は持ち主が App Store Connect で押す（runway の決まり）。
 # 持ち主に頼まれたときだけ submit を入れて、ここから審査に出す。withdraw は審査中のバージョンを取り下げてからビルドを差し替える。
 # release は承認済み（公開待ち）のバージョンを公開するだけで、ほかは何も変えない。これも持ち主に頼まれたときだけ。

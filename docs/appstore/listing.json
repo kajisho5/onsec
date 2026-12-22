@@ -2,7 +2,7 @@
   "_about": [
     "What scripts/asc_appstore.py puts into App Store Connect for onsec (the single source of truth).",
     "Check offline: python3 scripts/asc_appstore.py --check. Run for real: Actions > appstore-prepare (it never submits).",
-    "Screenshots come from the ios-sim workflow (ios/screenshots/shots.txt) and are committed under docs/appstore/screenshots/."
+    "Screenshots come from the store-shots workflow (docs/appstore/captures) and are finished by scripts/appstore/slides.cjs (docs/appstore/slides)."
   ],
   "app": {
     "id": "6846366567",
@@ -125,10 +125,9 @@
   },
   "screenshots": {
     "_about": [
-      "Taken with scripts/appstore/shots.cjs: the same interface the app bundles (dist), drawn by Chromium at the exact device pixel size, with the native bridge (orientation, battery, float) stubbed so the same buttons show as in the app.",
-      "Japanese pictures show 19:46 Japan Time with the Japanese interface; English pictures (byLocale en-US) show 19:46 New York time with the English interface. /api/time is answered with a fixed offset. Plan: scripts/appstore/shots-plan.json.",
-      "Sizes: https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications",
-      "iPhone pictures are slides with a headline (docs/appstore/slides), made by scripts/appstore/slides.cjs from the pictures in docs/appstore/screenshots. The studio picture (07-studio-ring.png) is a simulator capture from ios-sim. iPad pictures stay plain captures."
+      "Slides made by scripts/appstore/slides.cjs: the app's own screen fills the picture, with a headline on top. iPhone 1320x2868, iPad 2064x2752, Japanese and English.",
+      "The screens are simulator captures of the iPhone app itself (.github/workflows/store-shots.yml, scripts/ios_store_shots.sh), kept in docs/appstore/captures. On some looks the screen is scaled down or moved so the digits do not run under the headline; the margin repeats the edge of the screen.",
+      "Sizes: https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications"
     ],
     "sets": [
       {
@@ -136,19 +135,19 @@
         "label": "iPhone 6.9-inch",
         "required": true,
         "files": [
-          "docs/appstore/slides/ja/01.png",
-          "docs/appstore/slides/ja/02.png",
-          "docs/appstore/slides/ja/03.png",
-          "docs/appstore/slides/ja/04.png",
-          "docs/appstore/slides/ja/05.png"
+          "docs/appstore/slides/ja/iphone/01.png",
+          "docs/appstore/slides/ja/iphone/02.png",
+          "docs/appstore/slides/ja/iphone/03.png",
+          "docs/appstore/slides/ja/iphone/04.png",
+          "docs/appstore/slides/ja/iphone/05.png"
         ],
         "byLocale": {
           "en-US": [
-            "docs/appstore/slides/en/01.png",
-            "docs/appstore/slides/en/02.png",
-            "docs/appstore/slides/en/03.png",
-            "docs/appstore/slides/en/04.png",
-            "docs/appstore/slides/en/05.png"
+            "docs/appstore/slides/en/iphone/01.png",
+            "docs/appstore/slides/en/iphone/02.png",
+            "docs/appstore/slides/en/iphone/03.png",
+            "docs/appstore/slides/en/iphone/04.png",
+            "docs/appstore/slides/en/iphone/05.png"
           ]
         }
       },
@@ -157,17 +156,19 @@
         "label": "iPad 13-inch",
         "required": true,
         "files": [
-          "docs/appstore/screenshots/ipad/01-standard.png",
-          "docs/appstore/screenshots/ipad/02-analog.png",
-          "docs/appstore/screenshots/ipad/03-aurora.png",
-          "docs/appstore/screenshots/ipad/04-panel.png"
+          "docs/appstore/slides/ja/ipad/01.png",
+          "docs/appstore/slides/ja/ipad/02.png",
+          "docs/appstore/slides/ja/ipad/03.png",
+          "docs/appstore/slides/ja/ipad/04.png",
+          "docs/appstore/slides/ja/ipad/05.png"
         ],
         "byLocale": {
           "en-US": [
-            "docs/appstore/screenshots/en/ipad/01-standard.png",
-            "docs/appstore/screenshots/en/ipad/02-analog.png",
-            "docs/appstore/screenshots/en/ipad/03-aurora.png",
-            "docs/appstore/screenshots/en/ipad/04-panel.png"
+            "docs/appstore/slides/en/ipad/01.png",
+            "docs/appstore/slides/en/ipad/02.png",
+            "docs/appstore/slides/en/ipad/03.png",
+            "docs/appstore/slides/en/ipad/04.png",
+            "docs/appstore/slides/en/ipad/05.png"
           ]
         }
       }
