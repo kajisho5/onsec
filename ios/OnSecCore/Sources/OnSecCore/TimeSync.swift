@@ -143,9 +143,9 @@ public enum TimeSyncError: Error, Equatable, CustomStringConvertible {
 
     public var description: String {
         switch self {
-        case .unreachable: L("時刻サーバーに届きませんでした", "Could not reach the time server")
-        case .badStatus(let s): L("時刻サーバーの応答が異常です（\(s)）", "The time server returned an error (\(s))")
-        case .badBody: L("時刻サーバーの応答の形が違います", "Unexpected response from the time server")
+        case .unreachable: L("時刻サーバーに接続できません", "Could not reach the time server")
+        case .badStatus(let s): L("時刻サーバーの応答エラー（\(s)）", "The time server returned an error (\(s))")
+        case .badBody: L("時刻サーバーの応答形式エラー", "Unexpected response from the time server")
         }
     }
 }

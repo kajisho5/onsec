@@ -38,8 +38,8 @@ private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
 
 @Suite struct LabelTests {
     @Test func 誤差() {
-        #expect(TimeFormat.errorLabel(0.2, japanese: true) == "±1ミリ秒")
-        #expect(TimeFormat.errorLabel(12.4, japanese: true) == "±12ミリ秒")
+        #expect(TimeFormat.errorLabel(0.2, japanese: true) == "±1 ms")
+        #expect(TimeFormat.errorLabel(12.4, japanese: true) == "±12 ms")
         #expect(TimeFormat.errorLabel(1430, japanese: true) == "±1.4秒")
         #expect(TimeFormat.errorLabel(12.4, japanese: false) == "±12 ms")
     }

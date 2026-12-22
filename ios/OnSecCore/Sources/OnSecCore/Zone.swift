@@ -27,7 +27,7 @@ public enum Zone {
         if id == "Asia/Tokyo" { return L("日本時間", "Japan Time", japanese: japanese) }
         // TimeZone(identifier: "UTC") の名前は端末によって "GMT" になる
         if ["UTC", "Etc/UTC", "GMT"].contains(id) {
-            return L("協定世界時（UTC）", "UTC", japanese: japanese)
+            return L("UTC", "UTC", japanese: japanese)
         }
         let style: TimeZone.NameStyle = zone.isDaylightSavingTime(for: date) ? .daylightSaving : .standard
         return zone.localizedName(for: style, locale: Locale(identifier: japanese ? "ja" : "en")) ?? id

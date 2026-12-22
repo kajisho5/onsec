@@ -77,9 +77,9 @@ extension FontChoice {
             if id == "Inter" { return L("Inter（標準）", "Inter (default)", japanese: j) }
             return FontDef.find(id)?.label ?? id
         case .local(let family):
-            return L("\(family)（この端末）", "\(family) (this device)", japanese: j)
+            return L("\(family)（端末）", "\(family) (this device)", japanese: j)
         case .file(_, _, let label):
-            return L("\(label)（読み込んだ書体）", "\(label) (imported)", japanese: j)
+            return L("\(label)（読み込み）", "\(label) (imported)", japanese: j)
         }
     }
 

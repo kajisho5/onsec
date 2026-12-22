@@ -166,7 +166,7 @@ final class EffectRenderer: NSObject, @preconcurrency MTKViewDelegate {
         let background = UIApplication.shared.applicationState == .background
         if failed, settings.id != "none", !toldFailure {
             toldFailure = true
-            onReduce(L("背景エフェクトを止めました（この端末で描けませんでした）", "Background effect stopped (this device could not draw it)"))
+            onReduce(L("背景エフェクトを停止しました（描画エラー）", "Background effect stopped (this device could not draw it)"))
         }
         let still = UIAccessibility.isReduceMotionEnabled
         let on = !failed && settings.id != "none" && settings.strength > 0 && !background && !still
@@ -257,13 +257,12 @@ final class EffectRenderer: NSObject, @preconcurrency MTKViewDelegate {
         if avg > EffectClock.slowLimitMs(lowPower: settings.lowPower) {
             if def.points, let to = EffectClock.reducedParticles(particles) {
                 particleOverride = to
-                onReduce(L("動きが重いため、粒子を \(Self.count(particles)) → \(Self.count(to)) に減らしました",
-                           "Running slowly, so particles were reduced from \(Self.count(particles)) to \(Self.count(to))"))
+                onReduce(L("負荷軽減：パーティクル数を \(Self.count(particles)) → \(Self.count(to)) に変更しました", "Running slowly, so particles were reduced from \(Self.count(particles)) to \(Self.count(to))"))
             } else if !reducedScale, scale > 1 {
                 reducedScale = true
                 scale = 1
                 view?.contentScaleFactor = 1
-                onReduce(L("動きが重いため、背景の細かさを下げました", "Running slowly, so effect detail was lowered"))
+                onReduce(L("負荷軽減：背景の解像度を下げました", "Running slowly, so effect detail was lowered"))
             }
         }
         resetMeasure(quiet: 1)

@@ -46,34 +46,34 @@ struct AppearancePanel: View {
         .font(.system(size: 15))
         .background(UI.bg)
         .alert(
-            L("保存\((overwriteSlot ?? 0) + 1)を上書きしますか？", "Overwrite slot \((overwriteSlot ?? 0) + 1)?"),
+            L("メモリー\((overwriteSlot ?? 0) + 1)に上書きしますか？", "Overwrite Memory \((overwriteSlot ?? 0) + 1)?"),
             isPresented: Binding(get: { overwriteSlot != nil }, set: { if !$0 { overwriteSlot = nil } }),
             presenting: overwriteSlot
         ) { i in
-            Button(L("上書きする", "Overwrite"), role: .destructive) {
+            Button(L("上書き", "Overwrite"), role: .destructive) {
                 store.saveSlot(i, a)
-                message = L("保存\(i + 1)に上書きしました", "Overwrote slot \(i + 1)")
+                message = L("メモリー\(i + 1)に上書きしました", "Overwrote Memory \(i + 1)")
             }
-            Button(L("やめる", "Cancel"), role: .cancel) {}
+            Button(L("キャンセル", "Cancel"), role: .cancel) {}
         } message: { _ in
-            Text(L("いま保存してある見た目は消えます", "The look saved there will be replaced."))
+            Text(L("登録済みの設定は失われます", "The look saved there will be replaced."))
         }
         .alert(
-            L("今の見た目は保存されていません", "The current look is not saved"),
+            L("現在の設定は未保存です", "The current look is not saved"),
             isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
             presenting: pending
         ) { next in
             ForEach(0..<AppearanceStore.slotCount, id: \.self) { i in
                 let used = store.slots[i] != nil
-                Button(used ? L("保存\(i + 1)に上書きして切り替える", "Overwrite slot \(i + 1) and switch") : L("保存\(i + 1)に保存して切り替える", "Save to slot \(i + 1) and switch")) {
+                Button(used ? L("メモリー\(i + 1)に上書きして切替", "Overwrite Memory \(i + 1) and switch") : L("メモリー\(i + 1)に保存して切替", "Save to Memory \(i + 1) and switch")) {
                     store.saveSlot(i, a)
                     store.set(next)
                 }
             }
-            Button(L("保存しないで切り替える", "Switch without saving"), role: .destructive) { store.set(next) }
-            Button(L("やめる", "Cancel"), role: .cancel) {}
+            Button(L("保存せず切替", "Switch without saving"), role: .destructive) { store.set(next) }
+            Button(L("キャンセル", "Cancel"), role: .cancel) {}
         } message: { _ in
-            Text(L("切り替える前に保存しますか？", "Save it before switching?"))
+            Text(L("切替前にメモリーへ保存しますか？", "Save it before switching?"))
         }
         .photosPicker(isPresented: $pickingPhoto, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) {
@@ -165,9 +165,9 @@ struct AppearancePanel: View {
                     }
                     .labelsHidden().pickerStyle(.segmented).fixedSize()
                     if a.display == .analog {
-                        Picker(L("秒針の動き", "Second hand"), selection: Binding(get: { a.secondMotion }, set: { v in set { $0.secondMotion = v } })) {
-                            Text(L("秒針 1秒ごと", "Tick")).tag(SecondMotion.tick)
-                            Text(L("なめらか", "Sweep")).tag(SecondMotion.sweep)
+                        Picker(L("秒針", "Second hand"), selection: Binding(get: { a.secondMotion }, set: { v in set { $0.secondMotion = v } })) {
+                            Text(L("ステップ秒針", "Tick")).tag(SecondMotion.tick)
+                            Text(L("スイープ秒針", "Sweep")).tag(SecondMotion.sweep)
                         }
                         .labelsHidden().pickerStyle(.segmented).fixedSize()
                     }
@@ -191,38 +191,37 @@ struct AppearancePanel: View {
 
     @ViewBuilder
     private var studioRows: some View {
-        row(L("並べ方", "Style")) {
-            Picker(L("並べ方", "Style"), selection: Binding(get: { a.studioFace }, set: { v in set { $0.studioFace = v } })) {
-                Text(L("輪", "Ring")).tag(StudioFace.ring)
+        row(L("レイアウト", "Style")) {
+            Picker(L("レイアウト", "Style"), selection: Binding(get: { a.studioFace }, set: { v in set { $0.studioFace = v } })) {
+                Text(L("リング", "Ring")).tag(StudioFace.ring)
                 Text(L("バー", "Bar")).tag(StudioFace.bar)
                 Text(L("タイムコード", "Timecode")).tag(StudioFace.timecode)
             }
             .pickerStyle(.segmented).fixedSize()
             Spacer(minLength: 0)
         }
-        row(L("秒の下の桁", "Fraction")) {
-            Picker(L("秒の下の桁", "Fraction"), selection: Binding(get: { a.msDigits }, set: { v in set { $0.msDigits = v } })) {
-                Text(L("ミリ秒", "ms")).tag(3)
-                Text(L("1/100秒", "1/100 s")).tag(2)
-                Text(L("なし", "None")).tag(0)
+        row(L("秒以下", "Fraction")) {
+            Picker(L("秒以下", "Fraction"), selection: Binding(get: { a.msDigits }, set: { v in set { $0.msDigits = v } })) {
+                Text(L("1/1000", "ms")).tag(3)
+                Text(L("1/100", "1/100 s")).tag(2)
+                Text(L("OFF", "None")).tag(0)
             }
             .pickerStyle(.segmented).fixedSize()
             Spacer(minLength: 0)
         }
-        note(L("画面は1秒に60〜120回描き替わるため、いちばん下の桁は飛び飛びに進みます。時刻の誤差（ふだん数ミリ秒〜十数ミリ秒）より細かい桁は目安です。",
-               "The screen redraws 60 to 120 times a second, so the last digit skips. Digits finer than the sync error (usually a few to a dozen ms) are approximate."))
+        note(L("画面のリフレッシュレートは60〜120 Hzのため、最下位の桁は間引いて表示されます。同期誤差（通常 数〜十数 ms）未満の桁は参考値です。", "The screen redraws 60 to 120 times a second, so the last digit skips. Digits finer than the sync error (usually a few to a dozen ms) are approximate."))
     }
 
     @ViewBuilder
     private var transitionRow: some View {
-        row(L("数字の切り替わり", "Digit transition")) {
-            Picker(L("数字の切り替わり", "Digit transition"), selection: Binding(get: { a.transition }, set: { v in set { $0.transition = v } })) {
+        row(L("トランジション", "Digit transition")) {
+            Picker(L("トランジション", "Digit transition"), selection: Binding(get: { a.transition }, set: { v in set { $0.transition = v } })) {
                 ForEach(OnSecCore.Transition.allCases, id: \.self) { Text($0.label).tag($0) }
             }
             .pickerStyle(.menu).tint(UI.text).frame(maxWidth: .infinity, alignment: .leading)
         }
         if reduceMotion {
-            note(L("端末の設定で動きを減らしているため、数字は瞬時に切り替えています", "Reduce Motion is on, so digits change instantly"))
+            note(L("「視差効果を減らす」がオンのため、トランジションは無効です", "Reduce Motion is on, so digits change instantly"))
         }
     }
 
@@ -250,7 +249,7 @@ struct AppearancePanel: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(L("文字盤「\(f.label())」にする", "Use dial \(f.label())"))
+        .accessibilityLabel(L("文字盤「\(f.label())」を適用", "Use dial \(f.label())"))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -259,20 +258,18 @@ struct AppearancePanel: View {
     @ViewBuilder
     private var colorRows: some View {
         colorRow(L("数字", "Digits"), \.digit)
-        colorRow(L("区切り（:）", "Separator (:)"), \.separator)
-        colorRow(L("補足の文字", "Secondary text"), \.sub)
-        colorRow(L("注意", "Warning"), \.warn)
+        colorRow(L("セパレーター（:）", "Separator (:)"), \.separator)
+        colorRow(L("サブテキスト", "Secondary text"), \.sub)
+        colorRow(L("警告", "Warning"), \.warn)
         colorRow(L("未同期", "Not synced"), \.stop)
         if let c = contrast, c.ratio < Contrast.minimum {
             let r = String(format: "%.1f", c.ratio), m = String(format: "%.1f", Contrast.minimum)
             WarnLine(text: c.byEffect
-                ? L("背景エフェクトの明るい所との差が小さく、離れると読みにくい（\(r) : 1。\(m) : 1 以上がめやす）",
-                    "Low contrast with the bright parts of the effect; hard to read from a distance (\(r) : 1; aim for \(m) : 1 or more)")
-                : L("背景との差が小さく、離れると読みにくい（\(r) : 1。\(m) : 1 以上がめやす）",
-                    "Low contrast with the background; hard to read from a distance (\(r) : 1; aim for \(m) : 1 or more)"))
+                ? L("エフェクトの高輝度部とのコントラスト不足（\(r):1、推奨 \(m):1 以上）", "Low contrast with the bright parts of the effect; hard to read from a distance (\(r) : 1; aim for \(m) : 1 or more)")
+                : L("背景とのコントラスト不足（\(r):1、推奨 \(m):1 以上）", "Low contrast with the background; hard to read from a distance (\(r) : 1; aim for \(m) : 1 or more)"))
         }
         if a.display == .analog, AnalogFaceDef.find(a.analogFace).photo != nil {
-            note(L("いまの文字盤は画像なので、色の設定は効きません", "The current dial is an image, so colors do not apply"))
+            note(L("この文字盤は画像のため、カラー設定は適用されません", "The current dial is an image, so colors do not apply"))
         }
         if let message { note(message) }
     }
@@ -281,8 +278,8 @@ struct AppearancePanel: View {
 
     @ViewBuilder
     private var timeRows: some View {
-        row(L("時刻の表し方", "Time format")) {
-            Picker(L("時刻の表し方", "Time format"), selection: Binding(get: { a.hourFormat }, set: { v in set { $0.hourFormat = v } })) {
+        row(L("表示形式", "Time format")) {
+            Picker(L("表示形式", "Time format"), selection: Binding(get: { a.hourFormat }, set: { v in set { $0.hourFormat = v } })) {
                 ForEach(HourFormat.allCases, id: \.self) { Text($0.label).tag($0) }
             }
             .pickerStyle(.menu).tint(UI.text).frame(maxWidth: .infinity, alignment: .leading)
@@ -337,11 +334,11 @@ struct AppearancePanel: View {
 
     private var zoneRow: some View {
         let now = Date()
-        return row(L("時刻の地域", "Time zone")) {
-            Picker(L("時刻の地域", "Time zone"), selection: Binding(get: { zones.choice }, set: { zones.set($0) })) {
-                Text(L("この端末の地域（\(Zone.label(.current, at: now))）", "This device (\(Zone.label(.current, at: now)))")).tag(Zone.device)
+        return row(L("タイムゾーン", "Time zone")) {
+            Picker(L("タイムゾーン", "Time zone"), selection: Binding(get: { zones.choice }, set: { zones.set($0) })) {
+                Text(L("端末の設定（\(Zone.label(.current, at: now))）", "This device (\(Zone.label(.current, at: now)))")).tag(Zone.device)
                 ForEach(Zone.fixed, id: \.self) { z in Text(Zone.label(TimeZone(identifier: z)!, at: now)).tag(z) }
-                Section(L("ほかの地域", "Other regions")) {
+                Section(L("その他の地域", "Other regions")) {
                     ForEach(Zone.others(), id: \.self) { z in Text(z.replacingOccurrences(of: "_", with: " ")).tag(z) }
                 }
             }
@@ -350,10 +347,10 @@ struct AppearancePanel: View {
     }
 
     private var batteryRow: some View {
-        row(L("電池の残量", "Battery")) {
-            Picker(L("電池の残量", "Battery"), selection: $batteryAlways) {
-                Text(L("タップしたとき", "On tap")).tag(false)
-                Text(L("常に出す", "Always")).tag(true)
+        row(L("バッテリー表示", "Battery")) {
+            Picker(L("バッテリー表示", "Battery"), selection: $batteryAlways) {
+                Text(L("タップ時のみ", "On tap")).tag(false)
+                Text(L("常時", "Always")).tag(true)
             }
             .pickerStyle(.segmented).fixedSize()
             Spacer(minLength: 0)
@@ -371,7 +368,7 @@ struct AppearancePanel: View {
                 if let v {
                     set { $0[keyPath: key] = v }
                 } else {
-                    message = L("色は #RRGGBB の形（例：#E8E6E1）で入れてください", "Enter a color as #RRGGBB (e.g. #E8E6E1)")
+                    message = L("#RRGGBB 形式で入力してください（例：#E8E6E1）", "Enter a color as #RRGGBB (e.g. #E8E6E1)")
                 }
             }
             Spacer(minLength: 0)
@@ -394,16 +391,16 @@ struct AppearancePanel: View {
             .pickerStyle(.segmented).fixedSize()
             .accessibilityLabel(L("背景の種類", "Background type"))
             if isImage {
-                ToolButton(title: L("別の画像", "Change image"), small: true) { pickingPhoto = true }
+                ToolButton(title: L("画像を変更", "Change image"), small: true) { pickingPhoto = true }
             } else {
                 ColorPicker("", selection: Binding(
                     get: { Color(hex: a.backgroundColor) },
                     set: { c in set { $0.background = .color(c.hexString); $0.bgColor = c.hexString } }
                 ), supportsOpacity: false)
                 .labelsHidden()
-                .accessibilityLabel(L("背景の色", "Background color"))
+                .accessibilityLabel(L("背景色", "Background color"))
                 // 形が正しくなければ元の値に戻す（Web と同じく知らせは出さない）
-                HexField(value: a.backgroundColor, label: L("背景の色", "Background color")) { v in
+                HexField(value: a.backgroundColor, label: L("背景色", "Background color")) { v in
                     if let v { set { $0.background = .color(v); $0.bgColor = v } }
                 }
             }
@@ -414,7 +411,7 @@ struct AppearancePanel: View {
     @ViewBuilder
     private var imageDimRow: some View {
         if case let .image(_, dim) = a.background {
-            SliderRow(label: L("画像の暗さ", "Image dimming"), value: dim * 100, range: 0...80, step: 5, unit: "%") { v in
+            SliderRow(label: L("ディマー", "Image dimming"), value: dim * 100, range: 0...80, step: 5, unit: "%") { v in
                 set { if case let .image(id, _) = $0.background { $0.background = .image(id: id, dim: v / 100) } }
             }
         }
@@ -425,22 +422,22 @@ struct AppearancePanel: View {
     private func usePhoto(_ item: PhotosPickerItem) async {
         do {
             guard let data = try await item.loadTransferable(type: Data.self) else {
-                message = L("画像を読み込めませんでした", "Could not load the image")
+                message = L("画像を読み込めません", "Could not load the image")
                 return
             }
             if data.count > FileStore.maxBytes {
-                message = L("画像が大きすぎます（20MBまで）", "Image is too large (20 MB max)")
+                message = L("画像サイズの上限（20 MB）を超えています", "Image is too large (20 MB max)")
                 return
             }
             guard UIImage(data: data) != nil else {
-                message = L("画像を読み込めませんでした", "Could not load the image")
+                message = L("画像を読み込めません", "Could not load the image")
                 return
             }
             let id = FileStore.newId("img")
             try FileStore.put(data: data, id: id, ext: "img")
             set { $0.background = .image(id: id, dim: 0.35) }
         } catch {
-            message = L("画像を読み込めませんでした（\(error.localizedDescription)）", "Could not load the image (\(error.localizedDescription))")
+            message = L("画像を読み込めません（\(error.localizedDescription)）", "Could not load the image (\(error.localizedDescription))")
         }
     }
 
@@ -450,7 +447,7 @@ struct AppearancePanel: View {
         let e = a.effect
         row(L("背景エフェクト", "Background effect")) {
             Picker(L("背景エフェクト", "Background effect"), selection: Binding(get: { e.id }, set: { v in setEffect { $0.id = v } })) {
-                Text(L("なし", "None")).tag("none")
+                Text(L("OFF", "None")).tag("none")
                 ForEach(EffectGroup.allCases, id: \.self) { g in
                     Section(g.label()) {
                         ForEach(EffectDef.all.filter { $0.group == g }, id: \.id) { d in Text(d.name()).tag(d.id) }
@@ -461,53 +458,53 @@ struct AppearancePanel: View {
             .disabled(!EffectSupport.available)
         }
         if !EffectSupport.available {
-            note(L("この端末では背景エフェクトを使えません", "Background effects are not available on this device"))
+            note(L("この端末は背景エフェクトに非対応です", "Background effects are not available on this device"))
         } else if let def = EffectDef.find(e.id) {
             if reduceMotion {
-                note(L("端末の設定で動きを減らしているため、背景は止まった絵で出しています", "Reduce Motion is on, so the background is shown as a still picture"))
+                note(L("「視差効果を減らす」がオンのため、背景は静止画です", "Reduce Motion is on, so the background is shown as a still picture"))
             }
-            SliderRow(label: L("強さ", "Strength"), value: (e.strength * 100).rounded(), range: 0...100, step: 5, unit: "%") { v in
+            SliderRow(label: L("強度", "Strength"), value: (e.strength * 100).rounded(), range: 0...100, step: 5, unit: "%") { v in
                 setEffect { $0.strength = v / 100 }
             }
-            SliderRow(label: L("速さ", "Speed"), value: (e.speed * 100).rounded(), range: 25...200, step: 25, unit: "%") { v in
+            SliderRow(label: L("速度", "Speed"), value: (e.speed * 100).rounded(), range: 25...200, step: 25, unit: "%") { v in
                 setEffect { $0.speed = v / 100 }
             }
-            row(L("エフェクトの色", "Effect color")) {
-                Picker(L("エフェクトの色", "Effect color"), selection: Binding(
+            row(L("エフェクトカラー", "Effect color")) {
+                Picker(L("エフェクトカラー", "Effect color"), selection: Binding(
                     get: { e.color == nil },
                     set: { same in setEffect { $0.color = same ? nil : a.effectColor } }
                 )) {
-                    Text(L("数字と同じ", "Same as digits")).tag(true)
-                    Text(L("指定", "Custom")).tag(false)
+                    Text(L("数字に連動", "Same as digits")).tag(true)
+                    Text(L("カスタム", "Custom")).tag(false)
                 }
                 .pickerStyle(.segmented).fixedSize()
-                .accessibilityLabel(L("エフェクトの色", "Effect color"))
+                .accessibilityLabel(L("エフェクトカラー", "Effect color"))
                 if e.color != nil {
                     ColorPicker("", selection: Binding(
                         get: { Color(hex: a.effectColor) },
                         set: { c in setEffect { $0.color = c.hexString } }
                     ), supportsOpacity: false)
                     .labelsHidden()
-                    .accessibilityLabel(L("エフェクトの色を選ぶ", "Pick effect color"))
+                    .accessibilityLabel(L("エフェクトカラーを選択", "Pick effect color"))
                 }
                 Spacer(minLength: 0)
             }
             if def.points {
-                row(L("粒子の数", "Particles")) {
-                    Picker(L("粒子の数", "Particles"), selection: Binding(get: { e.particles }, set: { n in setEffect { $0.particles = n } })) {
+                row(L("パーティクル数", "Particles")) {
+                    Picker(L("パーティクル数", "Particles"), selection: Binding(get: { e.particles }, set: { n in setEffect { $0.particles = n } })) {
                         ForEach(EffectCatalog.particleCounts, id: \.self) { n in
                             Text(Lang.ja ? (n >= 10000 ? "\(n / 10000)万" : "\(n / 1000)千") : "\(n / 1000)k").tag(n)
                         }
                     }
                     .pickerStyle(.segmented).fixedSize()
-                    .accessibilityLabel(L("粒子の数", "Particles"))
+                    .accessibilityLabel(L("パーティクル数", "Particles"))
                     Spacer(minLength: 0)
                 }
             }
             if def.usesSecond {
-                checkRow(L("正しい秒に合わせて動かす", "Move on the exact second"), e.syncToSecond) { v in setEffect { $0.syncToSecond = v } }
+                checkRow(L("秒に同期", "Move on the exact second"), e.syncToSecond) { v in setEffect { $0.syncToSecond = v } }
             }
-            checkRow(L("省電力（1秒に30コマまで）", "Power saving (30 fps max)"), e.lowPower) { v in setEffect { $0.lowPower = v } }
+            checkRow(L("省電力（30 fps）", "Power saving (30 fps max)"), e.lowPower) { v in setEffect { $0.lowPower = v } }
         }
     }
 
@@ -555,7 +552,7 @@ struct AppearancePanel: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(L("テンプレート「\(t.label)」にする", "Use template \(t.label)"))
+        .accessibilityLabel(L("プリセット「\(t.label)」を適用", "Use template \(t.label)"))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -572,11 +569,11 @@ struct AppearancePanel: View {
     }
 
     private func slotTile(_ i: Int) -> some View {
-        let label = L("保存\(i + 1)", "Slot \(i + 1)")
+        let label = L("メモリー\(i + 1)", "Memory \(i + 1)")
         return VStack(spacing: 4) {
             if let saved = store.slots[i] {
                 SlotPreview(look: saved) { switchTo(saved) }
-                    .accessibilityLabel(L("\(label)の見た目にする", "Use \(label)"))
+                    .accessibilityLabel(L("\(label)を呼び出す", "Use \(label)"))
                 Text(label).font(.system(size: 13)).foregroundStyle(UI.sub)
                 // 間違って押しても消えないように、上書きの前に確かめる
                 Button(L("上書き", "Overwrite")) { overwriteSlot = i }
@@ -584,9 +581,9 @@ struct AppearancePanel: View {
             } else {
                 Button {
                     store.saveSlot(i, a)
-                    message = L("保存\(i + 1)に保存しました", "Saved to slot \(i + 1)")
+                    message = L("メモリー\(i + 1)に保存しました", "Saved to Memory \(i + 1)")
                 } label: {
-                    Text(L("＋ここに保存", "+ Save here"))
+                    Text(L("＋ 保存", "+ Save here"))
                         .font(.system(size: 12)).foregroundStyle(UI.sub)
                         .frame(maxWidth: .infinity).frame(height: 56)
                         .overlay(RoundedRectangle(cornerRadius: 5).stroke(UI.button, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
@@ -616,11 +613,11 @@ enum PanelTab: CaseIterable {
 
     var label: String {
         switch self {
-        case .looks: L("見本", "Templates")
-        case .saved: L("保存", "Saved")
-        case .shape: L("形", "Style")
-        case .font: L("書体", "Font")
-        case .color: L("色", "Color")
+        case .looks: L("プリセット", "Presets")
+        case .saved: L("メモリー", "Memory")
+        case .shape: L("フェイス", "Face")
+        case .font: L("フォント", "Font")
+        case .color: L("カラー", "Color")
         case .background: L("背景", "Background")
         case .time: L("時刻", "Time")
         }
@@ -769,7 +766,7 @@ struct WeightRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(L("太さ", "Weight")).foregroundStyle(UI.sub).frame(width: 118, alignment: .leading)
+            Text(L("ウェイト", "Weight")).foregroundStyle(UI.sub).frame(width: 118, alignment: .leading)
             Slider(value: $value, in: 100...900, step: 100) { editing in
                 dragging = editing
                 if !editing { commit(Int(value)) }
@@ -777,7 +774,7 @@ struct WeightRow: View {
             // 指で動かさない変え方（VoiceOver やキーボード）では「離した」が来ないので、変わった所で決める
             .onChange(of: value) { if !dragging, Int(value) != weight { commit(Int(value)) } }
             .tint(UI.text)
-            .accessibilityLabel(L("太さ", "Weight"))
+            .accessibilityLabel(L("ウェイト", "Weight"))
             Text("\(Int(value))").font(.system(size: 13).monospacedDigit()).frame(width: 40, alignment: .trailing)
         }
         .frame(minHeight: 48)

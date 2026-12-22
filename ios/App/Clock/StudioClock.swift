@@ -192,7 +192,7 @@ struct StudioClock: View {
         let rowEm = 6 * metrics.digitEm + 2 * metrics.sepEm + periodEm + fractionEm(t.fraction.count)
         let s = min(size.height * 0.42, size.width * 0.94 / rowEm)
         let label = max(11, s * 0.13)
-        let fracLabel = look.msDigits == 2 ? L("1/100秒", "1/100 s") : L("ミリ秒", "ms")
+        let fracLabel = look.msDigits == 2 ? L("1/100", "1/100 s") : L("1/1000", "ms")
         return HStack(alignment: .bottom, spacing: 0) {
             period(t.period, size: s, p)
             group(L("時", "H"), t.hour.count == 1 ? " " + t.hour : t.hour, s, label, p)

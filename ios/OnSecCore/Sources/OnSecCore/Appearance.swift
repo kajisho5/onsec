@@ -65,11 +65,11 @@ public enum Transition: String, CaseIterable, Sendable {
 
     public var label: String {
         switch self {
-        case .instant: L("瞬時", "Instant")
+        case .instant: L("カット", "Instant")
         case .fade: L("クロスフェード", "Crossfade")
         case .slide: L("スライド", "Slide")
         case .roll: L("ロール", "Roll")
-        case .blur: L("ぼかし", "Blur")
+        case .blur: L("ブラー", "Blur")
         }
     }
 }

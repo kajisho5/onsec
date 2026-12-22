@@ -16,19 +16,19 @@ for(let i=0;i<60;i++){const[x,y]=P(cx,cy,r*.885,i);s+=`<circle cx="${x}" cy="${y
 const mid=(cx,cy,hm,sec,ms)=>t(cx,cy+8,84,W,hm,A)+t(cx,cy+68,46,W,`${sec}<tspan font-size="28" fill="${G}">.${ms}</tspan>`,A)
 const S=h=>`<svg viewBox="0 0 874 402">${h}</svg>`
 const pages={
-studio:()=>`<h2>1秒で回る輪と、音</h2><p>スタジオの「輪」に足す。輪の動きは「1秒ごとに増える」と「1秒で1周」から選ぶ。</p>
-<div class="cap">1秒で1周</div><div class="say">明るい点が尾を引いて、1秒でちょうど1周する。真上を通る瞬間が、秒の変わり目。内側の細い点は、いまが何秒かを示す。</div>
+studio:()=>`<h2>リングスイープ／時報トーン</h2><p>フェイス「スタジオ・リング」に追加。リング動作は「積算」「スイープ」の2モード。</p>
+<div class="cap">スイープ（1 rev/s）</div><div class="say">点灯位置が1秒で1周し、12時位置の通過が秒の切替点。内周ドットは秒の積算値。</div>
 ${S(orbit(218,201,178,2,7)+mid(218,201,'19:46','07','033')+orbit(656,201,178,37,7)+mid(656,201,'19:46','07','617'))}
-<div class="cap">音の設定（「時刻」の見出しの中）</div><div class="say">正しい秒に合わせて鳴らす。はじめは切。端末の音量で大きさを変える。</div>
-${S(`<rect y="0" width="874" height="402" fill="#16181A"/>`+[['音','切','毎秒','0秒だけ','時報'],['音色','ピッ','カチッ','木'],['消音スイッチ','切っていても鳴らす','したがう']].map((r,k)=>{let x=250,y=96+k*105,o=`<text x="70" y="${y+7}" font-size="21" fill="#A3A6A9" ${J}>${r[0]}</text>`;const w=r.slice(1).map(v=>v.length*21+44),tot=w.reduce((a,b)=>a+b);o+=`<rect x="${x}" y="${y-27}" width="${tot}" height="54" rx="14" fill="#0B0C0D"/>`;r.slice(1).forEach((v,i)=>{const on=i==[3,0,0][k];if(on)o+=`<rect x="${x+4}" y="${y-23}" width="${w[i]-8}" height="46" rx="11" fill="#3A3E42"/>`;o+=t(x+w[i]/2,y+7,20,on?W:'#A3A6A9',v,J+`font-weight="${on?700:500}"`);x+=w[i]});return o}).join('')+`<text x="250" y="366" font-size="17" fill="#A3A6A9" ${J}>時報：57・58・59秒に短く「ピッ」、0秒に長く「ポーン」</text>`)}`,
+<div class="cap">トーン設定</div><div class="say">同期時刻の秒頭に合わせて出力。初期値はOFF。レベルは端末の音量に連動。</div>
+${S(`<rect y="0" width="874" height="402" fill="#16181A"/>`+[['トーン','OFF','毎秒','毎分00秒','時報'],['音源','1 kHz','クリック','ウッドブロック'],['消音モード','無視','連動']].map((r,k)=>{let x=250,y=96+k*105,o=`<text x="70" y="${y+7}" font-size="21" fill="#A3A6A9" ${J}>${r[0]}</text>`;const w=r.slice(1).map(v=>[...v].reduce((a,c)=>a+(c<"\u0100"?12:21),0)+44),tot=w.reduce((a,b)=>a+b);o+=`<rect x="${x}" y="${y-27}" width="${tot}" height="54" rx="14" fill="#0B0C0D"/>`;r.slice(1).forEach((v,i)=>{const on=i==[3,0,0][k];if(on)o+=`<rect x="${x+4}" y="${y-23}" width="${w[i]-8}" height="46" rx="11" fill="#3A3E42"/>`;o+=t(x+w[i]/2,y+7,20,on?W:'#A3A6A9',v,J+`font-weight="${on?700:500}"`);x+=w[i]});return o}).join('')+`<text x="250" y="366" font-size="17" fill="#A3A6A9" ${J}>時報：57・58・59秒 予報音 440 Hz ／ 00秒 正報音 880 Hz</text>`)}`,
 lip:()=>{const hd=(n)=>`<text x="64" y="44" font-size="17" fill="${G}" ${J}>${n}</text>`
 const ruler=(x0,x1,y)=>{let s='';for(let m=-500;m<=500;m+=10){const x=(x0+x1)/2+m/1000*(x1-x0),b=m%100==0,h=b?34:m%50==0?22:12;s+=`<line x1="${x}" x2="${x}" y1="${y}" y2="${y+h}" stroke="${m==0?R:b?W:G}" stroke-width="${m==0?5:b?2.5:1.2}"/>`;if(b&&m)s+=t(x,y+60,18,G,(m>0?'+':'−')+Math.abs(m),A)}return s+t((x0+x1)/2,y+62,24,R,'0',A)}
-return `<h2>リップシンク：3案</h2><p>この画面をカメラで撮り、音はマイクで拾う。返ってきた映像と音で「ピッ」と聞こえた瞬間の位置を読むと、ずれが分かる。</p>
-<div class="cap">A　横の目盛り</div><div class="say">針が左から右へ動き、中央の0を通る瞬間に鳴る。返りで「ピッ」のとき右の+80なら、音が80ミリ秒遅れている。</div>
-${S(hd('リップシンク')+ruler(64,810,190)+`<rect x="492" y="92" width="7" height="128" fill="${W}"/>`+t(495.5,80,30,W,'+79',A)+`<text x="64" y="352" font-size="20" fill="${G}" ${J}>← 音が早い</text><text x="810" y="352" font-size="20" fill="${G}" text-anchor="end" ${J}>音が遅い →</text>`+t(437,354,24,W,'<tspan>2.4</tspan> フレーム（29.97）',J+'font-weight="700"'))}
-<div class="cap">B　輪が真上で鳴る</div><div class="say">「1秒で1周」の輪をそのまま使う。真上の0で鳴り、右側が遅れ、左側が早い。見た目はスタジオと同じだが、細かい値は読みにくい。</div>
-${S(hd('リップシンク')+(()=>{let s='';const cx=437,cy=208,r=160;for(let i=0;i<60;i++){const[x,y]=P(cx,cy,r,i);const d=(4.7-i+60)%60,k=d<12?Math.pow(1-d/12,1.6):0;s+=`<circle cx="${x}" cy="${y}" r="${4+k*5}" fill="${i==0?R:W}" opacity="${i==0?1:.15+.85*k}"/>`}for(const[m,i]of[['+100',6],['+200',12],['−100',54],['−200',48]]){const[x,y]=P(cx,cy,r+38,i);s+=t(x,y+6,18,G,m,A)}return s+t(cx,cy+16,60,W,'+79',A)+t(cx,cy+46,17,G,'ミリ秒',J)})())}
-<div class="cap">C　画面が光る</div><div class="say">鳴る瞬間に画面全体が1回白く光る。離れたカメラでも分かりやすいが、ずれの量は録画をコマ送りして数える。</div>
-${S(`<rect width="874" height="402" fill="#F4F3EF"/>`+t(437,262,190,'#0B0C0D','07',A)+t(437,336,22,'#55585B','光った瞬間に「ピッ」',J+'font-weight="600"'))}`}}
+return `<h2>リップシンク：3案</h2><p>画面をカメラ、トーンをマイクで収録し、PGMやリターンで音声と映像の時間差を読み取る。</p>
+<div class="cap">A　リニアスケール</div><div class="say">カーソルが0を通過する瞬間にトーンを出力。トーン時の指示値がそのままA/Vオフセット（＋は音声遅延）。</div>
+${S(hd('リップシンク')+ruler(64,810,190)+`<rect x="492" y="92" width="7" height="128" fill="${W}"/>`+t(495.5,80,30,W,'+79',A)+`<text x="64" y="352" font-size="20" fill="${G}" ${J}>← 音声先行</text><text x="810" y="352" font-size="20" fill="${G}" text-anchor="end" ${J}>音声遅延 →</text>`+t(437,354,24,W,'<tspan>+2.4</tspan> F ／ 29.97p',J+'font-weight="700"'))}
+<div class="cap">B　リングスイープ</div><div class="say">12時位置でトーンを出力。右回りが音声遅延、左回りが音声先行。スタジオと統一できるが、分解能はAに劣る。</div>
+${S(hd('リップシンク')+(()=>{let s='';const cx=437,cy=208,r=160;for(let i=0;i<60;i++){const[x,y]=P(cx,cy,r,i);const d=(4.7-i+60)%60,k=d<12?Math.pow(1-d/12,1.6):0;s+=`<circle cx="${x}" cy="${y}" r="${4+k*5}" fill="${i==0?R:W}" opacity="${i==0?1:.15+.85*k}"/>`}for(const[m,i]of[['+100',6],['+200',12],['−100',54],['−200',48]]){const[x,y]=P(cx,cy,r+38,i);s+=t(x,y+6,18,G,m,A)}return s+t(cx,cy+16,60,W,'+79',A)+t(cx,cy+46,17,G,'ms',J)})())}
+<div class="cap">C　フラッシュ</div><div class="say">トーンと同時に全画面を発光。遠距離でも判別しやすいが、オフセット量は収録素材のコマ送りで計数する。</div>
+${S(`<rect width="874" height="402" fill="#F4F3EF"/>`+t(437,262,190,'#0B0C0D','07',A)+t(437,336,22,'#55585B','FLASH ＋ 1 kHz',J+'font-weight="600"'))}`}}
 document.body.insertAdjacentHTML('beforeend',pages[new URLSearchParams(location.search).get('p')]())
 </script></body></html>

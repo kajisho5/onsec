@@ -49,11 +49,11 @@ struct StopwatchView: View {
         }
         .padding(insets)
         .contentShape(Rectangle())
-        .alert(L("記録を消して0に戻しますか？", "Clear the record and reset to 0?"), isPresented: $confirmReset) {
-            Button(L("0に戻す", "Reset"), role: .destructive) { store.reset() }
-            Button(L("やめる", "Cancel"), role: .cancel) {}
+        .alert(L("ラップを消去してリセットしますか？", "Clear the record and reset to 0?"), isPresented: $confirmReset) {
+            Button(L("リセット", "Reset"), role: .destructive) { store.reset() }
+            Button(L("キャンセル", "Cancel"), role: .cancel) {}
         } message: {
-            Text(L("区切りの時刻は元に戻せません", "The lap times cannot be restored."))
+            Text(L("消去したラップは復元できません", "The lap times cannot be restored."))
         }
     }
 
@@ -61,7 +61,7 @@ struct StopwatchView: View {
 
     private func topRow(_ p: Palette) -> some View {
         HStack(spacing: 14) {
-            if fullScreen { ToolButton(title: L("時計にもどる", "Clock"), action: onClose) }
+            if fullScreen { ToolButton(title: L("時計", "Clock"), action: onClose) }
             state(p)
             Spacer(minLength: 0)
             if fullScreen {
@@ -76,7 +76,7 @@ struct StopwatchView: View {
                     Text(TimeFormat.timeLabel(TimeFormat.zoned(time.now(), zone), look.hourFormat))
                         .foregroundStyle(p.digit)
                 }
-                .accessibilityLabel(L("今の時刻", "Current time"))
+                .accessibilityLabel(L("現在時刻", "Current time"))
             } else {
                 ToolButton(title: L("閉じる", "Close"), action: onClose)
             }
@@ -92,7 +92,7 @@ struct StopwatchView: View {
         if store.watch.isRunning {
             HStack(spacing: 7) {
                 Triangle().rotation(.degrees(90)).fill(p.digit).frame(width: 11, height: 11)
-                Text(L("計測中", "Running")).foregroundStyle(p.digit)
+                Text(L("RUN", "Running")).foregroundStyle(p.digit)
             }
             .accessibilityElement(children: .combine)
         } else if !store.watch.isEmpty {
@@ -101,7 +101,7 @@ struct StopwatchView: View {
                     Rectangle().frame(width: 3.5, height: 11)
                     Rectangle().frame(width: 3.5, height: 11)
                 }
-                Text(L("停止中", "Stopped"))
+                Text(L("STOP", "Stopped"))
             }
             .foregroundStyle(p.sub)
             .accessibilityElement(children: .combine)
@@ -172,15 +172,15 @@ struct StopwatchView: View {
 
     private func row(_ m: Stopwatch.Mark, _ p: Palette) -> some View {
         let name = switch m.kind {
-        case .start: L("開始", "Start")
-        case .lap: L("区切り", "Lap")
-        case .stop: L("停止", "Stop")
+        case .start: L("スタート", "Start")
+        case .lap: L("ラップ", "Lap")
+        case .stop: L("ストップ", "Stop")
         }
         return HStack(spacing: 10) {
             Text(name).foregroundStyle(p.sub)
             Spacer(minLength: 0)
             // 時刻を合わせられていないときに押した記録には ▲ を付ける
-            if !m.trusted { Text("▲").foregroundStyle(p.warn).accessibilityLabel(L("時刻が合っていないときの記録", "Recorded while not synced")) }
+            if !m.trusted { Text("▲").foregroundStyle(p.warn).accessibilityLabel(L("未同期時の記録", "Recorded while not synced")) }
             Text(Stopwatch.clockLabel(m.clockMs, zone, look.hourFormat)).foregroundStyle(p.digit)
             Text(m.splitMs.map { Stopwatch.elapsedLabel($0, digits: 1) } ?? "")
                 .foregroundStyle(p.sub)
@@ -198,14 +198,14 @@ struct StopwatchView: View {
     private var buttons: some View {
         HStack(spacing: 12) {
             if store.watch.isRunning {
-                WideButton(title: L("区切り", "Lap")) { store.lap() }
-                WideButton(title: L("停止", "Stop")) { store.startOrStop() }
+                WideButton(title: L("ラップ", "Lap")) { store.lap() }
+                WideButton(title: L("ストップ", "Stop")) { store.startOrStop() }
             } else {
-                WideButton(title: L("0に戻す", "Reset")) {
+                WideButton(title: L("リセット", "Reset")) {
                     if store.watch.hasLaps { confirmReset = true } else { store.reset() }
                 }
                 .disabled(store.watch.isEmpty)
-                WideButton(title: L("開始", "Start"), filled: true) { store.startOrStop() }
+                WideButton(title: L("スタート", "Start"), filled: true) { store.startOrStop() }
             }
         }
         .frame(maxWidth: 520)
@@ -223,7 +223,7 @@ struct StopwatchView: View {
                         StatusMark(level: s.level, color: color)
                         Text(s.text).lineLimit(2)
                         Spacer(minLength: 0)
-                        ToolButton(title: L("いま同期", "Sync now")) { time.sync() }.disabled(time.syncing)
+                        ToolButton(title: L("再同期", "Sync now")) { time.sync() }.disabled(time.syncing)
                     }
                     .font(.system(size: 13).monospacedDigit())
                     .foregroundStyle(color)

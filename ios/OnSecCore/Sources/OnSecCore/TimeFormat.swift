@@ -51,7 +51,7 @@ public enum TimeFormat {
 
     /// 誤差の表し方：1秒未満はミリ秒、それ以上は秒（小数1桁）
     public static func errorLabel(_ ms: Double, japanese: Bool = Lang.ja) -> String {
-        if ms < 1000 { return "±\(max(1, Int(ms.rounded())))" + L("ミリ秒", " ms", japanese: japanese) }
+        if ms < 1000 { return "±\(max(1, Int(ms.rounded())))" + " ms" }
         return "±" + String(format: "%.1f", ms / 1000) + L("秒", " s", japanese: japanese)
     }
 

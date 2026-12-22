@@ -13,11 +13,11 @@ public enum FontCat: String, CaseIterable, Sendable {
     public var label: String {
         switch self {
         case .standard: L("標準", "Standard")
-        case .condensed: L("細長い", "Condensed")
-        case .futuristic: L("近未来", "Futuristic")
+        case .condensed: L("コンデンス", "Condensed")
+        case .futuristic: L("フューチャー", "Futuristic")
         case .monospace: L("等幅", "Monospace")
-        case .serif: L("明朝・セリフ", "Serif")
-        case .rounded: L("丸い", "Rounded")
+        case .serif: L("セリフ", "Serif")
+        case .rounded: L("ラウンド", "Rounded")
         case .dot7seg: L("ドット・7セグ", "Dot / 7-seg")
         }
     }

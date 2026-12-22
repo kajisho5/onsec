@@ -6,7 +6,7 @@ import Testing
         let s = StatusText.make(.synced(errorMs: 12), compact: true, lastSync: "12:00:05", syncing: false, japanese: true)
         #expect(s.level == .ok)
         #expect(s.text.hasPrefix("同期済み "))
-        #expect(s.right == "12:00:05 に同期")
+        #expect(s.right == "最終同期 12:00:05")
     }
 
     @Test func syncingReplacesRight() {

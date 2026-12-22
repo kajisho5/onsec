@@ -430,7 +430,7 @@ struct ClockScreen: View {
             Text(s.text).lineLimit(narrow ? 2 : 1)
             Spacer(minLength: 0)
             if !s.right.isEmpty { Text(s.right).lineLimit(1) }
-            ToolButton(title: L("いま同期", "Sync now"), small: false) { time.sync() }
+            ToolButton(title: L("再同期", "Sync now"), small: false) { time.sync() }
                 .disabled(time.syncing)
         }
         .font(.system(size: narrow ? 13 : 15).monospacedDigit())
@@ -440,7 +440,7 @@ struct ClockScreen: View {
 
     /// 下に並べる操作。横長は1列、縦長の iPhone は2列2段
     private func tools(narrow: Bool, canRotate: Bool) -> some View {
-        let look = ChromeButton(title: L("見た目", "Look"), symbol: "paintbrush") {
+        let look = ChromeButton(title: L("表示設定", "Display"), symbol: "paintbrush") {
             idleTask?.cancel()
             idle = true
             panelOpen = true
@@ -449,7 +449,7 @@ struct ClockScreen: View {
         let float = ChromeButton(title: L("フロート", "Float"), symbol: "pip.enter") { toggleFloat() }
         let landscape = orientation.current == .landscape
         let turn = ChromeButton(
-            title: landscape ? L("縦にする", "Portrait") : L("横にする", "Landscape"),
+            title: landscape ? L("縦向き", "Portrait") : L("横向き", "Landscape"),
             symbol: landscape ? "rectangle.portrait" : "rectangle"
         ) {
             orientation.set(landscape ? .portrait : .landscape)
@@ -481,7 +481,7 @@ struct ClockScreen: View {
         return HStack(spacing: 6) {
             if r.isLow { Text("▲").font(.system(size: 13.5)) }
             BatteryBadge(reading: r, color: color, showPercent: false)
-            Text(r.isLow ? L("電池 \(r.percent)%", "Battery \(r.percent)%") : "\(r.percent)%")
+            Text(r.isLow ? L("バッテリー \(r.percent)%", "Battery \(r.percent)%") : "\(r.percent)%")
         }
         .font(.system(size: 15, weight: r.isLow ? .semibold : .regular).monospacedDigit())
         .foregroundStyle(color)
@@ -586,7 +586,7 @@ struct ClockScreen: View {
                 _ = try await ClockPip.shared.toggle(floatParams())
             } catch {
                 print("onsec: フロート表示を開けませんでした: \(error)")
-                showNote(L("フロート表示を開けませんでした（\(error.localizedDescription)）", "Could not open the floating window (\(error.localizedDescription))"))
+                showNote(L("フロート表示を開始できません（\(error.localizedDescription)）", "Could not open the floating window (\(error.localizedDescription))"))
             }
         }
     }
@@ -685,7 +685,7 @@ struct BatteryBadge: View {
             if showPercent { Text("\(reading.percent)%") }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L("電池 \(reading.percent)%\(reading.charging ? "、充電中" : "")", "Battery \(reading.percent)%\(reading.charging ? ", charging" : "")"))
+        .accessibilityLabel(L("バッテリー \(reading.percent)%\(reading.charging ? "、充電中" : "")", "Battery \(reading.percent)%\(reading.charging ? ", charging" : "")"))
     }
 }
 

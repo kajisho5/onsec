@@ -64,7 +64,7 @@ struct FontList: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.font]) { result in
             switch result {
             case .success(let url): importFont(url)
-            case .failure(let e): message = L("書体ファイルを開けませんでした（\(e.localizedDescription)）", "Could not open the font file (\(e.localizedDescription))")
+            case .failure(let e): message = L("フォントファイルを開けません（\(e.localizedDescription)）", "Could not open the font file (\(e.localizedDescription))")
             }
         }
     }
@@ -100,7 +100,7 @@ struct FontList: View {
         }
         .scrollIndicators(.hidden)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(L("書体の種類", "Font categories"))
+        .accessibilityLabel(L("フォントカテゴリー", "Font categories"))
     }
 
     @ViewBuilder
@@ -142,9 +142,9 @@ struct FontList: View {
 
     private var otherButtons: some View {
         HStack(spacing: 8) {
-            ToolButton(title: L("書体ファイルを読み込む", "Import a font file"), small: true) { importing = true }
+            ToolButton(title: L("フォントを読み込む", "Import a font file"), small: true) { importing = true }
             if localFonts.isEmpty {
-                ToolButton(title: L("この端末の書体を出す", "Show device fonts"), small: true) { localFonts = FontRegistry.shared.deviceFamilies() }
+                ToolButton(title: L("端末のフォントを表示", "Show device fonts"), small: true) { localFonts = FontRegistry.shared.deviceFamilies() }
             }
             // 使っていない読み込み済みの書体だけ消せる
             let removable = store.importedFonts.filter { store.canRemoveImported($0.id) }
@@ -153,7 +153,7 @@ struct FontList: View {
                     ForEach(removable) { f in
                         Button(f.label, role: .destructive) {
                             store.removeImported(f.id)
-                            message = L("「\(f.label)」を消しました", "Deleted \(f.label)")
+                            message = L("「\(f.label)」を削除しました", "Deleted \(f.label)")
                         }
                     }
                 }
@@ -175,7 +175,7 @@ struct FontList: View {
 
     /// 書体ファイルをアプリの中に写し、登録して選ぶ
     private func importFont(_ url: URL) {
-        let bad = L("書体ファイルは .ttf .otf（20MBまで）を選んでください", "Choose a .ttf or .otf file (20 MB max)")
+        let bad = L("対応形式は .ttf / .otf（20 MB以下）です", "Choose a .ttf or .otf file (20 MB max)")
         guard ["ttf", "otf"].contains(url.pathExtension.lowercased()) else { message = bad; return }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -186,7 +186,7 @@ struct FontList: View {
         do {
             saved = try FileStore.put(from: url, id: id)
         } catch {
-            message = L("書体ファイルを保存できませんでした（\(error.localizedDescription)）", "Could not save the font file (\(error.localizedDescription))")
+            message = L("フォントを保存できません（\(error.localizedDescription)）", "Could not save the font file (\(error.localizedDescription))")
             return
         }
         guard let descs = CTFontManagerCreateFontDescriptorsFromURL(saved as CFURL) as? [CTFontDescriptor],
@@ -194,7 +194,7 @@ struct FontList: View {
               FontRegistry.registerFile(saved)
         else {
             try? FileManager.default.removeItem(at: saved)
-            message = L("この書体ファイルは読めませんでした", "Could not read this font file")
+            message = L("フォントファイルを読み込めません", "Could not read this font file")
             return
         }
         var v = a
