@@ -1,6 +1,6 @@
 // App Store のヘッダー動画（3840×1646、16 秒くり返し、30 fps、音なし）と検索結果の画像（3840×2560）を作る。
 // 元は docs/appstore/creative/stage.html。日本語と英語の両方を作る。
-// 使い方：node scripts/appstore/creative.cjs <出力先>（Playwright と ffmpeg を使う）
+// 使い方：node scripts/appstore/creative.cjs <出力先> [ja|en]（Playwright と ffmpeg を使う）
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -14,7 +14,7 @@ const LOOP = 16;
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch();
-  for (const lang of ['ja', 'en']) {
+  for (const lang of process.argv[3] ? [process.argv[3]] : ['ja', 'en']) {
     for (const kind of ['search', 'header']) {
       const vp = kind === 'header' ? { width: 1920, height: 823 } : { width: 1920, height: 1280 };
       const p = await b.newPage({ viewport: vp, deviceScaleFactor: 2 });
