@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Ar;src:url(../../../ios/Fonts/Archivo-100-900.ttf)}
+@font-face{font-family:Seg;src:url(../../../ios/Fonts/DSEG7-Classic-700.ttf),url(../../../ios/Fonts/DSEG7-550-900.ttf)}
+body{margin:0;background:#CBCCD0;padding:36px;width:1840px;font-family:"Noto Sans CJK JP",sans-serif;color:#0B0C0D;display:grid;grid-template-columns:1fr 1fr;gap:34px 40px;box-sizing:border-box}
+h2{margin:0;font-size:26px}p{margin:4px 0 12px;font-size:18px;color:#44474A}svg{display:block;width:100%;border-radius:44px}
+text{font-family:Ar,"Noto Sans CJK JP"}.j{font-family:"Noto Sans CJK JP"}.s{font-family:Seg}</style><body><script>
+const W='#E8E6E1',G='#8A8D90',R='#FF3B30'
+const t=(x,y,s,c,v,a='middle',e='')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${c}" text-anchor="${a}" font-weight="700" style="font-variant-numeric:tabular-nums" ${e}>${v}</text>`
+const card=(n,d,b,bg='#0B0C0D')=>`<div><h2>${n}</h2><p>${d}</p><svg viewBox="0 0 874 402"><rect width="874" height="402" fill="${bg}"/>${b}</svg></div>`
+const P=(cx,cy,r,i)=>{const a=i/60*2*Math.PI-Math.PI/2;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]}
+let led='';for(let i=0;i<60;i++){const[x,y]=P(437,201,172,i);led+=`<circle cx="${x}" cy="${y}" r="5.4" fill="${R}" opacity="${i<=7?1:.14}"/>`;if(i%5==0){const[u,v]=P(437,201,188,i);led+=`<circle cx="${u}" cy="${v}" r="5.4" fill="${R}"/>`}}
+led+=`<text class="s" x="437" y="212" font-size="82" fill="${R}" text-anchor="middle" style="font-family:Seg">19:46</text><text x="437" y="288" font-size="54" fill="${R}" text-anchor="middle" style="font-family:Seg">07</text>`
+let bar='';for(let i=0;i<60;i++)bar+=`<rect x="${64+i*12.5}" y="${i%15==0?316:324}" width="8" height="${i%15==0?34:26}" fill="${W}" opacity="${i<46?.95:.15}"/>`
+document.body.innerHTML=
+card('1　LEDスタジオ','ドットLEDのリングと7セグ。スタジオの壁掛け時計の定番。',led,'#050505')+
+card('2　デュアル','実時刻とタイムコードを同時に表示。収録と送出の照合用。',t(437,190,170,W,'19:46:07')+`<line x1="64" x2="810" y1="232" y2="232" stroke="#2A2D30" stroke-width="2"/>`+t(64,318,22,G,'TC','start')+t(64,346,20,G,'29.97 DF','start')+t(810,346,96,W,'19:46:07;12','end'))+
+card('3　正時カウントダウン','次の正時までの残りを主役に。00分に向けた尺の管理用。',`<text class="j" x="64" y="76" font-size="24" fill="${G}" style="font-family:'Noto Sans CJK JP'">20:00 まで</text>`+t(810,78,36,W,'19:46:07','end')+t(437,270,220,W,'13:53')+bar)+
+card('4　デュアルゾーン','2つの地域を同時に表示。海外中継、UTC運用向け。',t(64,176,150,W,'19:46:07','start')+t(810,176,26,G,'TOKYO','end')+`<line x1="64" x2="810" y1="206" y2="206" stroke="#2A2D30" stroke-width="2"/>`+t(64,342,150,G,'10:46:07','start')+t(810,342,26,G,'UTC','end'))
+</script>
