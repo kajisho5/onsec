@@ -29,9 +29,11 @@ final class ScreenTests: XCTestCase {
             XCUIDevice.shared.orientation = .landscapeLeft
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
             Thread.sleep(forTimeInterval: 8)
+            // ストップウォッチの見本には、わざと「未同期時の記録」の印が付いたラップがある。同期の状態の行とは別なので除く
             let unsynced = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label CONTAINS 'Not synced' OR label CONTAINS '未同期'"))
-            XCTAssertEqual(unsynced.count, 0, "\(shot.name): 時刻サーバーと同期できていません")
+                .matching(NSPredicate(format: "label CONTAINS 'Not synced' OR (label CONTAINS '未同期' AND NOT label CONTAINS '未同期時の記録')"))
+            let found = unsynced.allElementsBoundByIndex.map(\.label)
+            XCTAssertEqual(found, [], "\(shot.name): 時刻サーバーと同期できていません")
             let image = XCUIScreen.main.screenshot().image
             // 画素の並びが端末の持ち方のままのことがあるので、見えている向きで描き直す
             let format = UIGraphicsImageRendererFormat()

@@ -44,6 +44,7 @@ boot() { xcrun simctl boot "$1" 2>/dev/null || true; step "起動待ち $1"; lim
 start_device() { boot "$1"; lim 60 xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 || true; }
 start_device "$iphone"
 
+# 時刻は日本時間にそろえる（シミュレーターは UTC なので、2 つの地域の文字盤が同じ時刻になってしまうため）
 run_app() { # 端末 ログ名 向き 見た目 [ストップウォッチの状態 running / stopped、または開いておく所 chrome / looks / shape / font など]
   local dev="$1" name="$2" orient="$3" look="$4" watch="${5:-}"
   local json
@@ -55,7 +56,7 @@ run_app() { # 端末 ログ名 向き 見た目 [ストップウォッチの状�
     *) extra=(-onsecOpen "$watch") ;;
   esac
   # 空の配列を macOS の古い bash（3.2）でも扱えるように書く
-  launch "$dev" "$out/logs/$name.log" -onsec.orientation "$orient" -onsecAppearance "$json" ${extra[@]+"${extra[@]}"}
+  launch "$dev" "$out/logs/$name.log" -onsec.orientation "$orient" -onsec.timeZone.v1 Asia/Tokyo -onsecAppearance "$json" ${extra[@]+"${extra[@]}"}
 }
 
 # 起動。起きたばかりの端末は起動を受け付けないことがあるので、3回まで間をあけてやり直す。

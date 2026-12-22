@@ -27,14 +27,14 @@ step "アプリを入れる"; lim 480 xcrun simctl install "$dev" "$app"
 # iPad は横向きで撮る（iPad は横で使うのがふつうのため）。端末を回すので、UI テストの仕組みを使う
 if [ "$kind" = ipad ]; then
   "$root/ios/screenshots/ui_tests.sh" wide "$dev" "$(dirname "$app")/.." "$out/shots" \
-    high-vis:high-vis:: standard:standard:: aurora:aurora:: analog-steel:analog-steel:: neon:neon:: \
+    high-vis:high-vis:: standard:standard:: aurora:aurora:: analog-steel:analog-steel:: neon:neon:: dual:face-dual:: \
     stopwatch-ja:standard:running:ja stopwatch-en:standard:running:en 2>&1 | tee "$out/logs/ipad.log"
   ls -la "$out/shots"
   exit 0
 fi
 
 # 「名前:見た目:言葉」。ストップウォッチは画面に文字が出るので、日本語と英語で撮る
-for item in high-vis:high-vis: standard:standard: aurora:aurora: analog-steel:analog-steel: neon:neon: stopwatch-ja:standard:ja stopwatch-en:standard:en; do
+for item in high-vis:high-vis: standard:standard: aurora:aurora: analog-steel:analog-steel: neon:neon: dual:face-dual: stopwatch-ja:standard:ja stopwatch-en:standard:en; do
   IFS=: read -r name look lang <<<"$item"
   extra=(); [ -z "$lang" ] || extra=(-onsecStopwatchDemo running -AppleLanguages "($lang)")
   log="$out/logs/$name.log"; t=0
