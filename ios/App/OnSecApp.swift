@@ -6,7 +6,8 @@ import SwiftUI
 @main
 struct OnSecApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var time = TimeService()
+    @State private var time: TimeService
+    @State private var stopwatch: StopwatchStore
     @State private var zones = ZoneStore()
     @State private var store: AppearanceStore
     @State private var battery = BatteryMonitor()
@@ -16,12 +17,15 @@ struct OnSecApp: App {
         #if DEBUG
         DebugHarness.prepare()
         #endif
+        let time = TimeService()
+        _time = State(initialValue: time)
+        _stopwatch = State(initialValue: StopwatchStore(time: time))
         _store = State(initialValue: AppearanceStore())
     }
 
     var body: some Scene {
         WindowGroup {
-            ClockScreen(time: time, zones: zones, store: store, battery: battery, orientation: OrientationLock.shared)
+            ClockScreen(time: time, zones: zones, store: store, battery: battery, stopwatch: stopwatch, orientation: OrientationLock.shared)
                 .onAppear {
                     OrientationLock.shared.apply()
                     time.start()

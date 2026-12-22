@@ -1,4 +1,4 @@
-# 撮る画面写真。1行に「端末 名前 向き 見た目（appearances.json の名前）」。端末は iphone（6.9 インチ）か ipad（13 インチ）
+# 撮る画面写真。1行に「端末 名前 向き 見た目（appearances.json の名前）」。最後に running か stopped と書くと、ストップウォッチを記録の入った状態で開く。端末は iphone（6.9 インチ）か ipad（13 インチ）
 iphone 01-standard landscape standard
 iphone 02-neon landscape neon
 iphone 03-highvis landscape high-vis
@@ -15,3 +15,7 @@ iphone 08-analog-roman landscape analog-roman
 iphone 09-studio-ring landscape studio-ring
 iphone 10-studio-bar landscape studio-bar
 iphone 11-studio-timecode portrait studio-timecode
+iphone 12-stopwatch-running landscape standard running
+iphone 13-stopwatch-stopped portrait standard stopped
+iphone 14-stopwatch-seg landscape seg running
+ipad 04-stopwatch portrait standard running
