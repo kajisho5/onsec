@@ -135,14 +135,14 @@ struct StopwatchView: View {
         let shift = DigitCell.baselineShift(metrics, size)
         if c == "." {
             // 丸の下端を、数字の基準線にそろえる
-            Circle().fill(p.separator)
+            Circle().fill(dim ? p.sub : p.separator)
                 .frame(width: size * 0.13, height: size * 0.13)
                 .frame(width: metrics.sepEm * size, height: size, alignment: .top)
                 .offset(y: metrics.baselineEm * size - size * 0.13)
         } else {
             Text(String(c))
                 .font(Font(FontRegistry.shared.font(look.font, weight: c == ":" ? 400 : look.weight, size: size)))
-                .foregroundStyle(c == ":" ? p.separator : dim ? p.sub : p.digit)
+                .foregroundStyle(dim ? p.sub : c == ":" ? p.separator : p.digit)
                 .fixedSize()
                 .frame(width: (c == ":" ? metrics.sepEm : metrics.digitEm) * size, height: size)
                 .offset(y: shift)

@@ -12,7 +12,12 @@ final class StopwatchStore {
 
     private(set) var watch: Stopwatch
     /// ストップウォッチを出しているか（最後の状態を覚えておく）
-    var isOpen: Bool { didSet { UserDefaults.standard.set(isOpen, forKey: Self.openKey) } }
+    var isOpen: Bool {
+        didSet { if !isDemo { UserDefaults.standard.set(isOpen, forKey: Self.openKey) } }
+    }
+
+    /// 画面写真用の見本を出しているか。見本の状態は端末に残さない
+    @ObservationIgnored private var isDemo = false
 
     @ObservationIgnored private let time: TimeService
 
@@ -31,6 +36,7 @@ final class StopwatchStore {
         watch = w
         #if DEBUG
         if let demo = DebugHarness.stopwatchDemo(now: time.now()) {
+            isDemo = true
             watch = demo
             isOpen = true
         }

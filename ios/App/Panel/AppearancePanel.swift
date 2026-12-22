@@ -334,12 +334,12 @@ struct AppearancePanel: View {
         row(L("トーン", "Tone")) {
             Picker(L("トーン", "Tone"), selection: $tone.mode) {
                 Text(L("OFF", "Off")).tag(ToneMode.off)
-                Text(L("毎秒", "1 s")).tag(ToneMode.everySecond)
-                Text(L("毎分00秒", "1 min")).tag(ToneMode.everyMinute)
+                Text(L("毎秒", "Every second")).tag(ToneMode.everySecond)
+                Text(L("毎分00秒", "Every minute")).tag(ToneMode.everyMinute)
                 Text(L("時報", "Time signal")).tag(ToneMode.timeSignal)
             }
-            .pickerStyle(.segmented).fixedSize()
-            Spacer(minLength: 0)
+            // 4 つを横に並べると、iPhone の幅に収まらない
+            .pickerStyle(.menu).tint(UI.text).frame(maxWidth: .infinity, alignment: .leading)
         }
         row(L("リップシンク", "Lip sync")) {
             ToolButton(title: L("スケールを表示", "Open scale"), action: onLipSync)
