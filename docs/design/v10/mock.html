@@ -1,0 +1,62 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><style>
+@font-face{font-family:Inter;src:url(../../../ios/Fonts/Inter-100-900.ttf);font-weight:100 900}
+@font-face{font-family:JP;src:url(../../../ios/Fonts/Noto-Sans-JP-100-900.ttf);font-weight:100 900}
+@font-face{font-family:DSEG7;src:url(../../../ios/Fonts/DSEG7-550-900.ttf)}
+@font-face{font-family:Big;src:url(../../../ios/Fonts/Big-Shoulders-Display-100-900.ttf);font-weight:100 900}
+@font-face{font-family:Outfit;src:url(../../../ios/Fonts/Outfit-100-900.ttf);font-weight:100 900}
+@font-face{font-family:Unbounded;src:url(../../../ios/Fonts/Unbounded-200-900.ttf);font-weight:200 900}
+@font-face{font-family:Anton;src:url(../../../ios/Fonts/Anton-400.ttf)}
+@font-face{font-family:Bebas;src:url(../../../ios/Fonts/Bebas-Neue-400.ttf)}
+@font-face{font-family:Instrument;src:url(../../../ios/Fonts/Instrument-Serif-400.ttf)}
+@font-face{font-family:Playfair;src:url(../../../ios/Fonts/Playfair-Display-400-900.ttf);font-weight:400 900}
+@font-face{font-family:Orbitron;src:url(../../../ios/Fonts/Orbitron-400-900.ttf);font-weight:400 900}
+@font-face{font-family:Plex;src:url(../../../ios/Fonts/IBM-Plex-Mono-500.ttf)}
+@font-face{font-family:Archivo;src:url(../../../ios/Fonts/Archivo-100-900.ttf);font-weight:100 900}
+@font-face{font-family:Manrope;src:url(../../../ios/Fonts/Manrope-200-800.ttf);font-weight:200 800}
+@font-face{font-family:Sora;src:url(../../../ios/Fonts/Sora-100-800.ttf);font-weight:100 800}
+@font-face{font-family:RobotoFlex;src:url(../../../ios/Fonts/Roboto-Flex-100-1000.ttf);font-weight:100 1000}
+*{box-sizing:border-box;margin:0}
+body{width:940px;background:#C9CBCE;padding:33px;font-family:Inter,JP,sans-serif;color:#17191B}
+h2{font-size:27px;line-height:1.35;font-weight:700;margin:0 0 4px}h2+p{font-size:17px;line-height:1.6;color:#44484C;margin-bottom:20px}
+.cap{font-size:17px;font-weight:600;margin:0 0 9px}
+.ph{width:874px;height:402px;border-radius:52px;overflow:hidden;position:relative;background:#0B0C0D;color:#E8E6E1;margin-bottom:26px}
+.t{position:absolute;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1}
+.d{display:inline-block;text-align:center}.s{display:inline-block;text-align:center;opacity:.55}
+.sub{color:#A3A6A9}.row{display:flex;align-items:center}
+.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:14px;background:#1C1F22;font-size:16px;font-weight:600;flex:1}
+.tile{border-radius:12px;display:flex;align-items:center;justify-content:center;line-height:1;overflow:hidden;flex:none;box-shadow:inset 0 0 0 1px #ffffff1f}
+.on{outline:2.5px solid #E8E6E1;outline-offset:3px}
+.nm{font-size:13px;text-align:center;margin-top:8px;color:#C9C8C4}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;margin-bottom:28px}
+.lab{font-size:15px;margin-top:8px;line-height:1.5}
+</style><body><script>
+const I={look:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',watch:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9M9.5 2.5h5M12 2.5V6"/>',float:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12" y="11.5" width="6.5" height="5" rx="1" fill="currentColor"/>',turn:'<rect x="7.5" y="3" width="9" height="18" rx="2.2"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>'}
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24">${I[n]}</svg>`
+const F={std:['標準','#E8E6E1','#8A8D90','#0B0C0D','Inter',600,.62],light:['白地','#111','#9A9890','#F2F0EB','Inter',600,.62],seg:['7セグ','#FF9F1C','#FF9F1C','#000','DSEG7',700,.82],nixie:['ニキシー管','#FF8A2A','#B5561A','#120703','Big',300,.43],bc:['放送卓','#5CE1FF','#2F8CA6','#040A12','Orbitron',600,.8],aur:['オーロラ','#EFFBF6','#7FD6B8','#07251D','Outfit',200,.62],neon:['ネオン','#FF3D7F','#3DE0FF','#07070A','Unbounded',600,.78],hv:['高視認','#111','#111','#FFC400','Anton',400,.5],out:['屋外','#fff','#fff','#000','Bebas',400,.42],ink:['紙と墨','#161514','#8C857A','#EFE9DD','Instrument',400,.5],gold:['金と緑','#D9B45B','#8E7A45','#0D2A20','Playfair',600,.58],draft:['製図','#E6E1D3','#8A8478','#161513','Plex',500,.6]}
+const clock=(k,px,txt='19:46:07',o={})=>{const f=F[k],fam=o.fam||f[4],w=o.w||f[5],em=o.em||f[6];return `<span style="font:${w} ${px}px ${fam};color:${f[1]};white-space:nowrap;line-height:1;font-feature-settings:'tnum'">${[...txt].map(c=>c==':'?`<span class="s" style="width:${o.sep||.3}em;color:${f[2]};opacity:1">${fam=='DSEG7'?'<i style="font:700 1em Inter;font-style:normal">:</i>':':'}</span>`:`<span class="d" style="width:${em}em">${c}</span>`).join('')}</span>`}
+const face=(k,h,style,o)=>`<div class="t" style="left:0;right:0;top:0;height:${h}px;${style||''}">${clock(k,o?.px||150,o?.txt,o)}</div>`
+const tile=(k,w,h,px,on)=>`<div style="flex:none"><div class="tile ${on?'on':''}" style="width:${w}px;height:${h}px;background:${F[k][3]}">${clock(k,px,undefined,{sep:k=="draft"?.45:k=="hv"?.36:.3})}</div><div class="nm" style="${on?'color:#fff;font-weight:600':''}">${F[k][0]}</div></div>`
+const dial=(r,cx,cy,bg='none')=>{let s='';for(let i=0;i<60;i++){const a=i*6*Math.PI/180,m=i%5==0,q=m?r*.86:r*.95;s+=`<line x1="${cx+Math.sin(a)*r}" y1="${cy-Math.cos(a)*r}" x2="${cx+Math.sin(a)*q}" y2="${cy-Math.cos(a)*q}" stroke="${m?'#E8E6E1':'#6F7376'}" stroke-width="${m?r*.03:r*.012}"/>`}
+const h=(deg,l,w,c)=>{const a=deg*Math.PI/180;return `<line x1="${cx-Math.sin(a)*r*.12}" y1="${cy+Math.cos(a)*r*.12}" x2="${cx+Math.sin(a)*r*l}" y2="${cy-Math.cos(a)*r*l}" stroke="${c}" stroke-width="${r*w}"/>`};return s+h(305,.5,.06,'#E8E6E1')+h(60,.8,.045,'#E8E6E1')+h(150,.88,.014,'#F2282C')+`<circle cx="${cx}" cy="${cy}" r="${r*.045}" fill="#F2282C"/>`}
+const ph=(h,s='')=>`<div class="ph" style="${s}">${h}</div>`
+const info=(t=22,l=64,r=64)=>`<div class="row sub" style="position:absolute;left:${l}px;right:${r}px;top:${t}px;font-size:16px;gap:18px"><span style="color:#E8E6E1">2026年12月22日（火）</span><span>日本時間</span><span>電池 82%</span><span style="margin-left:auto">○ 同期済み　誤差 ±13ミリ秒</span></div>`
+const P={
+A:()=>`<h2>A　下に並べる</h2><p>時計を消さずに、下の帯だけで全部すませる。見本を横に送ると、上の時計がその場で変わる。</p>
+<div class="cap">時計をタップしたとき</div>`+ph(info()+face('std',402,'top:0',{px:160})+`<div class="row" style="position:absolute;left:64px;right:64px;bottom:24px;gap:10px"><div class="btn">${ic('look')}見た目</div><div class="btn">${ic('watch')}ストップウォッチ</div><div class="btn">${ic('float')}フロート</div><div class="btn">${ic('turn')}縦にする</div></div>`)
++`<div class="cap">「見た目」を開いたとき</div>`+ph(`<div style="position:absolute;inset:0 0 188px;background:${F.neon[3]}">${face('neon',214,'',{px:112})}</div><div style="position:absolute;left:0;right:0;bottom:0;height:188px;background:#16181A;padding:14px 0 0 64px"><div class="row" style="gap:26px;font-size:16px;font-weight:600;color:#A3A6A9;margin-bottom:15px;padding-right:64px"><span style="color:#fff;box-shadow:0 6px 0 -3.5px #E8E6E1">見本</span><span>形</span><span>書体</span><span>色</span><span>背景</span><span>時刻</span><span style="margin-left:auto;color:#fff">完了</span></div><div class="row" style="gap:15px;align-items:flex-start">${tile('std',142,82,29)}${tile('light',142,82,29)}${tile('neon',142,82,22,1)}${tile('seg',142,82,22)}${tile('hv',142,82,38)}${tile('aur',142,82,29)}</div></div>`),
+B:()=>`<h2>B　右の柱に並べる</h2><p>右手の親指が届く所に、大きなボタンを縦に置く。設定も同じ柱から種類を選んで開く。</p>
+<div class="cap">時計をタップしたとき</div>`+ph(info(22,64,190)+`<div style="position:absolute;inset:0 126px 0 0">${face('std',402,'',{px:134})}</div><div style="position:absolute;right:0;top:0;bottom:0;width:140px;background:#16181A;display:grid;grid-template-rows:repeat(4,1fr);padding:10px 14px 10px 0">${[['look','見た目'],['watch','計測'],['float','フロート'],['turn','縦にする']].map(([a,b],i)=>`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:600;${i?'border-top:1px solid #2A2D30':''}">${ic(a)}${b}</div>`).join('')}</div>`)
++`<div class="cap">「見た目」を開いたとき</div>`+ph(`<div style="position:absolute;inset:0 424px 0 0;background:${F.neon[3]}">${face('neon',402,'',{px:62})}</div><div style="position:absolute;right:126px;top:0;bottom:0;width:298px;background:#16181A;padding:24px 20px"><div style="font-size:18px;font-weight:700;margin-bottom:16px">見本</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 16px">${['std','light','neon','seg','hv','aur'].map(k=>tile(k,121,72,k=='seg'||k=='neon'?19:k=='hv'?32:25,k=='neon')).join('')}</div></div><div style="position:absolute;right:0;top:0;bottom:0;width:126px;background:#0F1113;display:grid;grid-template-rows:repeat(6,1fr);font-size:16px;font-weight:600;color:#A3A6A9;padding:12px 14px 12px 0">${['見本','形','書体','色','背景','閉じる'].map((t,i)=>`<div class="row" style="padding-left:24px;${i?'':'color:#fff;box-shadow:inset 0 -2.5px #E8E6E1'}">${t}</div>`).join('')}</div>`),
+C:()=>`<h2>C　全画面の見本帳</h2><p>「見た目」は画面いっぱいの見本帳。大きな見本から選び、選んだら時計に戻る。細かい調整は別の画面。</p>
+<div class="cap">時計をタップしたとき</div>`+ph(info()+face('std',402,'',{px:160})+`<div class="row" style="position:absolute;left:0;right:0;bottom:22px;justify-content:center;gap:44px">${[['look','見た目'],['watch','ストップウォッチ'],['float','フロート'],['turn','縦にする']].map(([a,b])=>`<div style="text-align:center;font-size:13px;font-weight:600"><div style="width:56px;height:56px;border-radius:50%;background:#1C1F22;display:grid;place-items:center;margin:0 auto 7px">${ic(a)}</div>${b}</div>`).join('')}</div>`)
++`<div class="cap">「見た目」を開いたとき</div>`+ph(`<div class="row" style="padding:20px 64px 14px;font-size:17px;font-weight:700;gap:24px">見た目<span class="sub" style="font-weight:600">デジタル</span><span class="sub" style="font-weight:600">アナログ</span><span class="sub" style="font-weight:600">スタジオ</span><span class="sub" style="font-weight:600">自分の設定</span><span style="margin-left:auto">閉じる</span></div><div style="display:grid;grid-template-columns:repeat(4,172px);gap:14px 19px;padding:0 64px">${Object.keys(F).map(k=>tile(k,172,92,({seg:27,neon:28,bc:28,hv:46,out:50,nixie:52,ink:42,gold:37}[k])||35,k=='neon')).join('')}</div>`),
+fix:()=>{const box=(h,s)=>`<div class="ph" style="width:427px;height:197px;border-radius:26px;margin:0;${s||''}">${h}</div>`;const small=(h)=>`<div style="background:#000;border-radius:26px;width:196px;height:426px;position:relative;overflow:hidden">${h}</div>`
+const g=(px,t)=>`<span style="font:700 ${px}px DSEG7;color:#3DFF6E;line-height:1">${t}</span>`
+return `<h2>どの案でも直す所</h2><p>左がいま、右が直したあと。</p>
+<div class="cap">アナログとスタジオの輪が小さい</div><div class="two"><div>${box(`<svg width="427" height="197">${dial(67,213,99)}</svg>`)}<div class="lab">隠れている文字の場所まで空けている</div></div><div>${box(`<svg width="427" height="197">${dial(91,213,98)}</svg>`)}<div class="lab">高さいっぱいに使う。大きさは約1.35倍</div></div></div>
+<div class="cap">縦のタイムコードが読めない</div><div class="two" style="grid-template-columns:196px 196px 1fr;align-items:end"><div>${small(`<div class="t" style="inset:0">${g(18.5,'19:46:07.81')}</div>`)}<div class="lab">いま</div></div><div>${small(`<div class="t" style="inset:0;flex-direction:column;align-items:flex-end;padding-right:18px;gap:24px">${['19','46','07'].map(x=>g(72,x)).join('')}<span>${g(40,'.81')}</span></div>`)}<div class="lab">直したあと</div></div><div class="lab" style="padding-bottom:34px">縦では時・分・秒を縦に積む。数字は約4倍の大きさになる</div></div>
+<div class="cap">「高視認」の区切りが数字に詰まっている</div><div class="two"><div>${box(face('hv',197,'',{px:112,sep:.23}),'background:#FFC400')}<div class="lab">いま</div></div><div>${box(face('hv',197,'',{px:107,sep:.36}),'background:#FFC400')}<div class="lab">直したあと</div></div></div>`},
+font:()=>`<h2>標準の数字の候補</h2><p>最初に出る「標準」の書体。どれもアプリに入っているもので、追加の費用や容量はかからない。</p>`+[['いま：Inter','Inter',600,.64,150],['1：Archivo（太めで締まり、遠くから強い）','Archivo',700,.6,158],['2：Manrope（丸みがあり、数字の形がはっきり）','Manrope',700,.64,150],['3：Sora（幅が広く、機械的）','Sora',600,.7,138]].map(([n,f,w,em,px])=>`<div class="cap">${n}</div>`+ph(face('std',210,'',{fam:f,w,em,px,txt:'09:38:46'}),'height:210px;border-radius:34px')).join('')}
+document.body.insertAdjacentHTML('beforeend',P[new URLSearchParams(location.search).get('p')||'A']())
+</script></body></html>
