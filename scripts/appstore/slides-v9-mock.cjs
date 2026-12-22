@@ -7,10 +7,10 @@ const f = (p) => 'file://' + p, img = (n) => f(path.join(cap, n + '.png'));
 const head = `<meta charset="utf-8"><link rel="stylesheet" href="${f(root)}/node_modules/@fontsource-variable/inter/wght.css"><link rel="stylesheet" href="${f(root)}/node_modules/@fontsource-variable/noto-sans-jp/wght.css"><style>*{box-sizing:border-box;margin:0}body{font-family:"Inter Variable","Noto Sans JP Variable",sans-serif;background:#fff;padding:24px}h1{font-weight:900;line-height:1.18;letter-spacing:-.02em;font-feature-settings:"palt"}p{font-weight:600;line-height:1.5;font-feature-settings:"palt"}`;
 // A：アプリの画面がそのまま1枚になる
 const A = [
-  ['p-high-vis', '#14110A', '秒まで、<br>合っている。', '時刻サーバーに合わせる<br>現場のための時計', 'transform:scale(.84) translateY(38px)', '#FFC400'],
+  ['p-high-vis', '#14110A', '秒まで、<br>正確。', '時刻サーバーに合わせる<br>現場のための時計', 'transform:scale(.84) translateY(38px)', '#FFC400'],
   ['p-standard', '#EDEAE3', '遠くからでも、<br>読める。', '画面いっぱいの数字'],
   ['p-aurora', '#EFFBF6', '背景が、<br>動く。', '動く背景は20種類'],
-  ['p-steel', '#EDEAE3', '針でも、<br>見せる。', 'アナログの文字盤は15種類'],
+  ['p-steel', '#EDEAE3', 'アナログも、<br>選べる。', '文字盤は15種類'],
   ['p-neon', '#FFFFFF', '見た目は、<br>自由に。', 'テンプレート20・書体47<br>広告なし、データも集めない'],
 ];
 const a = head + `body{display:flex;gap:16px;width:2312px}.s{width:440px;height:956px;position:relative;overflow:hidden;flex:none}.s img{position:absolute;inset:0;width:100%;height:100%}.s h1{position:absolute;left:32px;top:64px;font-size:62px}.s p{position:absolute;left:34px;bottom:56px;font-size:23px}</style>` +
@@ -18,13 +18,13 @@ const a = head + `body{display:flex;gap:16px;width:2312px}.s{width:440px;height:
 // B：横に置いた本体が、となりの画像までつながる
 const ph = (i, x, y, w, r, port) => `<div class="ph" style="left:${x}px;top:${y}px;width:${w}px;border-radius:${port ? w * .15 : w * .068}px;transform:rotate(${r}deg)"><img style="border-radius:${port ? w * .12 : w * .055}px" src="${img(i)}"></div>`;
 const pano = ph('l-standard', 20, 470, 800, -9) + ph('p-steel', 938, 372, 312, 7, true) + ph('l-panel', 1348, 480, 752, -9);
-const B = [['秒まで、<br>合っている。', '時刻サーバーに合わせる<br>現場のための時計'], ['遠くからでも、<br>読める。', '舞台、配信、収録、イベントに'], ['針でも、<br>見せる。', 'アナログの文字盤は15種類'], ['見た目は、<br>自由に。', 'テンプレート20、書体47'], ['広告なし。<br>買い切り。', 'データも集めない']];
+const B = [['秒まで、<br>正確。', '時刻サーバーに合わせる<br>現場のための時計'], ['遠くからでも、<br>読める。', '舞台、配信、収録、イベントに'], ['アナログも、<br>選べる。', '文字盤は15種類'], ['見た目は、<br>自由に。', 'テンプレート20、書体47'], ['広告なし。<br>買い切り。', 'データも集めない']];
 const b = head + `body{display:flex;gap:16px;width:2312px}.s{width:440px;height:956px;position:relative;overflow:hidden;flex:none;background:#FF5A1F;color:#1A0E09}.pano{position:absolute;top:0;width:2200px;height:956px}.ph{position:absolute;background:#0a0a0a;padding:11px;box-shadow:0 0 0 2px #3b3b3d,0 34px 50px -18px rgba(70,16,0,.55)}.ph img{width:100%;display:block}.s h1{position:absolute;left:32px;top:64px;font-size:60px}.s p{position:absolute;left:34px;top:222px;font-size:22px}</style>` +
   B.map(([h, p], i) => `<div class="s"><div class="pano" style="left:${-440 * i}px">${pano}</div><h1>${h}</h1><p>${p}</p></div>`).join('');
 // C：横長の1枚。検索結果で1枚だけ大きく出る
 const C = [
-  ['l-standard', '#EDEAE3', '#0B0C0D', '秒まで、<br>合っている。', '時刻サーバーに合わせる<br>現場のための時計'],
-  ['l-ring', '#FF3B30', '#160302', 'スタジオの、<br>あの輪も。', 'ミリ秒まで出せる'],
+  ['l-standard', '#EDEAE3', '#0B0C0D', '秒まで、<br>正確。', '時刻サーバーに合わせる<br>現場のための時計'],
+  ['l-ring', '#FF3B30', '#160302', '放送局の、<br>あの時計も。', 'ミリ秒まで出せる'],
   ['l-aurora', '#7FD6B8', '#03100D', '背景が、<br>動く。', '動く背景は20種類'],
   ['l-nixie', '#FF8A2A', '#120703', '見た目は、<br>自由に。', 'テンプレート20、書体47'],
 ];
