@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// 時計の画面（Web の web/src/main.ts と clockView.ts の役目）。
-/// ふだんは時計だけ。タップすると日付・地域・電池・同期の1行・右上のボタンが出て、4秒で消える。
+/// ふだんは時計だけ。タップすると日付・地域・電池・同期の1行と、下に並ぶ操作が出て、4秒で消える。
 /// ▲（注意）と ■（未同期）の同期の行と、電池が少ないときの知らせは、隠さずに出し続ける。
 struct ClockScreen: View {
     let time: TimeService
@@ -32,8 +32,6 @@ struct ClockScreen: View {
         GeometryReader { outer in
             let safe = outer.safeAreaInsets
             GeometryReader { geo in
-                let narrow = geo.size.width <= 720
-                let panelBottom = narrow
                 // 広い画面（iPad、開いた折りたたみ）では、時計とストップウォッチを並べる。狭い画面では切り替える
                 let roomy = min(geo.size.width, geo.size.height) >= OrientationLock.rotateMaxSide
                 let watchOpen = stopwatch.isOpen && !panelOpen
@@ -44,25 +42,22 @@ struct ClockScreen: View {
                         .transition(.move(edge: .trailing))
                 } else if watchOpen {
                     withStopwatch(look: look, size: geo.size, safe: safe)
-                } else if panelOpen && panelBottom {
+                } else if panelOpen {
+                    // 時計はいつも見えたまま。設定は下の帯で、選んだものがその場で時計に出る
+                    let band = Self.bandHeight(geo.size, safe: safe)
                     VStack(spacing: 0) {
-                        stage(look: look, size: CGSize(width: geo.size.width, height: geo.size.height * 0.38), safe: safe, bottomPanel: true)
-                            .frame(height: geo.size.height * 0.38)
-                        panel.frame(height: geo.size.height * 0.62)
+                        stage(look: look, size: CGSize(width: geo.size.width, height: geo.size.height - band), safe: safe, bottomPanel: true)
+                            .frame(height: geo.size.height - band)
+                            .clipped()
+                        panel(short: Self.isShort(geo.size), safe: safe).frame(height: band)
                     }
                 } else {
-                    HStack(spacing: 0) {
-                        let panelW = AppearancePanel.sideWidth + safe.trailing
-                        let w = panelOpen ? geo.size.width - panelW : geo.size.width
-                        stage(look: look, size: CGSize(width: w, height: geo.size.height), safe: safe, bottomPanel: false)
-                            .frame(width: w)
-                        // 横画面で右にカメラ部分や角の丸みがあるとき、パネルの中身がその下に入らないようにする
-                        if panelOpen { panel.padding(.trailing, safe.trailing).background(UI.bg).frame(width: panelW) }
-                    }
+                    stage(look: look, size: geo.size, safe: safe, bottomPanel: false)
                 }
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: stopwatch.isOpen)
-            .ignoresSafeArea()
+            // キーボードのぶんは縮める（色の番号の欄がキーボードの下に隠れないように）
+            .ignoresSafeArea(.container)
         }
         .background(
             BackgroundLayer(look: look, now: { time.now() }, onNote: { s in Task { @MainActor in showNote(s) } })
@@ -74,6 +69,7 @@ struct ClockScreen: View {
             remeasure(look)
             #if DEBUG
             debugReports()
+            if DebugHarness.open == "chrome" { idle = false } else if DebugHarness.open != nil { panelOpen = true }
             #endif
         }
         .onChange(of: "\(look.font)|\(look.weight)") { remeasure(store.appearance) }
@@ -82,11 +78,22 @@ struct ClockScreen: View {
         .onChange(of: zones.zone) { sendFloat() }
     }
 
-    private var panel: some View {
-        AppearancePanel(store: store, zones: zones, onClose: {
-            panelOpen = false
-            hideSoon()
-        })
+    private func panel(short: Bool, safe: EdgeInsets) -> some View {
+        AppearancePanel(
+            store: store, zones: zones, short: short,
+            insets: EdgeInsets(top: 0, leading: max(20, safe.leading), bottom: safe.bottom, trailing: max(20, safe.trailing)),
+            onClose: { panelOpen = false }
+        )
+    }
+
+    /// 横向きの iPhone のように背が低い画面か（設定の見本を横に送る1段にする）
+    private static func isShort(_ size: CGSize) -> Bool { size.height < 520 }
+
+    /// 設定の帯の高さ。キーボードが出て時計を置く高さが残らないときは、全部を帯に使う
+    private static func bandHeight(_ size: CGSize, safe: EdgeInsets) -> CGFloat {
+        if size.height < 300 { return size.height }
+        if isShort(size) { return min(200 + safe.bottom, size.height * 0.56) }
+        return size.height * 0.45
     }
 
     // MARK: ストップウォッチ
@@ -186,7 +193,7 @@ struct ClockScreen: View {
         let gap = Color.clear.frame(width: fold.stacked ? nil : fold.frame.width, height: fold.stacked ? fold.frame.height : nil)
         let lower = Group {
             if panelOpen {
-                panel.padding(secondSafe).background(UI.bg)
+                panel(short: Self.isShort(second), safe: secondSafe)
             } else if stopwatch.isOpen {
                 stopwatchPane(look: look, safe: secondSafe)
             } else {
@@ -228,18 +235,21 @@ struct ClockScreen: View {
 
     // MARK: 時計の面
 
+    /// 時計は面いっぱいに置き、日付や操作はその上に重ねて出す。操作を出しているあいだだけ、時計を縮めて場所をあける。
+    /// ▲（注意）と ■（未同期）の行は隠さないので、いつもその場所をあける
     private func stage(look: Appearance, size: CGSize, safe: EdgeInsets, bottomPanel: Bool, foldedPane: Bool = false) -> some View {
         let palette = Palette(look)
-        let narrow = size.width <= 720
+        // 2列2段のボタンと2行の日付にするのは、縦向きの iPhone の幅だけ
+        let narrow = size.width <= 520
         let side = narrow ? 16 : 32.0
         // 左右の余白はそろえる。片側だけにカメラ部分がある画面（折りたたみを閉じたときの外側の画面）でも、時計が真ん中に来る
         let sideBoth = max(side, safe.leading, safe.trailing)
-        let pad = EdgeInsets(
-            top: max(20, safe.top),
-            leading: panelOpen && !bottomPanel ? max(side, safe.leading) : sideBoth,
-            bottom: bottomPanel ? 20 : max(20, safe.bottom),
-            trailing: panelOpen && !bottomPanel ? side : sideBoth
-        )
+        let top = max(12, safe.top)
+        // 横向きの iPhone は上下とも端に近づける（ホームの線は隠してある）。縦向きは角の丸みとカメラ部分をよける
+        let bottom = bottomPanel ? 12 : size.height > size.width ? max(12, safe.bottom) : max(12, safe.top)
+        let chrome = !idle && !panelOpen
+        let showTools = chrome
+        let canRotate = min(size.width, size.height) < OrientationLock.rotateMaxSide && !foldedPane
         let analog = look.display == .analog
         let studio = look.display == .studio
         let schedule = ClockSchedule(
@@ -257,52 +267,22 @@ struct ClockScreen: View {
                 let st = time.status()
                 let lastSync = time.lastSyncAt().map { TimeFormat.timeLabel(TimeFormat.zoned($0, zone), look.hourFormat) }
                 let status = StatusText.make(st, compact: narrow, lastSync: lastSync, syncing: time.syncing)
+                let alert = status.level != .ok
                 VStack(spacing: 0) {
-                    if !panelOpen || foldedPane {
-                        topBar(parts: parts, zone: zone, now: now, palette: palette, narrow: narrow)
-                            .opacity(idle ? 0 : 1)
-                    } else {
-                        // パネルを出しているあいだは、右上のボタンが時計に重ならないよう、その高さをあける
-                        Color.clear.frame(height: 40)
-                    }
                     GeometryReader { face in
-                        if studio {
-                            StudioClock(nowMs: now, parts: parts, look: look, trustSeconds: st != .unsynced, metrics: metrics)
-                                .frame(width: face.size.width, height: face.size.height)
-                                .accessibilityElement()
-                                .accessibilityLabel("\(Zone.label(zone, at: Date(timeIntervalSince1970: now / 1000))) \(TimeFormat.spoken(parts, look.hourFormat))")
-                        } else if analog {
-                            AnalogClock(
-                                face: AnalogFaceDef.find(look.analogFace), look: look,
-                                time: AnalogTime(
-                                    parts: parts, ms: now.rounded(.down).truncatingRemainder(dividingBy: 1000),
-                                    motion: look.secondMotion, hourFormat: look.hourFormat, trustSeconds: st != .unsynced
-                                )
-                            )
-                            .frame(width: face.size.width, height: face.size.height)
-                            .accessibilityElement()
-                            .accessibilityLabel("\(Zone.label(zone, at: Date(timeIntervalSince1970: now / 1000))) \(TimeFormat.spoken(parts, look.hourFormat))")
-                        } else {
-                        // 12時間表示は、時が1桁でも2桁ぶんの幅で大きさを決める（1時〜9時台だけ数字が大きくなるのを防ぐ）
-                        let hd = look.hourFormat == .h24 ? TimeFormat.digits(parts, look.hourFormat).hourDigits : 2
-                        if let layout = DigitalLayout.fit(
-                            // 数字は枠の 9 割に収めるが、カメラ部分や角の丸みをよけた幅も超えない
-                            rootWidth: min(size.width, face.size.width / 0.9), rootHeight: size.height, faceHeight: face.size.height,
-                            digitEm: metrics.digitEm, sepEm: metrics.sepEm, hourFormat: look.hourFormat, hourDigits: hd, compact: false
-                        ) {
-                            DigitalClock(nowMs: now, zone: zone, look: look, metrics: metrics, layout: layout, reduceMotion: reduceMotion)
-                                .frame(width: face.size.width, height: face.size.height)
-                                .accessibilityLabel("\(Zone.label(zone, at: Date(timeIntervalSince1970: now / 1000))) \(TimeFormat.spoken(parts, look.hourFormat))")
-                        }
-                        }
+                        let scale = chrome ? chromeScale(look: look, face: face.size, screen: size, parts: parts, narrow: narrow) : 1
+                        clockFace(look: look, face: face.size, screen: size, now: now, parts: parts, zone: zone, trust: st != .unsynced)
+                            .scaleEffect(scale)
+                            .offset(y: chrome ? (Self.topBarHeight(narrow) - Self.toolsHeight(narrow)) / 2 : 0)
                     }
-                    // 下にパネルを出しているあいだも、▲ と ■ の行は隠さない
-                    if !(panelOpen && bottomPanel) || foldedPane || status.level != .ok {
-                        statusLine(status, palette: palette, narrow: narrow)
-                            .opacity(status.level == .ok && idle ? 0 : 1)
-                    }
+                    if alert { statusLine(status, palette: palette, narrow: narrow).padding(.bottom, chrome ? Self.toolsHeight(narrow) : 0) }
                 }
-                .padding(pad)
+                .overlay(alignment: .top) {
+                    topBar(parts: parts, zone: zone, now: now, status: alert ? nil : status, palette: palette, narrow: narrow)
+                        .opacity(chrome ? 1 : 0)
+                        .accessibilityHidden(!chrome)
+                }
+                .padding(EdgeInsets(top: top, leading: sideBoth, bottom: bottom, trailing: sideBoth))
             }
             .contentShape(Rectangle())
             .onTapGesture { toggleChrome() }
@@ -311,9 +291,14 @@ struct ClockScreen: View {
                 if dx < 0, !panelOpen, !foldedPane, !stopwatch.isOpen, min(size.width, size.height) < OrientationLock.rotateMaxSide { openStopwatch(true) }
             })
 
-            tools(narrow: narrow, short: size.width < 900, safe: safe, bottomPanel: bottomPanel, canRotate: min(size.width, size.height) < OrientationLock.rotateMaxSide && !foldedPane)
-                .opacity(idle && !panelOpen ? 0 : 1)
-                .allowsHitTesting(!(idle && !panelOpen))
+            tools(narrow: narrow, canRotate: canRotate)
+                .frame(maxWidth: 820)
+                .padding(.horizontal, sideBoth)
+                .padding(.bottom, max(bottom, bottomPanel ? 0 : safe.bottom))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .opacity(showTools ? 1 : 0)
+                .allowsHitTesting(showTools)
+                .accessibilityHidden(!showTools)
 
             if let r = battery.reading, idle, !panelOpen, r.isLow || batteryAlways {
                 lowBattery(r, palette: palette)
@@ -329,7 +314,7 @@ struct ClockScreen: View {
                     .background(UI.bg, in: RoundedRectangle(cornerRadius: 6))
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(UI.line))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, max(64, safe.bottom + 48))
+                    .padding(.bottom, bottom + 12 + (showTools ? Self.toolsHeight(narrow) : 0))
                     .padding(.horizontal, 16)
             }
             PipHost().frame(width: 2, height: 2).opacity(0.01).allowsHitTesting(false)
@@ -337,21 +322,105 @@ struct ClockScreen: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: idle)
     }
 
-    private func topBar(parts: TimeParts, zone: TimeZone, now: Double, palette: Palette, narrow: Bool) -> some View {
-        HStack(alignment: .center, spacing: 0.6 * (narrow ? 13 : 15)) {
-            Text(TimeFormat.dateLabel(parts))
+    /// 操作を出しているあいだの、上の日付の行と下のボタンの高さ（すきまを含む）
+    private static func topBarHeight(_ narrow: Bool) -> CGFloat { narrow ? 56 : 36 }
+    private static func toolsHeight(_ narrow: Bool) -> CGFloat { narrow ? 2 * ChromeButton.height + 22 : ChromeButton.height + 14 }
+
+    /// 操作を出しているあいだ、時計が上下の行と重ならない大きさまで縮める割合。もともと重ならないときは 1
+    private func chromeScale(look: Appearance, face: CGSize, screen: CGSize, parts: TimeParts, narrow: Bool) -> CGFloat {
+        let free = face.height - Self.topBarHeight(narrow) - Self.toolsHeight(narrow)
+        let used: CGFloat
+        switch look.display {
+        case .analog: used = min(face.width, face.height)
+        case .studio:
+            switch look.studioFace {
+            case .ring: used = min(face.width, face.height)
+            case .bar: used = face.height * 0.8
+            case .timecode: used = face.height > face.width * DigitalLayout.portraitRatio ? face.height : face.height * 0.6
+            }
+        case .digital:
+            guard let l = digitalLayout(look: look, face: face, screen: screen, parts: parts) else { return 1 }
+            used = l.portrait ? l.size + l.hmSize + l.gap : l.size
+        }
+        guard used > 0, free > 0 else { return 1 }
+        return min(1, free / used)
+    }
+
+    private func digitalLayout(look: Appearance, face: CGSize, screen: CGSize, parts: TimeParts) -> DigitalLayout? {
+        // 12時間表示は、時が1桁でも2桁ぶんの幅で大きさを決める（1時〜9時台だけ数字が大きくなるのを防ぐ）
+        let hd = look.hourFormat == .h24 ? TimeFormat.digits(parts, look.hourFormat).hourDigits : 2
+        return DigitalLayout.fit(
+            // 数字は枠の 9 割に収めるが、カメラ部分や角の丸みをよけた幅も超えない
+            rootWidth: min(screen.width, face.width / 0.9), rootHeight: screen.height, faceHeight: face.height,
+            digitEm: metrics.digitEm, sepEm: metrics.sepEm, hourFormat: look.hourFormat, hourDigits: hd, compact: false
+        )
+    }
+
+    /// 時計の絵（デジタル・アナログ・スタジオ）
+    @ViewBuilder
+    private func clockFace(look: Appearance, face: CGSize, screen: CGSize, now: Double, parts: TimeParts, zone: TimeZone, trust: Bool) -> some View {
+        let spoken = "\(Zone.label(zone, at: Date(timeIntervalSince1970: now / 1000))) \(TimeFormat.spoken(parts, look.hourFormat))"
+        let busy = look.effect.id != "none" && EffectSupport.available
+        switch look.display {
+        case .studio:
+            StudioClock(nowMs: now, parts: parts, look: look, trustSeconds: trust, metrics: metrics)
+                .frame(width: face.width, height: face.height)
+                .background { if busy, look.studioFace == .ring { calm(look) } }
+                .accessibilityElement()
+                .accessibilityLabel(spoken)
+        case .analog:
+            AnalogClock(
+                face: AnalogFaceDef.find(look.analogFace), look: look,
+                time: AnalogTime(
+                    parts: parts, ms: now.rounded(.down).truncatingRemainder(dividingBy: 1000),
+                    motion: look.secondMotion, hourFormat: look.hourFormat, trustSeconds: trust
+                )
+            )
+            .frame(width: face.width, height: face.height)
+            .background { if busy { calm(look) } }
+            .accessibilityElement()
+            .accessibilityLabel(spoken)
+        case .digital:
+            if let layout = digitalLayout(look: look, face: face, screen: screen, parts: parts) {
+                DigitalClock(nowMs: now, zone: zone, look: look, metrics: metrics, layout: layout, reduceMotion: reduceMotion)
+                    .frame(width: face.width, height: face.height)
+                    .accessibilityLabel(spoken)
+            }
+        }
+    }
+
+    /// 文字盤の内側だけ、背景の動きを薄くする（針や点と重なって読みにくくならないように）
+    private func calm(_ look: Appearance) -> some View {
+        Circle().fill(Color(hex: look.backgroundColor).opacity(0.7))
+    }
+
+    /// 日付・地域・電池と、同期の1行（▲ と ■ のときは下の行に出すので、ここには出さない）
+    private func topBar(parts: TimeParts, zone: TimeZone, now: Double, status: StatusText?, palette: Palette, narrow: Bool) -> some View {
+        let first = HStack(spacing: 14) {
+            Text(TimeFormat.dateLabel(parts)).foregroundStyle(palette.digit)
             Text(Zone.label(zone, at: Date(timeIntervalSince1970: now / 1000)))
             if let r = battery.reading {
                 BatteryBadge(reading: r, color: r.isLow ? palette.warn : palette.sub)
-                    .padding(.leading, 0.4 * (narrow ? 13 : 15))
             }
-            Spacer(minLength: 0)
         }
-        .font(.system(size: narrow ? 13 : 15).monospacedDigit())
+        let second = HStack(spacing: 8) {
+            if let status {
+                StatusMark(level: status.level, color: palette.sub)
+                Text(status.text)
+                if !narrow, !status.right.isEmpty { Text(status.right).padding(.leading, 6) }
+            }
+        }
+        return Group {
+            if narrow {
+                VStack(alignment: .leading, spacing: 6) { first; second }.frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack { first; Spacer(minLength: 16); second }
+            }
+        }
+        .font(.system(size: narrow ? 14 : 15).monospacedDigit())
         .foregroundStyle(palette.sub)
         .lineLimit(1)
-        .frame(minHeight: narrow ? 0 : 40, alignment: .top)
-        .padding(.top, narrow ? 52 : 0)
+        .minimumScaleFactor(0.8)
     }
 
     private func statusLine(_ s: StatusText, palette: Palette, narrow: Bool) -> some View {
@@ -361,45 +430,49 @@ struct ClockScreen: View {
             Text(s.text).lineLimit(narrow ? 2 : 1)
             Spacer(minLength: 0)
             if !s.right.isEmpty { Text(s.right).lineLimit(1) }
-            if s.level != .ok {
-                ToolButton(title: L("いま同期", "Sync now"), small: false) { time.sync() }
-                    .disabled(time.syncing)
-            }
+            ToolButton(title: L("いま同期", "Sync now"), small: false) { time.sync() }
+                .disabled(time.syncing)
         }
         .font(.system(size: narrow ? 13 : 15).monospacedDigit())
         .foregroundStyle(color)
         .frame(minHeight: 36)
     }
 
-    /// short：日付の行とぶつからないよう、短い言葉のボタンにする
-    private func tools(narrow: Bool, short: Bool, safe: EdgeInsets, bottomPanel: Bool, canRotate: Bool) -> some View {
-        HStack(spacing: 8) {
-            if ClockPip.shared.isSupported {
-                ToolButton(title: short ? L("フロート", "Float") : L("フロート表示", "Float"), small: false, floatIcon: true) { toggleFloat() }
-                    .disabled(floatBusy)
-            }
-            if orientation.isAvailable && canRotate {
-                ToolButton(title: orientation.current == .landscape ? L("縦にする", "Portrait") : L("横にする", "Landscape"), small: false) {
-                    orientation.set(orientation.current == .landscape ? .portrait : .landscape)
-                    hideSoon()
+    /// 下に並べる操作。横長は1列、縦長の iPhone は2列2段
+    private func tools(narrow: Bool, canRotate: Bool) -> some View {
+        let look = ChromeButton(title: L("見た目", "Look"), symbol: "paintbrush") {
+            idleTask?.cancel()
+            idle = true
+            panelOpen = true
+        }
+        let watch = ChromeButton(title: L("ストップウォッチ", "Stopwatch"), symbol: "stopwatch") { openStopwatch(true) }
+        let float = ChromeButton(title: L("フロート", "Float"), symbol: "pip.enter") { toggleFloat() }
+        let landscape = orientation.current == .landscape
+        let turn = ChromeButton(
+            title: landscape ? L("縦にする", "Portrait") : L("横にする", "Landscape"),
+            symbol: landscape ? "rectangle.portrait" : "rectangle"
+        ) {
+            orientation.set(landscape ? .portrait : .landscape)
+            hideSoon()
+        }
+        let hasWatch = !stopwatch.isOpen, hasFloat = ClockPip.shared.isSupported, hasTurn = orientation.isAvailable && canRotate
+        return Group {
+            if narrow {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 8) {
+                    look
+                    if hasWatch { watch }
+                    if hasFloat { float.disabled(floatBusy) }
+                    if hasTurn { turn }
                 }
-            }
-            if !stopwatch.isOpen && !panelOpen {
-                ToolButton(title: short ? L("計測", "Timer") : L("ストップウォッチ", "Stopwatch"), small: false) { openStopwatch(true) }
-                    .accessibilityLabel(L("ストップウォッチ", "Stopwatch"))
-            }
-            ToolButton(title: short ? L("見た目", "Look") : L("見た目", "Appearance"), small: false) {
-                panelOpen.toggle()
-                if panelOpen {
-                    idleTask?.cancel()
-                    idle = false
-                } else {
-                    hideSoon()
+            } else {
+                HStack(spacing: 10) {
+                    look
+                    if hasWatch { watch }
+                    if hasFloat { float.disabled(floatBusy) }
+                    if hasTurn { turn }
                 }
             }
         }
-        .padding(.top, max(16, safe.top))
-        .padding(.trailing, panelOpen && !bottomPanel ? (narrow ? 16 : 32) : max(narrow ? 16 : 32, safe.trailing))
     }
 
     /// 右上の電池。少ないときは注意の色と ▲。「常に出す」のときは、ふだんは補足の色で控えめに出す
@@ -418,10 +491,12 @@ struct ClockScreen: View {
     // MARK: 動き
 
     private func toggleChrome() {
+        // 設定を開いているあいだは、日付や操作を出さない
+        guard !panelOpen else { return }
         if idle {
             idle = false
             hideSoon()
-        } else if !panelOpen {
+        } else {
             idleTask?.cancel()
             idle = true
         }
@@ -614,24 +689,42 @@ struct BatteryBadge: View {
     }
 }
 
-/// 右上のボタン（枠 #3A3E42、地 #16181A、角 6）
+/// 時計をタップすると下に並ぶ操作。暗い現場でも手袋でも押せるよう、高さ 52 で絵と文字の組にする
+struct ChromeButton: View {
+    static let height: CGFloat = 52
+
+    let title: String
+    let symbol: String
+    let action: () -> Void
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: symbol).font(.system(size: 18, weight: .medium)).frame(width: 24)
+                Text(title).font(.system(size: 16, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(UI.text)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity).frame(height: Self.height)
+            .background(UI.key, in: RoundedRectangle(cornerRadius: 14))
+            .opacity(enabled ? 1 : 0.5)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// 小さなボタン（枠 #3A3E42、地 #16181A、角 6）
 struct ToolButton: View {
     let title: String
     var small = false
-    var floatIcon = false
     let action: () -> Void
     @Environment(\.isEnabled) private var enabled
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                if floatIcon {
-                    ZStack(alignment: .bottomTrailing) {
-                        RoundedRectangle(cornerRadius: 2).stroke(lineWidth: 1.5).frame(width: 16, height: 12)
-                        Rectangle().frame(width: 7, height: 5).padding(2)
-                    }
-                    .frame(width: 16, height: 12)
-                }
                 Text(title).lineLimit(1).fixedSize()
             }
             .font(.system(size: small ? 13 : 14))

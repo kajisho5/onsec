@@ -12,9 +12,9 @@
     },
     "font": {
       "kind": "bundled",
-      "name": "Inter"
+      "name": "Archivo"
     },
-    "weight": 600,
+    "weight": 700,
     "effect": {
       "id": "none",
       "strength": 0.6,

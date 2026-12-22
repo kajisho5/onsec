@@ -5,7 +5,7 @@ import UIKit
 /// スタジオ（デジタルのスタジオ時計）。見た目は 3 種類（docs/design/v6/studio.png）。
 /// - ring：60 点の輪。1 秒ごとに点が 1 つずつ増え、0 秒で 1 つに戻る。中に 時:分、その下に 秒と秒の下の桁
 /// - bar：時:分:秒を大きく、秒の下の桁は右に小さく。下に 60 目盛りのバー（15 秒ごとに少し高い）
-/// - timecode：時・分・秒・秒の下の桁を同じ大きさで並べ、上に小さな見出し
+/// - timecode：時・分・秒・秒の下の桁を同じ大きさで並べ、上に小さな見出し。縦長では時・分・秒を縦に積む
 /// 色・書体・太さは見た目の設定のまま。時刻を合わせられていないときは、秒と秒の下の桁を「-」、輪とバーを消す。
 struct StudioClock: View {
     let nowMs: Double
@@ -31,7 +31,12 @@ struct StudioClock: View {
             switch look.studioFace {
             case .ring: ring(geo.size, t, lit: lit, palette: palette)
             case .bar: bar(geo.size, t, lit: lit, palette: palette)
-            case .timecode: timecode(geo.size, t, palette: palette)
+            case .timecode:
+                if geo.size.height > geo.size.width * DigitalLayout.portraitRatio {
+                    stackedTimecode(geo.size, t, palette: palette)
+                } else {
+                    timecode(geo.size, t, palette: palette)
+                }
             }
         }
     }
@@ -198,6 +203,33 @@ struct StudioClock: View {
             if !t.fraction.isEmpty {
                 point(s, p, lift: true)
                 group(fracLabel, t.fraction, s, label, p)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .accessibilityElement(children: .ignore)
+    }
+
+    /// 縦長：時・分・秒を縦に積み、右をそろえる。秒の下の桁は小さくしていちばん下に置く
+    private func stackedTimecode(_ size: CGSize, _ t: Texts, palette p: Palette) -> some View {
+        let small = 0.55
+        let widest = max(2 * metrics.digitEm + periodEm, fractionEm(t.fraction.count) * small)
+        let rows = 3.0 + (t.fraction.isEmpty ? 0 : small), gaps = t.fraction.isEmpty ? 2.0 : 3.0
+        let gap = 0.16
+        let s = min(size.width * 0.9 / widest, size.height * 0.96 / (rows + gaps * gap))
+        return VStack(alignment: .trailing, spacing: s * gap) {
+            HStack(spacing: 0) {
+                period(t.period, size: s, p)
+                digits(t.hour.count == 1 ? " " + t.hour : t.hour, s, p)
+            }
+            .frame(height: s)
+            digits(t.minute, s, p).frame(height: s)
+            digits(t.second, s, p).frame(height: s)
+            if !t.fraction.isEmpty {
+                HStack(alignment: .lastTextBaseline, spacing: 0) {
+                    point(s * small, p)
+                    digits(t.fraction, s * small, p)
+                }
+                .frame(height: s * small)
             }
         }
         .frame(width: size.width, height: size.height)

@@ -29,7 +29,7 @@ extension Template {
     }
 
     public static let all: [Template] = [
-        tpl("standard", L("標準", "Standard"), digit: "#E8E6E1", separator: "#8A8D90", sub: "#8A8D90", warn: "#E0A82E", stop: "#E5484D", bg: "#0B0C0D", font: "Inter", weight: 600),
+        tpl("standard", L("標準", "Standard"), digit: "#E8E6E1", separator: "#8A8D90", sub: "#8A8D90", warn: "#E0A82E", stop: "#E5484D", bg: "#0B0C0D", font: "Archivo", weight: 700),
         tpl("light", L("白地", "Light"), digit: "#111111", separator: "#9A9890", sub: "#6B6A66", warn: "#A86A00", stop: "#C8262C", bg: "#F2F0EB", font: "Inter", weight: 600),
         tpl("seg", L("7セグ 琥珀", "7-seg Amber"), digit: "#FF9F1C", separator: "#FF9F1C", sub: "#A07A45", warn: "#E0A82E", stop: "#E5484D", bg: "#000000", font: "DSEG7", weight: 700),
         tpl("seg-red", L("7セグ 赤", "7-seg Red"), digit: "#FF2A2A", separator: "#FF2A2A", sub: "#C46A6A", warn: "#E0A82E", stop: "#E5484D", bg: "#070000", font: "DSEG7", weight: 700),

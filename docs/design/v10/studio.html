@@ -1,0 +1,34 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><style>
+@font-face{font-family:Archivo;src:url(../../../ios/Fonts/Archivo-100-900.ttf);font-weight:100 900}
+@font-face{font-family:Inter;src:url(../../../ios/Fonts/Inter-100-900.ttf);font-weight:100 900}
+@font-face{font-family:JP;src:url(../../../ios/Fonts/Noto-Sans-JP-100-900.ttf);font-weight:100 900}
+*{box-sizing:border-box;margin:0}body{width:940px;background:#C9CBCE;padding:33px;font-family:Inter,JP,sans-serif;color:#17191B}
+h2{font-size:27px;line-height:1.35;margin-bottom:4px}h2+p{font-size:17px;line-height:1.6;color:#44484C;margin-bottom:20px}
+.cap{font-size:18px;font-weight:700;margin-bottom:3px}.say{font-size:16px;line-height:1.55;color:#44484C;margin-bottom:10px}
+svg{display:block;border-radius:52px;margin-bottom:28px;width:874px;height:402px;background:#0B0C0D}
+</style><body><script>
+const W='#E8E6E1',G='#8A8D90',R='#FF4A42',A='font-family="Archivo" font-weight="700"',J='font-family="Inter,JP" '
+const t=(x,y,s,c,v,o='')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${c}" text-anchor="middle" ${o}>${v}</text>`
+const P=(cx,cy,r,i,n=60)=>{const a=i/n*2*Math.PI-Math.PI/2;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]}
+// 1秒で1周：head が今の位置（0〜60）。後ろに尾を引く
+const orbit=(cx,cy,r,head,sec,col=W)=>{let s='';for(let i=0;i<60;i++){const[x,y]=P(cx,cy,r,i);let d=(head-i+60)%60;const k=d<20?Math.pow(1-d/20,1.6):0;s+=`<circle cx="${x}" cy="${y}" r="${4.2+k*4}" fill="${col}" opacity="${.13+.87*k}"/>`}
+for(let i=0;i<60;i++){const[x,y]=P(cx,cy,r*.885,i);s+=`<circle cx="${x}" cy="${y}" r="2" fill="${col}" opacity="${i<=sec?.85:.15}"/>`}return s}
+const mid=(cx,cy,hm,sec,ms)=>t(cx,cy+8,84,W,hm,A)+t(cx,cy+68,46,W,`${sec}<tspan font-size="28" fill="${G}">.${ms}</tspan>`,A)
+const S=h=>`<svg viewBox="0 0 874 402">${h}</svg>`
+const pages={
+studio:()=>`<h2>1秒で回る輪と、音</h2><p>スタジオの「輪」に足す。輪の動きは「1秒ごとに増える」と「1秒で1周」から選ぶ。</p>
+<div class="cap">1秒で1周</div><div class="say">明るい点が尾を引いて、1秒でちょうど1周する。真上を通る瞬間が、秒の変わり目。内側の細い点は、いまが何秒かを示す。</div>
+${S(orbit(218,201,178,2,7)+mid(218,201,'19:46','07','033')+orbit(656,201,178,37,7)+mid(656,201,'19:46','07','617'))}
+<div class="cap">音の設定（「時刻」の見出しの中）</div><div class="say">正しい秒に合わせて鳴らす。はじめは切。端末の音量で大きさを変える。</div>
+${S(`<rect y="0" width="874" height="402" fill="#16181A"/>`+[['音','切','毎秒','0秒だけ','時報'],['音色','ピッ','カチッ','木'],['消音スイッチ','切っていても鳴らす','したがう']].map((r,k)=>{let x=250,y=96+k*105,o=`<text x="70" y="${y+7}" font-size="21" fill="#A3A6A9" ${J}>${r[0]}</text>`;const w=r.slice(1).map(v=>v.length*21+44),tot=w.reduce((a,b)=>a+b);o+=`<rect x="${x}" y="${y-27}" width="${tot}" height="54" rx="14" fill="#0B0C0D"/>`;r.slice(1).forEach((v,i)=>{const on=i==[3,0,0][k];if(on)o+=`<rect x="${x+4}" y="${y-23}" width="${w[i]-8}" height="46" rx="11" fill="#3A3E42"/>`;o+=t(x+w[i]/2,y+7,20,on?W:'#A3A6A9',v,J+`font-weight="${on?700:500}"`);x+=w[i]});return o}).join('')+`<text x="250" y="366" font-size="17" fill="#A3A6A9" ${J}>時報：57・58・59秒に短く「ピッ」、0秒に長く「ポーン」</text>`)}`,
+lip:()=>{const hd=(n)=>`<text x="64" y="44" font-size="17" fill="${G}" ${J}>${n}</text>`
+const ruler=(x0,x1,y)=>{let s='';for(let m=-500;m<=500;m+=10){const x=(x0+x1)/2+m/1000*(x1-x0),b=m%100==0,h=b?34:m%50==0?22:12;s+=`<line x1="${x}" x2="${x}" y1="${y}" y2="${y+h}" stroke="${m==0?R:b?W:G}" stroke-width="${m==0?5:b?2.5:1.2}"/>`;if(b&&m)s+=t(x,y+60,18,G,(m>0?'+':'−')+Math.abs(m),A)}return s+t((x0+x1)/2,y+62,24,R,'0',A)}
+return `<h2>リップシンク：3案</h2><p>この画面をカメラで撮り、音はマイクで拾う。返ってきた映像と音で「ピッ」と聞こえた瞬間の位置を読むと、ずれが分かる。</p>
+<div class="cap">A　横の目盛り</div><div class="say">針が左から右へ動き、中央の0を通る瞬間に鳴る。返りで「ピッ」のとき右の+80なら、音が80ミリ秒遅れている。</div>
+${S(hd('リップシンク')+ruler(64,810,190)+`<rect x="492" y="92" width="7" height="128" fill="${W}"/>`+t(495.5,80,30,W,'+79',A)+`<text x="64" y="352" font-size="20" fill="${G}" ${J}>← 音が早い</text><text x="810" y="352" font-size="20" fill="${G}" text-anchor="end" ${J}>音が遅い →</text>`+t(437,354,24,W,'<tspan>2.4</tspan> フレーム（29.97）',J+'font-weight="700"'))}
+<div class="cap">B　輪が真上で鳴る</div><div class="say">「1秒で1周」の輪をそのまま使う。真上の0で鳴り、右側が遅れ、左側が早い。見た目はスタジオと同じだが、細かい値は読みにくい。</div>
+${S(hd('リップシンク')+(()=>{let s='';const cx=437,cy=208,r=160;for(let i=0;i<60;i++){const[x,y]=P(cx,cy,r,i);const d=(4.7-i+60)%60,k=d<12?Math.pow(1-d/12,1.6):0;s+=`<circle cx="${x}" cy="${y}" r="${4+k*5}" fill="${i==0?R:W}" opacity="${i==0?1:.15+.85*k}"/>`}for(const[m,i]of[['+100',6],['+200',12],['−100',54],['−200',48]]){const[x,y]=P(cx,cy,r+38,i);s+=t(x,y+6,18,G,m,A)}return s+t(cx,cy+16,60,W,'+79',A)+t(cx,cy+46,17,G,'ミリ秒',J)})())}
+<div class="cap">C　画面が光る</div><div class="say">鳴る瞬間に画面全体が1回白く光る。離れたカメラでも分かりやすいが、ずれの量は録画をコマ送りして数える。</div>
+${S(`<rect width="874" height="402" fill="#F4F3EF"/>`+t(437,262,190,'#0B0C0D','07',A)+t(437,336,22,'#55585B','光った瞬間に「ピッ」',J+'font-weight="600"'))}`}}
+document.body.insertAdjacentHTML('beforeend',pages[new URLSearchParams(location.search).get('p')]())
+</script></body></html>

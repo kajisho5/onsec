@@ -112,7 +112,7 @@ public struct Appearance: Equatable, Sendable {
 
     public static let `default` = Appearance(
         digit: "#E8E6E1", separator: "#8A8D90", sub: "#8A8D90", warn: "#E0A82E", stop: "#E5484D",
-        bgColor: "#0B0C0D", background: .color("#0B0C0D"), font: .bundled("Inter"), weight: 600,
+        bgColor: "#0B0C0D", background: .color("#0B0C0D"), font: .bundled("Archivo"), weight: 700,
         effect: .default, transition: .slide, display: .digital, analogFace: "station", secondMotion: .tick, hourFormat: .h24
     )
 

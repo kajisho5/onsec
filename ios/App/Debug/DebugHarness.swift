@@ -20,6 +20,9 @@ enum DebugHarness {
         UserDefaults.standard.set(json, forKey: AppearanceStore.key)
     }
 
+    /// 起動引数 `-onsecOpen chrome|<PanelTab の名前>`：操作の行、または設定のその見出しを開いた状態にする（画面写真用）
+    static var open: String? { UserDefaults.standard.string(forKey: "onsecOpen") }
+
     static var floatTest: Bool { UserDefaults.standard.bool(forKey: "onsecFloatTest") }
 
     /// 起動引数 `-onsecStopwatchDemo running|stopped`：ストップウォッチを、記録の入った状態で開く（画面写真用。保存はしない）
