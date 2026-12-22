@@ -254,7 +254,7 @@ struct AppearancePanel: View {
 
     /// 公開しているページ（日本語以外は英語のページ）
     static func page(_ name: String) -> URL {
-        URL(string: "https://onsec.kajisho5.workers.dev\(Lang.ja ? "" : "/en")/\(name)/")!
+        URL(string: "https://onsec.seventh-well.com\(Lang.ja ? "" : "/en")/\(name)/")!
     }
 
     // MARK: 部品

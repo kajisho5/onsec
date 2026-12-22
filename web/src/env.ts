@@ -1,5 +1,5 @@
 // どこで開かれているか。iPhone アプリは画面のファイルを同梱し、onsec://app/ という住所で開く（ios/App/BundledWebHandler.swift）。
-export const SITE_ORIGIN = 'https://onsec.kajisho5.workers.dev';
+export const SITE_ORIGIN = 'https://onsec.seventh-well.com';
 
 export const inApp = (loc: Pick<Location, 'protocol'> = globalThis.location) => loc.protocol === 'onsec:';
 
