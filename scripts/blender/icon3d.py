@@ -94,7 +94,7 @@ elif kind[0] in 'MN':
     gap = .25 if kind[0] == 'M' else .20
     ring = cyl(.74, h, h/2, 512); cut(ring, cyl(.48, 1, h/2, 512)); cut(ring, box((0, .62, h/2), (gap, .6, 1)))
     bevel(ring, .035, 8); use(ring, mat('ring', lin(ringcol), .42, coat=.25))
-    red = mat('red', lin('#FF1E0E'), .3, coat=.6)
+    red = mat('red', lin('#EE1206'), .34, coat=.3)
     d = bpy.data.lights.new('sun', 'SUN'); d.energy = sun; d.angle = math.radians(.7); d.color = (1, .91, .77)
     o = bpy.data.objects.new('sun', d); sc.collection.objects.link(o)
     if kind[0] == 'M':
@@ -102,7 +102,8 @@ elif kind[0] in 'MN':
     else:
         hub = cyl(.085, .10, .05, 128); bevel(hub, .02); use(hub, red); ray = (0, -.9, -.40)
     o.rotation_euler = Vector(ray).to_track_quat('-Z', 'Y').to_euler()
-    cam((0, 0, 6), (0, 0, 0), 2.16)
+    # 影も入れた全体が、枠の真ん中に来るようにする
+    cam((0, .09, 6), (0, .09, 0), 2.2)
 else:
     # ガラスのコロン：2 つのガラスの粒が、奥の地平線の光をそれぞれの中に映す
     world((.6, .8, 1), .35)
