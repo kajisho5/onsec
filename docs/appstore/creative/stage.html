@@ -16,7 +16,7 @@
   .dg span { display: block; }
   .screen { border-radius: 22px; box-shadow: 0 0 0 2px #2A2C2F, 0 0 0 12px #111214, 0 30px 80px rgba(0,0,0,.6); display: block; }
   .row { display: flex; gap: 28px; align-items: center; }
-  .brand { background: #FF5A1F; }
+  .brand { background: #3F53A3; }
 </style></head>
 <body><div id="s"></div>
 <script>
@@ -75,7 +75,7 @@ if (KIND === 'header') {
     { from: 0, to: 4.2, node: el(`<div class="scene"><div class="head" style="font-size:44px;margin-bottom:26px">${T.h1}</div>${clockHtml(230)}<div class="sub" style="font-size:24px;margin-top:30px">${T.s1}</div></div>`) },
     { from: 4, to: 8.2, node: el(`<div class="scene"><div class="head" style="font-size:44px;margin-bottom:34px">${T.h2}</div><img class="screen" src="${SHOT('iphone', '01-standard')}" style="height:470px"></div>`) },
     { from: 8, to: 12.2, node: el(`<div class="scene"><div class="head" style="font-size:44px;margin-bottom:34px">${T.h3}</div><div class="row">${[['06-nixie', 196], ['05-seg', 300], ['02-analog', 196], ['03-aurora', 196]].map(([n, h], i) => `<img class="screen tile" data-i="${i}" src="${SHOT('iphone', n)}" style="height:${h}px;border-radius:16px">`).join('')}</div><div class="sub" style="font-size:24px;margin-top:34px">${T.s3}</div></div>`) },
-    { from: 12, to: 16, node: el(`<div class="scene brand"><img src="../../brand/icon.svg" style="width:190px;height:190px;border-radius:44px;box-shadow:0 0 0 2px rgba(0,0,0,.15)"><div class="head" style="font-size:62px;margin-top:30px;color:#1A0E09">onsec</div><div class="sub" style="font-size:26px;margin-top:10px;color:#3A1A0E">${T.tag}</div></div>`) },
+    { from: 12, to: 16, node: el(`<div class="scene brand"><img src="../../brand/icon-1024.png" style="width:190px;height:190px;border-radius:44px;box-shadow:0 0 0 2px rgba(0,0,0,.15)"><div class="head" style="font-size:62px;margin-top:30px;color:#F7ECE1">onsec</div><div class="sub" style="font-size:26px;margin-top:10px;color:#D9DDF0">${T.tag}</div></div>`) },
   ];
 } else {
   // 検索結果の画像（3:2、動かない）

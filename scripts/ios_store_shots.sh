@@ -24,23 +24,26 @@ xcrun simctl boot "$dev" 2>/dev/null || true
 step "起動待ち"; lim 480 xcrun simctl bootstatus "$dev" -b >/dev/null
 step "アプリを入れる"; lim 480 xcrun simctl install "$dev" "$app"
 
-for look in high-vis standard aurora analog-steel neon; do
-  log="$out/logs/$look.log"; t=0
+# 「名前:見た目:言葉」。ストップウォッチは画面に文字が出るので、日本語と英語で撮る
+for item in high-vis:high-vis: standard:standard: aurora:aurora: analog-steel:analog-steel: neon:neon: stopwatch-ja:standard:ja stopwatch-en:standard:en; do
+  IFS=: read -r name look lang <<<"$item"
+  extra=(); [ -z "$lang" ] || extra=(-onsecStopwatchDemo running -AppleLanguages "($lang)")
+  log="$out/logs/$name.log"; t=0
   json="$(python3 -c "import json,sys,base64; a=json.load(open(sys.argv[1]))[sys.argv[2]]; a['transition']='instant'; print(base64.b64encode(json.dumps(a).encode()).decode())" "$root/ios/screenshots/appearances.json" "$look")"
   for try in 1 2 3; do
-    step "起動 ${look}（${try}回目）"
+    step "起動 ${name}（${try}回目）"
     if lim 90 xcrun simctl launch --terminate-running-process --stderr="$log" "$dev" "$bundle_id" \
-      -onsec.orientation portrait -onsec.timeZone.v1 Asia/Tokyo -onsecAppearance "$json" >/dev/null; then break; fi
-    [ "$try" -lt 3 ] || { echo "$look: 起動できませんでした"; exit 1; }
+      -onsec.orientation portrait -onsec.timeZone.v1 Asia/Tokyo -onsecAppearance "$json" ${extra[@]+"${extra[@]}"} >/dev/null; then break; fi
+    [ "$try" -lt 3 ] || { echo "$name: 起動できませんでした"; exit 1; }
     sleep 15
   done
   until grep -q 'onsec-debug state' "$log" 2>/dev/null; do
-    [ "$t" -ge 90 ] && { echo "$look: 画面が 90 秒で開きませんでした"; exit 1; }
+    [ "$t" -ge 90 ] && { echo "$name: 画面が 90 秒で開きませんでした"; exit 1; }
     sleep 1; t=$((t + 1))
   done
   sleep 2
-  lim 240 xcrun simctl io "$dev" screenshot "$out/shots/$look.png"
-  grep 'onsec-debug state' "$log" | tail -1 | grep -q '"synced":true' || { echo "$look: 時刻サーバーと同期できていません"; exit 1; }
-  if grep -E 'onsec-debug (error|rejection)' "$log"; then echo "$look: 画面の中でエラー"; exit 1; fi
+  lim 240 xcrun simctl io "$dev" screenshot "$out/shots/$name.png"
+  grep 'onsec-debug state' "$log" | tail -1 | grep -q '"synced":true' || { echo "$name: 時刻サーバーと同期できていません"; exit 1; }
+  if grep -E 'onsec-debug (error|rejection)' "$log"; then echo "$name: 画面の中でエラー"; exit 1; fi
 done
 ls -la "$out/shots"
