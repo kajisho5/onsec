@@ -3,12 +3,15 @@
   "name": "onsec",
   "main": "worker/src/index.ts",
   "compatibility_date": "2026-12-01",
+  // 正式な住所は onsec.seventh-well.com（DNS と権限は tower の projects/onsec.toml）。
+  // workers.dev も残す：配布済みの 1.3 までのアプリが、時刻の問い合わせに使っているため
   "workers_dev": true,
+  "routes": [{ "pattern": "onsec.seventh-well.com/*", "zone_name": "seventh-well.com" }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/about*", "/privacy*", "/support*", "/en/*"]
   },
   // 通信の記録（IP アドレスを含む）を残さない。プライバシーポリシー「記録・保存しません」の裏付け
   "observability": { "enabled": false }

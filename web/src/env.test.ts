@@ -8,10 +8,10 @@ describe('開かれている場所', () => {
   });
   it('アプリの中ではサイトの /api/time に問い合わせる', () => {
     expect(inApp({ protocol: 'onsec:' })).toBe(true);
-    expect(timeUrl({ protocol: 'onsec:' })).toBe('https://onsec.kajisho5.workers.dev/api/time');
+    expect(timeUrl({ protocol: 'onsec:' })).toBe('https://onsec.seventh-well.com/api/time');
   });
   it('ページの住所', () => {
-    expect(pageUrl('/privacy/')).toBe('https://onsec.kajisho5.workers.dev/privacy/');
-    expect(pageUrl('/support/', 'en')).toBe('https://onsec.kajisho5.workers.dev/en/support/');
+    expect(pageUrl('/privacy/')).toBe('https://onsec.seventh-well.com/privacy/');
+    expect(pageUrl('/support/', 'en')).toBe('https://onsec.seventh-well.com/en/support/');
   });
 });

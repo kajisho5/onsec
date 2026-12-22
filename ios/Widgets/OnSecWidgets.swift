@@ -164,7 +164,7 @@ enum WidgetSync {
         var syncedAtMs: Double
     }
 
-    private static let endpoint = URL(string: "https://onsec.kajisho5.workers.dev/api/time")!
+    private static let endpoint = URL(string: "https://onsec.seventh-well.com/api/time")!
     private static let offsetKey = "onsec.widget.offsetMs"
     private static let syncedKey = "onsec.widget.syncedAtMs"
 

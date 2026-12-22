@@ -29,7 +29,7 @@ main に反映されると GitHub Actions が Cloudflare Workers へ公開しま
 
 ## iPhone アプリ（TestFlight）
 
-`ios/` は、公開中の Web 版（https://onsec.kajisho5.workers.dev）を全画面で開く iPhone アプリです。時計の中身はすべて Web 側にあり、アプリは「画面を消さない」「状態バーとホームバーを隠す」「開けないときの案内」だけを足します。
+`ios/` は、公開中の Web 版（https://onsec.seventh-well.com）を全画面で開く iPhone アプリです。時計の中身はすべて Web 側にあり、アプリは「画面を消さない」「状態バーとホームバーを隠す」「開けないときの案内」だけを足します。
 
 - Bundle ID：`com.seventhwell.onsec`
 - コンパイル確認：`.github/workflows/ios-build.yml`

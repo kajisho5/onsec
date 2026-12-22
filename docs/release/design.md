@@ -7,7 +7,7 @@
 
 | ページ | 住所（案） | 中身 |
 |---|---|---|
-| LP | `https://onsec.kajisho5.workers.dev/about/`（英語 `/en/about/`） | アプリの紹介。App Store とブラウザで開く時計への入口 |
+| LP | `https://onsec.seventh-well.com/about/`（英語 `/en/about/`） | アプリの紹介。App Store とブラウザで開く時計への入口 |
 | プライバシーポリシー | `/privacy/`（英語 `/en/privacy/`） | 何を集めるか（集めない）、時刻サーバーへの通信、問い合わせ先 |
 | サポート | `/support/`（英語 `/en/support/`） | よくある質問、問い合わせ先 |
 | アプリの中の入口 | 「見た目」画面のいちばん下 | 「プライバシーポリシー」「サポート」へのリンク（Apple の決まり 5.1.1(i)：アプリの中から開けること） |
