@@ -59,16 +59,29 @@ if kind == 'J':
     use(box((0, .47, -.13), (.13, .80, .02)), mat('light', (1, .97, .88), emit=14))
     area((-3, 0, 2.4), (0, 0, 0), 1.3, 1.3, 260, (.9, 1, .97)); area((3, 0, 2.4), (0, 0, 0), 1.3, 1.3, 260, (.9, 1, .97))
     cam((0, 0, 6), (0, 0, 0), 2.2)
-elif kind == 'K':
-    # 日時計：白い石の皿に赤い刃が 1 枚。影が真上の刻みにぴたりと届く
-    world((.32, .5, 1), .42)
-    stone = mat('stone', lin('#F6EBDD'), .8)
-    slab = box((0, 0, -.5), (8, 8, 1)); cut(slab, cyl(.86, .36, 0)); cut(slab, box((0, .93, 0), (.16, .2, .16))); bevel(slab, .025); use(slab, stone)
-    fin = box((0, -.30, .05), (.16, .40, .46)); bevel(fin, .02); use(fin, mat('fin', lin('#FF2A1A'), .35, coat=.5))
-    d = bpy.data.lights.new('sun', 'SUN'); d.energy = 8.5; d.angle = math.radians(.8); d.color = (1, .87, .66)
+elif kind[0] == 'K':
+    # 日時計：石の皿に刃が 1 枚。影が真上の刻みにぴたりと届く。K1 白、K2 緑（針の色は地に合わせる）
+    base, fincol, amb, sun = {'K1': ('#FFF6EA', '#FF1E0E', .30, 6.2), 'K2': ('#12A074', '#FFF3DC', .55, 7.5)}[kind]
+    sc.view_settings.view_transform = 'Khronos PBR Neutral'; sc.view_settings.look = 'None'
+    world((.30, .46, 1), amb)
+    stone = mat('stone', lin(base), .62)
+    slab = box((0, 0, -.5), (8, 8, 1)); cut(slab, cyl(.80, .40, 0, 512)); cut(slab, box((0, .84, 0), (.17, .22, .2))); bevel(slab, .03, 8); use(slab, stone)
+    fin = box((0, -.27, .05), (.17, .42, .50)); bevel(fin, .022); use(fin, mat('fin', lin(fincol), .3, coat=.6))
+    d = bpy.data.lights.new('sun', 'SUN'); d.energy = sun; d.angle = math.radians(.7); d.color = (1, .90, .74)
     o = bpy.data.objects.new('sun', d); sc.collection.objects.link(o)
-    o.rotation_euler = Vector((0, .9, -.40)).to_track_quat('-Z', 'Y').to_euler()
-    cam((0, .03, 6), (0, .03, 0), 2.12)
+    o.rotation_euler = Vector((0, .9, -.44)).to_track_quat('-Z', 'Y').to_euler()
+    cam((0, .04, 6), (0, .04, 0), 2.16)
+elif kind == 'B':
+    # 切れ目のある輪：白い磁器の太い輪が真上だけ開いていて、そこに光の玉が 1 つ
+    sc.view_settings.view_transform = 'Khronos PBR Neutral'; sc.view_settings.look = 'None'
+    world((.5, .62, 1), .35)
+    use(box((0, 0, -.5), (8, 8, .6)), mat('floor', lin('#1B2230'), .45))
+    ring = cyl(.76, .34, -.03, 512); cut(ring, cyl(.44, 1, 0, 512)); cut(ring, box((0, .62, 0), (.36, .6, 1)))
+    bevel(ring, .13, 14); use(ring, mat('ring', lin('#F4F1EA'), .3, coat=.5))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=.125, location=(0, .60, 0)); o = bpy.context.object; smooth(o)
+    use(o, mat('ball', lin('#FF1E0E'), .25, emit=1.1, coat=.6))
+    area((-2, 2.4, 3), (0, 0, 0), 1.6, 1.0, 130); area((2.4, -2, 2.2), (0, 0, 0), .6, 1.8, 25, (.7, .8, 1))
+    cam((0, 0, 6), (0, 0, 0), 2.16)
 else:
     # ガラスのコロン：2 つのガラスの粒が、奥の地平線の光をそれぞれの中に映す
     world((.6, .8, 1), .35)
