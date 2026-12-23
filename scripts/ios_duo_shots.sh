@@ -95,7 +95,6 @@ display="$outer"
 if [ "$mode" = store ]; then
   shot closed-standard portrait standard
   shot closed-neon portrait neon
-  for l in high-vis aurora analog-steel; do shot "closed-$l" portrait "$l"; done  # 候補
 else
   shot closed-01-landscape-standard landscape standard
   shot closed-02-portrait-studio-timecode portrait studio-timecode
@@ -113,14 +112,13 @@ lim 120 "$tool/.build/release/devicehubctl" "$dev" hinge 180
 sleep 6
 display="$inner"
 if [ "$mode" = store ]; then
-  shot open-high-vis landscape high-vis
-  # ストップウォッチは画面に文字が出るので、日本語と英語で撮る
-  shot open-stopwatch-ja landscape standard -onsecStopwatchDemo store -AppleLanguages "(ja)"
-  shot open-stopwatch-en landscape standard -onsecStopwatchDemo store -AppleLanguages "(en)"
+  shot open-dual landscape face-dual
+  # ストップウォッチと操作の行は画面に文字が出るので、日本語と英語で撮る
+  for l in ja en; do
+    shot "open-stopwatch-$l" landscape standard -onsecStopwatchDemo store -AppleLanguages "($l)"
+    shot "open-chrome-$l" landscape standard -onsecOpen chrome -AppleLanguages "($l)"
+  done
   shot open-aurora landscape aurora
-  shot open-stopwatch-ja2 landscape standard -onsecStopwatchDemo store -AppleLanguages "(ja)"  # 候補
-  shot open-stopwatch-en2 landscape standard -onsecStopwatchDemo store -AppleLanguages "(en)"
-  for l in standard neon analog-steel; do shot "open-$l" landscape "$l"; done
 else
   shot open-01-landscape-standard landscape standard
 fi
@@ -131,7 +129,6 @@ lim 120 "$tool/.build/release/devicehubctl" "$dev" hinge 100
 sleep 6
 if [ "$mode" = store ]; then
   shot half-analog-steel landscape analog-steel
-  for l in standard high-vis neon aurora; do shot "half-$l" landscape "$l"; done  # 候補
   ls -la "$out/shots"
   exit 0
 fi

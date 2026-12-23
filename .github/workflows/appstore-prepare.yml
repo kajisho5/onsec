@@ -72,8 +72,11 @@ jobs:
               --version "$VERSION" --build "$BUILD" --price-jpy "$PRICE_JPY" --release
             exit $?
           fi
-          extra=()
-          if [ "$WITHDRAW" = "true" ]; then extra+=(--withdraw); fi
-          if [ "$SUBMIT" = "true" ]; then extra+=(--submit); fi
-          "$RUNNER_TEMP/venv/bin/python" -I scripts/asc_appstore.py --listing docs/appstore/listing.json \
-            --version "$VERSION" --build "$BUILD" --price-jpy "$PRICE_JPY" "${extra[@]}"
+          prepare() {
+            "$RUNNER_TEMP/venv/bin/python" -I scripts/asc_appstore.py --listing docs/appstore/listing.json \
+              --version "$VERSION" --build "$BUILD" --price-jpy "$PRICE_JPY" "$@"
+          }
+          if [ "$WITHDRAW" = "true" ]; then prepare --withdraw; else prepare; fi
+          # 検索結果の画像とヘッダー動画は、審査に出す前に入れる（出したあとは変えられない）
+          "$RUNNER_TEMP/venv/bin/python" -I scripts/asc_creative.py
+          if [ "$SUBMIT" = "true" ]; then prepare --submit; fi

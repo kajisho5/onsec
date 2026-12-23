@@ -125,8 +125,8 @@
   },
   "screenshots": {
     "_about": [
-      "Slides made by scripts/appstore/slides.cjs: the app's own screen fills the picture, with a headline on top. iPhone 1320x2868 (portrait), iPad 2752x2064 (landscape, the way an iPad is used on site), Japanese and English.",
-      "The screens are simulator captures of the app itself (.github/workflows/store-shots.yml, scripts/ios_store_shots.sh), kept in docs/appstore/captures. On some looks the screen is scaled down or moved so the digits do not run under the headline; the margin repeats the edge of the screen.",
+      "Slides made by scripts/appstore/slides.cjs: the app's own screen fills the picture, with a headline on top. iPhone 1320x2868 (portrait), iPad 2752x2064 (landscape, the way an iPad is used on site), iPhone Duo 1398x2034 (outer) and 2853x2007 (inner, landscape), Japanese and English.",
+      "The screens are simulator captures of the app itself (.github/workflows/store-shots.yml, scripts/ios_store_shots.sh and scripts/ios_duo_shots.sh), kept in docs/appstore/captures. On some looks the screen is scaled down or moved so the digits do not run under the headline; the margin repeats the edge of the screen.",
       "Sizes: https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications"
     ],
     "sets": [
@@ -177,6 +177,31 @@
             "docs/appstore/slides/en/ipad/05.png",
             "docs/appstore/slides/en/ipad/06.png",
             "docs/appstore/slides/en/ipad/07.png"
+          ]
+        }
+      },
+      {
+        "displayType": "IPHONE_DUO",
+        "label": "iPhone Duo, outer and inner display (10 together, required from April 2027)",
+        "required": false,
+        "files": [
+          "docs/appstore/slides/ja/duo/01.png",
+          "docs/appstore/slides/ja/duo/02.png",
+          "docs/appstore/slides/ja/duo/03.png",
+          "docs/appstore/slides/ja/duo/04.png",
+          "docs/appstore/slides/ja/duo/05.png",
+          "docs/appstore/slides/ja/duo/06.png",
+          "docs/appstore/slides/ja/duo/07.png"
+        ],
+        "byLocale": {
+          "en-US": [
+            "docs/appstore/slides/en/duo/01.png",
+            "docs/appstore/slides/en/duo/02.png",
+            "docs/appstore/slides/en/duo/03.png",
+            "docs/appstore/slides/en/duo/04.png",
+            "docs/appstore/slides/en/duo/05.png",
+            "docs/appstore/slides/en/duo/06.png",
+            "docs/appstore/slides/en/duo/07.png"
           ]
         }
       }
