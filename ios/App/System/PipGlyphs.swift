@@ -33,11 +33,12 @@ extension ClockPip.Glyphs {
         }
         func set(digit: UIColor, sep: UIColor) -> [Character: UIImage] {
             var out: [Character: UIImage] = [:]
-            for ch in chars {
+            // 「;」（ドロップフレームの区切り）は、書体にあるときだけ作る
+            for ch in chars + (FontRegistry.has(";", in: font) ? ";" : "") {
                 let s = String(ch)
                 let isDigitLike = ch.isNumber || ch == "-"
                 let w = isDigitLike ? digitWidth : ceil(width(s, font))
-                out[ch] = image(s, font, ch == ":" ? sep : digit, width: w, height: height, baseline: baseline)
+                out[ch] = image(s, font, ch == ":" || ch == ";" ? sep : digit, width: w, height: height, baseline: baseline)
             }
             return out
         }

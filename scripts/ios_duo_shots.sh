@@ -1,19 +1,22 @@
 #!/bin/bash
-# iPhone Duo（折りたたみ）のシミュレーターでアプリを開き、画面写真を撮る（.github/workflows/ios-duo.yml から呼ぶ）。
-# 調べるための道具で、App Store 用の画面写真は撮らない。シミュレーターの姿勢（開く・閉じる）を変える命令が
-# 分からないうちは、命令の一覧も記録に残す。
-# 使い方：ios_duo_shots.sh <OnSec.app> <出力先>
+# iPhone Duo（折りたたみ）のシミュレーターでアプリを開き、画面写真を撮る。
+# 使い方：ios_duo_shots.sh <OnSec.app> <出力先> [check|store]
+# - check（省いたとき）：崩れを調べる画面を撮る（.github/workflows/ios-duo.yml から呼ぶ）。シミュレーターの姿勢を変える方法を調べるため、コマンドの一覧も記録に残す
+# - store：App Store の画像に使う画面を撮る（.github/workflows/store-shots.yml から呼ぶ）。撮った画像は docs/appstore/captures/duo に置く
 set -euo pipefail
-app="$1"; out="$2"
+app="$1"; out="$2"; mode="${3:-check}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 bundle_id="com.seventhwell.onsec"
 mkdir -p "$out/logs" "$out/shots"
 out="$(cd "$out" && pwd)"
 step() { echo "[$(date +%T)] $*"; }
-lim() { # 秒 コマンド...。返ってこない命令で全体が止まらないようにする
+# 秒 コマンド...。返ってこない命令で全体が止まらないようにする。
+# 見張りの sleep は、命令が先に終わっても残る。出力をつないだままにすると、「lim ... 2>&1 | grep」の形で使ったときに
+# sleep が終わるまで待たされる（1 枚に 3 分、devicehubctl の準備に 10 分かかっていた原因）。だから sleep の出力は切り離す
+lim() {
   local secs="$1" rc=0; shift
   "$@" & local pid=$!
-  ( sleep "$secs"; kill -TERM "$pid" 2>/dev/null && echo "時間切れ（${secs}秒）: $*" >&2 ) >/dev/null & local w=$!
+  ( sleep "$secs" >/dev/null 2>&1; kill -TERM "$pid" 2>/dev/null && echo "時間切れ（${secs}秒）: $*" >&2 ) >/dev/null & local w=$!
   disown "$w" 2>/dev/null || true
   wait "$pid" || rc=$?
   kill "$w" 2>/dev/null || true
@@ -61,22 +64,27 @@ inner="$(echo "$probe" | sed -n 's/.*--display=\([0-9]*\)  *LCD-1 .*/\1/p')"
 [ -n "$outer" ] && [ -n "$inner" ] || { echo "外側と内側の画面の番号が分かりません"; exit 1; }
 step "画面の番号: 外側 ${outer}、内側 ${inner}"
 
-shot() { # 名前 向き 見た目
+# store では ios_store_shots.sh と同じにそろえる：数字の切り替えの動きは止め、時刻は日本時間、時刻サーバーと合ってから撮る
+extra=(); ready='onsec-debug state'; motion=""
+if [ "$mode" = store ]; then extra=(-onsec.timeZone.v1 Asia/Tokyo -onsecHideNotes YES); ready='"synced":true'; motion=instant; fi
+
+shot() { # 名前 向き 見た目 [足す起動引数...]
   local name="$1" orient="$2" look="$3" json log t=0
+  shift 3
   log="$out/logs/$name.log"
-  json="$(python3 -c "import json,sys,base64; print(base64.b64encode(json.dumps(json.load(open(sys.argv[1]))[sys.argv[2]]).encode()).decode())" "$root/ios/screenshots/appearances.json" "$look")"
+  json="$(python3 -c "import json,sys,base64; a=json.load(open(sys.argv[1]))[sys.argv[2]]; a.update({'transition': sys.argv[3]} if sys.argv[3] else {}); print(base64.b64encode(json.dumps(a).encode()).decode())" "$root/ios/screenshots/appearances.json" "$look" "$motion")"
   for try in 1 2 3; do
     step "起動 ${name}（${try}回目）"
-    if lim 90 xcrun simctl launch --terminate-running-process --stderr="$log" "$dev" "$bundle_id" -onsec.orientation "$orient" -onsecAppearance "$json" >/dev/null; then break; fi
+    if lim 90 xcrun simctl launch --terminate-running-process --stderr="$log" "$dev" "$bundle_id" -onsec.orientation "$orient" -onsecAppearance "$json" ${extra[@]+"${extra[@]}"} "$@" >/dev/null; then break; fi
     [ "$try" -lt 3 ] || { echo "$name: 起動できませんでした"; return 1; }
     sleep 15
   done
-  until grep -q 'onsec-debug state' "$log" 2>/dev/null; do
-    [ "$t" -ge 90 ] && { echo "$name: 画面が 90 秒で開きませんでした"; return 1; }
+  until grep -q "$ready" "$log" 2>/dev/null; do
+    [ "$t" -ge 90 ] && { echo "$name: 90 秒待っても画面が開かないか、時刻サーバーと合いませんでした"; return 1; }
     sleep 1; t=$((t + 1))
   done
   sleep 2
-  # 点いている画面だけを撮る。消えている画面を撮ると 1 枚に 3 分かかった（2026-12-14 の実行）
+  # 点いている画面だけを撮る
   lim 180 xcrun simctl io "$dev" screenshot --display="$display" "$out/shots/$name.png" 2>&1 | grep -v 'Detected file type' || true
   grep 'onsec-debug state' "$log" | tail -1
   if grep -E 'onsec-debug (error|rejection)' "$log"; then echo "$name: 画面の中でエラー"; return 1; fi
@@ -84,8 +92,13 @@ shot() { # 名前 向き 見た目
 
 # 閉じた状態（起動したときの姿勢）。外側の画面に出る
 display="$outer"
-shot closed-01-landscape-standard landscape standard
-shot closed-02-portrait-studio-timecode portrait studio-timecode
+if [ "$mode" = store ]; then
+  shot closed-standard portrait standard
+  shot closed-neon portrait neon
+else
+  shot closed-01-landscape-standard landscape standard
+  shot closed-02-portrait-studio-timecode portrait studio-timecode
+fi
 
 # 開いた状態にする。simctl には姿勢を変える命令がないので、devicehubctl（MIT、1 ファイルの Swift。中身を読んで確かめた版に固定）の
 # hinge を使う。シミュレーターの中で SpringBoard の試験用の窓口を呼ぶ仕組みで、Apple が公開していない窓口なので Xcode が変わると動かなくなりうる
@@ -98,13 +111,27 @@ step "開く（180 度）"
 lim 120 "$tool/.build/release/devicehubctl" "$dev" hinge 180
 sleep 6
 display="$inner"
-# 1 枚に 3 分あまりかかるので、枚数をしぼる（2026-12-17 の実行は 11 枚で 45 分の上限を超えた）
-shot open-01-landscape-standard landscape standard
+if [ "$mode" = store ]; then
+  shot open-dual landscape face-dual
+  # ストップウォッチと操作の行は画面に文字が出るので、日本語と英語で撮る
+  for l in ja en; do
+    shot "open-stopwatch-$l" landscape standard -onsecStopwatchDemo store -AppleLanguages "($l)"
+    shot "open-chrome-$l" landscape standard -onsecOpen chrome -AppleLanguages "($l)"
+  done
+  shot open-aurora landscape aurora
+else
+  shot open-01-landscape-standard landscape standard
+fi
 
 # 半分だけ開いた状態（100 度）。折り目が画面を2つに分けるので、時計が折り目にかからないかを見る
 step "半分だけ開く（100 度）"
 lim 120 "$tool/.build/release/devicehubctl" "$dev" hinge 100
 sleep 6
+if [ "$mode" = store ]; then
+  shot half-analog-steel landscape analog-steel
+  ls -la "$out/shots"
+  exit 0
+fi
 shot half-01-landscape-standard landscape standard
 shot half-02-landscape-studio-ring landscape studio-ring
 shot half-03-landscape-analog landscape analog

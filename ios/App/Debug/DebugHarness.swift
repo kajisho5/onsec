@@ -20,7 +20,26 @@ enum DebugHarness {
         UserDefaults.standard.set(json, forKey: AppearanceStore.key)
     }
 
+    /// 起動引数 `-onsecOpen chrome|<PanelTab の名前>`：操作の行、または設定のその見出しを開いた状態にする（画面写真用）
+    static var open: String? { UserDefaults.standard.string(forKey: "onsecOpen") }
+
+    /// 起動引数 `-onsecHideNotes YES`：一時的なお知らせを出さない（App Store の画像用。シミュレーターは背景を描くのが遅く、負荷軽減のお知らせが写り込むため）
+    static var hideNotes: Bool { UserDefaults.standard.bool(forKey: "onsecHideNotes") }
+
     static var floatTest: Bool { UserDefaults.standard.bool(forKey: "onsecFloatTest") }
+
+    /// 起動引数 `-onsecStopwatchDemo running|stopped|store`：ストップウォッチを、記録の入った状態で開く（画面写真用。保存はしない）。
+    /// store は計測中で、▲（合っていないときの記録）を入れない（App Store の画像用）
+    static func stopwatchDemo(now: Double) -> Stopwatch? {
+        guard let kind = UserDefaults.standard.string(forKey: "onsecStopwatchDemo") else { return nil }
+        let mono = TimeService.mono(), ago = 202_700.0
+        var w = Stopwatch()
+        w.start(mono: mono - ago, wall: Date().timeIntervalSince1970 * 1000 - ago, clockMs: now - ago, trusted: true)
+        w.lap(mono: mono - ago + 94_500, clockMs: now - ago + 94_500, trusted: true)
+        w.lap(mono: mono - ago + 151_200, clockMs: now - ago + 151_200, trusted: kind == "store")
+        if kind == "stopped" { w.stop(mono: mono, clockMs: now, trusted: true) }
+        return w
+    }
 
     static func log(_ s: String) {
         FileHandle.standardError.write(Data("onsec-debug \(s)\n".utf8))

@@ -40,7 +40,7 @@ final class FontRegistry {
         return false
     }
 
-    /// 選んだ書体・太さ・大きさの字。見つからなければ Inter（標準）にする
+    /// 選んだ書体・太さ・大きさの字。見つからなければ Inter にする
     func font(_ choice: FontChoice, weight: Int, size: CGFloat) -> UIFont {
         if let f = make(choice, weight: weight, size: size) { return f }
         return make(.bundled("Inter"), weight: weight, size: size) ?? .monospacedDigitSystemFont(ofSize: size, weight: Self.uiWeight(weight))
@@ -104,10 +104,19 @@ final class FontRegistry {
 }
 
 /// 書体の寸法（数字の大きさに対する割合）。Web の clockView.ts の remeasure() と同じ測り方
+extension FontRegistry {
+    /// 書体にその字があるか（ないと、別の書体の字で代わりに描かれてしまう）
+    nonisolated static func has(_ c: Character, in font: UIFont) -> Bool {
+        let u = Array(String(c).utf16)
+        var g = [CGGlyph](repeating: 0, count: u.count)
+        return CTFontGetGlyphsForCharacters(font as CTFont, u, &g, u.count)
+    }
+}
+
 struct DigitMetrics: Equatable {
     /// 数字1文字の幅（一番広い数字）
     var digitEm: CGFloat
-    /// 「:」の幅（区切りは太さ 400 で描く）
+    /// 「:」の幅（区切りは太さ 400 で描く）。数字に詰まらないよう、点の両側のすきまを確かめてある
     var sepEm: CGFloat
     /// 文字の上端から基準線まで、基準線から下端まで（CSS の line-height: 1 の置き方に使う）
     var ascender: CGFloat
@@ -124,8 +133,11 @@ struct DigitMetrics: Equatable {
             w = max(w, (String(c) as NSString).size(withAttributes: [.font: f]).width)
         }
         let s = (":" as NSString).size(withAttributes: [.font: sep]).width
+        // 細長い書体（Anton など）は「:」の左右のすきまがほとんどない。点の両側に数字の大きさの 8% ずつあける
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: ":", attributes: [.font: sep]))
+        let ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds).width
         guard w > 0 else { return .fallback }
-        return DigitMetrics(digitEm: w / 100, sepEm: max(s / 100, 0.2), ascender: f.ascender / 100, descender: -f.descender / 100)
+        return DigitMetrics(digitEm: w / 100, sepEm: max(s / 100, ink / 100 + 0.16, 0.2), ascender: f.ascender / 100, descender: -f.descender / 100)
     }
 
     /// 1em の高さの行で、文字の基準線を上から何 em に置くか（CSS の line-height: 1 と同じ：文字の上下の幅を行の真ん中に置く）

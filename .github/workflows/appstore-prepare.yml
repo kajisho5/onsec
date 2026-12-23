@@ -1,6 +1,6 @@
 # App Store：onsec を「審査に出す直前」まで用意する（scripts/asc_appstore.py）。ふだんは審査には出さない。
 # docs/appstore/listing.json の中身（日本語・英語の説明文、カテゴリ、年齢区分、著作権、審査メモ、EU を除く配る国）と、
-# 価格、画面写真（docs/appstore/screenshots/）、ビルドを App Store Connect に入れる。何回動かしても大丈夫。
+# 価格、画面写真（docs/appstore/slides/）、ビルドを App Store Connect に入れる。何回動かしても大丈夫。
 # 「審査用に追加」→「審査へ提出」は持ち主が App Store Connect で押す（runway の決まり）。
 # 持ち主に頼まれたときだけ submit を入れて、ここから審査に出す。withdraw は審査中のバージョンを取り下げてからビルドを差し替える。
 # release は承認済み（公開待ち）のバージョンを公開するだけで、ほかは何も変えない。これも持ち主に頼まれたときだけ。
@@ -12,7 +12,7 @@ on:
       version:
         description: "App Store のバージョン（ios/project.yml の MARKETING_VERSION と同じ）"
         type: string
-        default: "1.3"
+        default: "2.0"
       build:
         description: "TestFlight のビルド番号"
         type: string
@@ -72,8 +72,11 @@ jobs:
               --version "$VERSION" --build "$BUILD" --price-jpy "$PRICE_JPY" --release
             exit $?
           fi
-          extra=()
-          if [ "$WITHDRAW" = "true" ]; then extra+=(--withdraw); fi
-          if [ "$SUBMIT" = "true" ]; then extra+=(--submit); fi
-          "$RUNNER_TEMP/venv/bin/python" -I scripts/asc_appstore.py --listing docs/appstore/listing.json \
-            --version "$VERSION" --build "$BUILD" --price-jpy "$PRICE_JPY" "${extra[@]}"
+          prepare() {
+            "$RUNNER_TEMP/venv/bin/python" -I scripts/asc_appstore.py --listing docs/appstore/listing.json \
+              --version "$VERSION" --build "$BUILD" --price-jpy "$PRICE_JPY" "$@"
+          }
+          if [ "$WITHDRAW" = "true" ]; then prepare --withdraw; else prepare; fi
+          # 検索結果の画像とヘッダー動画は、審査に出す前に入れる（出したあとは変えられない）
+          "$RUNNER_TEMP/venv/bin/python" -I scripts/asc_creative.py
+          if [ "$SUBMIT" = "true" ]; then prepare --submit; fi

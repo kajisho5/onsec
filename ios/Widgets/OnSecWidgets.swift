@@ -19,7 +19,7 @@ struct ClockWidget: Widget {
                 .containerBackground(for: .widget) { WidgetColors.bg }
         }
         .configurationDisplayName(L("時計", "Clock"))
-        .description(L("時刻サーバーに合わせた時刻を、秒まで出します。", "The time, synced to a time server, down to the second."))
+        .description(L("時刻サーバーと同期した時刻を秒単位で表示します。", "The time, synced to a time server, down to the second."))
         .supportedFamilies([.accessoryRectangular, .systemSmall, .systemMedium])
     }
 }
@@ -90,7 +90,7 @@ struct ClockWidgetView: View {
     }
 
     private func stale(size: CGFloat) -> some View {
-        Text(L("▲ 6時間以上 未同期", "▲ Not synced for 6 h+"))
+        Text(L("▲ 未同期 6時間超", "▲ Not synced for 6 h+"))
             .font(.system(size: size, weight: .bold))
             .foregroundStyle(WidgetColors.warn)
             .lineLimit(1)

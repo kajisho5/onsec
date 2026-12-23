@@ -44,11 +44,19 @@ boot() { xcrun simctl boot "$1" 2>/dev/null || true; step "起動待ち $1"; lim
 start_device() { boot "$1"; lim 60 xcrun simctl status_bar "$1" override --time "9:41" --batteryState charged --batteryLevel 100 || true; }
 start_device "$iphone"
 
-run_app() { # 端末 ログ名 向き 見た目
-  local dev="$1" name="$2" orient="$3" look="$4"
+# 時刻は日本時間にそろえる（シミュレーターは UTC なので、2 つの地域の文字盤が同じ時刻になってしまうため）
+run_app() { # 端末 ログ名 向き 見た目 [ストップウォッチの状態 running / stopped、または開いておく所 chrome / looks / shape / font など]
+  local dev="$1" name="$2" orient="$3" look="$4" watch="${5:-}"
   local json
   json="$(python3 -c "import json,sys,base64; print(base64.b64encode(json.dumps(json.load(open(sys.argv[1]))[sys.argv[2]]).encode()).decode())" "$here/appearances.json" "$look")"
-  launch "$dev" "$out/logs/$name.log" -onsec.orientation "$orient" -onsecAppearance "$json"
+  local extra=()
+  case "$watch" in
+    "") ;;
+    running|stopped) extra=(-onsecStopwatchDemo "$watch") ;;
+    *) extra=(-onsecOpen "$watch") ;;
+  esac
+  # 空の配列を macOS の古い bash（3.2）でも扱えるように書く
+  launch "$dev" "$out/logs/$name.log" -onsec.orientation "$orient" -onsec.timeZone.v1 Asia/Tokyo -onsecAppearance "$json" ${extra[@]+"${extra[@]}"}
 }
 
 # 起動。起きたばかりの端末は起動を受け付けないことがあるので、3回まで間をあけてやり直す。
@@ -93,10 +101,10 @@ grep 'onsec-debug state' "$out/logs/smoke.log" | tail -1 | grep -q '"synced":tru
 
 # 2) 画面写真（shots.txt のうち、その端末のぶんだけを撮る）
 shots() { # 種類（iphone / ipad） 端末
-grep -v '^#' "$here/shots.txt" | while read -r kind name orient look; do
+grep -v '^#' "$here/shots.txt" | while read -r kind name orient look watch; do
   [ "$kind" = "$1" ] || continue
   dev="$2"
-  run_app "$dev" "$kind-$name" "$orient" "$look"
+  run_app "$dev" "$kind-$name" "$orient" "$look" "$watch"
   wait_ready "$out/logs/$kind-$name.log" 90 || { echo "$kind $name: 画面が開きませんでした"; exit 1; }
   sleep 2
   mkdir -p "$out/shots/$kind"
@@ -127,9 +135,15 @@ sleep 20
 lim "$SHOT_LIMIT" xcrun simctl io "$iphone" screenshot "$out/logs/float-bg-3.png"
 grep -E 'onsec-(pip|debug float)' "$out/logs/float.log" || echo "小窓の記録がありません"
 
+step "左右に払う切り替え（iPhone）"
+"$here/ui_tests.sh" swipe "$iphone" "$(dirname "$app")/.."
+
 step "4) 画面写真（iPad）"
 # iPhone を止めてから iPad を起こす
 lim 120 xcrun simctl shutdown "$iphone" || true
 start_device "$ipad"
 shots ipad "$ipad"
+step "5) 画面写真（iPad の横向き）"
+"$here/ui_tests.sh" wide "$ipad" "$(dirname "$app")/.." "$out/shots/ipad" \
+  10-wide-standard:standard:: 11-wide-stopwatch:standard:running:ja 12-wide-stopwatch-stopped:high-vis:stopped:ja 13-wide-stopwatch-steel:analog-steel:running:en
 ls -la "$out/shots"/*

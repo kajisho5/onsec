@@ -24,11 +24,20 @@ import Testing
         #expect(a.effect.speed == 1)
     }
 
+    @Test func おすすめの書体はどれも一覧にある() {
+        #expect(FontDef.recommended.count == 10)
+        #expect(FontDef.recommended.first?.id == "Archivo")
+    }
+
+    @Test func 標準のテンプレートは初期値と同じ見た目() {
+        #expect(Appearance.default.sameLook(Template.all[0].value))
+    }
+
     @Test func 壊れた所は初期値で埋める() {
         let a = Appearance.sanitize(["digit": "red", "weight": 5000, "font": ["kind": "bundled", "name": "Comic"], "effect": ["strength": 9, "particles": 7, "id": "nope"]])
         #expect(a.digit == Appearance.default.digit)
-        #expect(a.weight == 600)
-        #expect(a.font == .bundled("Inter"))
+        #expect(a.weight == Appearance.default.weight)
+        #expect(a.font == .bundled("Archivo"))
         #expect(a.effect.strength == 1)
         #expect(a.effect.particles == 20000)
         #expect(a.effect.id == "none")

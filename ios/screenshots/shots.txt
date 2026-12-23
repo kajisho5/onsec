@@ -1,17 +1,44 @@
-# 撮る画面写真。1行に「端末 名前 向き 見た目（appearances.json の名前）」。端末は iphone（6.9 インチ）か ipad（13 インチ）
+# 撮る画面写真。1行に「端末 名前 向き 見た目（appearances.json の名前）」。最後に running か stopped と書くと、ストップウォッチを記録の入った状態で開く。chrome と書くと操作の行を、looks・saved・shape・font・color・background・tone・time と書くと設定のその見出しを開いた状態で撮る。端末は iphone（6.9 インチ）か ipad（13 インチ）
 iphone 01-standard landscape standard
 iphone 02-neon landscape neon
 iphone 03-highvis landscape high-vis
 iphone 04-seg portrait seg
 iphone 05-nixie landscape nixie
-# iPad は縦で撮る。シミュレーターの iPad は縦のままで、アプリから向きを変えられない（iPad は向きを固定しない）。
-# 「landscape」と書くと、縦の画面を横に回しただけの画像になっていた
+# ここの iPad は縦だけ（simctl では端末を回せないため）。iPad でふつうに使う横向きは、run.sh の最後に UI テストで回して撮る
 ipad 01-standard portrait standard
-ipad 02-aurora portrait aurora
-ipad 03-seg portrait seg
 iphone 06-analog landscape analog
 iphone 07-analog-steel portrait analog-steel
 iphone 08-analog-roman landscape analog-roman
 iphone 09-studio-ring landscape studio-ring
 iphone 10-studio-bar landscape studio-bar
 iphone 11-studio-timecode portrait studio-timecode
+iphone 12-stopwatch-running landscape standard running
+iphone 13-stopwatch-stopped portrait standard stopped
+iphone 14-stopwatch-seg landscape seg running
+ipad 04-stopwatch portrait standard running
+iphone 20-chrome landscape standard chrome
+iphone 21-chrome-analog landscape analog chrome
+iphone 22-chrome-portrait portrait standard chrome
+iphone 23-looks landscape neon looks
+iphone 24-shape-analog landscape analog shape
+iphone 25-font landscape standard font
+iphone 26-color landscape standard color
+iphone 27-background landscape neon background
+iphone 28-looks-portrait portrait neon looks
+iphone 29-font-portrait portrait standard font
+iphone 30-saved landscape standard saved
+iphone 31-ring-sweep landscape studio-sweep
+iphone 32-timecode-df landscape timecode-df
+iphone 33-timecode-25 portrait timecode-25
+iphone 34-tone landscape standard tone
+iphone 35-lipsync landscape standard lipsync
+iphone 36-lipsync-portrait portrait standard lipsync
+iphone 37-shape-timecode landscape timecode-df shape
+iphone 38-led landscape face-led
+iphone 39-led-portrait portrait face-led
+iphone 40-dual landscape face-dual
+iphone 41-dual-portrait portrait face-dual
+iphone 42-backtime landscape face-backtime
+iphone 43-backtime-portrait portrait face-backtime
+iphone 44-zones landscape face-zones
+iphone 45-zones-portrait portrait face-zones

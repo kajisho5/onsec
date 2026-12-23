@@ -85,9 +85,9 @@ final class ClockPip: NSObject {
             return "closed"
         }
         // 小窓は音の再生と同じ扱い。ほかのアプリの音は止めない
-        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback, options: [.mixWithOthers])
-        try AVAudioSession.sharedInstance().setActive(true)
         do {
+            AudioSession.pip = true
+            try AudioSession.apply()
             refill()
             // 層に絵が入ってから開けるようになるまで、少し待つ
             for _ in 0..<30 where !controller.isPictureInPicturePossible {
@@ -100,7 +100,8 @@ final class ClockPip: NSObject {
             }
         } catch {
             // 開けなかったときは、音の扱いを元に戻す（開けたときは、閉じたときに戻している）
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            AudioSession.pip = false
+            try? AudioSession.apply()
             throw error
         }
         startTimer()
@@ -150,7 +151,7 @@ final class ClockPip: NSObject {
         var digits: Glyphs?
         if let params, params.display == "digital", let g = glyphs, g.key == params.glyphsKey { digits = g }
         // 秒の下の桁を出すとき（スタジオ）は、1 秒ごとではなく 1 秒に 30 枚の絵を積む
-        if analog == nil, (params?.fractionDigits ?? 0) > 0 {
+        if analog == nil, params?.timecode != nil || (params?.fractionDigits ?? 0) > 0 {
             refillFrames(hostNow: hostNow, nowMs: nowMs, glyphs: digits)
             return
         }
@@ -167,30 +168,38 @@ final class ClockPip: NSObject {
     }
 
     /// 秒の下の桁つきの絵を積む。絵は「1/30 秒の何枚目か」で決まる時刻のもの。
+    /// タイムコードのときは、そのフレームレートの頭の時刻に合わせる（50・60 系は、描く重さを抑えるため 2 フレームに 1 枚）。
     /// 積み直しのたびに全部を描くと重いので、一度描いた絵は控えておき、新しく要る分だけ描く。
     /// 最後に「更新が止まりました」の絵を置くのは、1 秒ごとのときと同じ（アプリが止められたら 1.5 秒でこの絵に変わる）
     private func refillFrames(hostNow: Double, nowMs: Double, glyphs: Glyphs?) {
         let p = params
+        let tc = p?.timecode
+        // タイムコードは、その日の 0 時から数える
+        var dayStart = 0.0
+        if tc != nil, let zone = p?.timeZone {
+            dayStart = nowMs - Timecode.msOfDay(TimeFormat.zoned(nowMs, zone), ms: nowMs - (nowMs / 1000).rounded(.down) * 1000)
+            dayStart = dayStart.rounded()
+        }
         let key = [
             p?.glyphsKey ?? "", glyphs == nil ? "0" : "1", p?.timeZone.identifier ?? "", p?.hourFormat ?? "",
-            "\(p?.fractionDigits ?? 0)", "\(p?.synced ?? false)", "\(p?.attempted ?? false)", p?.bg.description ?? "",
+            "\(p?.fractionDigits ?? 0)", "\(p?.synced ?? false)", "\(p?.attempted ?? false)", p?.bg.description ?? "", p?.timecode?.rawValue ?? "", "\(dayStart)",
         ].joined(separator: "|")
         if key != frameCacheKey {
             frameCacheKey = key
             frameCache.removeAll()
         }
-        let fps = Double(Self.framesPerSecond)
-        let first = Int((nowMs * fps / 1000).rounded(.down))
+        let fps = tc.map { $0.nominal > 30 ? $0.fps / 2 : $0.fps } ?? Double(Self.framesPerSecond)
+        let first = Int(((nowMs - dayStart) * fps / 1000).rounded(.down))
         frameCache = frameCache.filter { $0.key >= first }
         for i in 0..<Self.frameHorizon {
             let k = first + i
             // 秒の変わり目（30 枚ごと）がちょうどの値になる順で計算する
-            let t = Double(k) * 1000 / fps
+            let t = dayStart + Double(k) * 1000 / fps
             let buffer = frameCache[k] ?? render(Face.clock(at: t, p: p, ageExtraMs: elapsedMs() + (t - nowMs)), analog: nil, glyphs: glyphs)
             frameCache[k] = buffer
             enqueue(buffer, at: i == 0 ? hostNow : hostNow + (t - nowMs) / 1000)
         }
-        let stopMs = Double(first + Self.frameHorizon) * 1000 / fps
+        let stopMs = dayStart + Double(first + Self.frameHorizon) * 1000 / fps
         enqueue(render(Face.stopped(p: p), analog: nil, glyphs: glyphs), at: hostNow + (stopMs - nowMs) / 1000)
     }
 
@@ -297,12 +306,16 @@ extension ClockPip {
         var glyphs: Glyphs?
         /// 秒の下の桁の数（スタジオで「ミリ秒」なら 3、「1/100秒」なら 2。出さないときは 0）
         var fractionDigits = 0
+        /// タイムコードを出すときのフレームレート（出さないときは nil）
+        var timecode: TimecodeRate?
+        /// 時刻の代わりに、次の正時までの残りを出す
+        var backtime = false
 
         init(
             nowMs: Double, synced: Bool, attempted: Bool, errorMs: Double, syncAgeMs: Double,
             digit: UIColor, separator: UIColor, sub: UIColor, warn: UIColor, stop: UIColor, bg: UIColor, weight: Int,
             display: String, hourFormat: String, timeZone: TimeZone, analogKey: String, analog: AnalogLayers?,
-            glyphsKey: String, glyphs: Glyphs?, fractionDigits: Int = 0
+            glyphsKey: String, glyphs: Glyphs?, fractionDigits: Int = 0, timecode: TimecodeRate? = nil, backtime: Bool = false
         ) {
             self.nowMs = nowMs
             self.synced = synced
@@ -324,6 +337,8 @@ extension ClockPip {
             self.glyphsKey = glyphsKey
             self.glyphs = glyphs
             self.fractionDigits = fractionDigits
+            self.timecode = timecode
+            self.backtime = backtime
         }
     }
 
@@ -419,10 +434,31 @@ extension ClockPip {
 
         /// 秒の下の桁（出さないときは空）。秒を信じられないときと「更新が止まりました」の絵では「-」
         private var fraction: String {
+            if p?.timecode != nil { return timecode.map { String(format: "%02d", $0.f) } ?? "--" }
             let n = p?.fractionDigits ?? 0
             guard n > 0 else { return "" }
             guard let unixMs, trustSeconds else { return StudioMath.unknownFraction(digits: n) }
             return StudioMath.fraction(ms: unixMs - (unixMs / 1000).rounded(.down) * 1000, digits: n)
+        }
+
+        /// この絵の時刻のタイムコード（出さない設定のときと、秒を信じられないときは nil）
+        private var timecode: Timecode? {
+            guard let rate = p?.timecode, let unixMs, trustSeconds else { return nil }
+            // 絵の時刻はフレームの頭ちょうどなので、計算の誤差で 1 つ前に落ちないよう少しだけ進める
+            let ms = unixMs - (unixMs / 1000).rounded(.down) * 1000 + 0.01, z = Zoned(unixMs, zone)
+            return Timecode(msOfDay: Timecode.msOfDay(TimeParts(y: 0, mo: 1, d: 1, wd: 0, h: z.h, mi: z.mi, s: z.s), ms: ms), rate: rate)
+        }
+
+        /// 時:分:秒。タイムコードのときは、その番号のまま（いつも 24 時間表示）
+        private func hms(_ parts: Zoned?, hour: String?) -> String {
+            if let t = timecode { return String(format: "%02d:%02d:%02d", t.h, t.m, t.s) }
+            if p?.backtime == true {
+                guard let parts, trustSeconds else { return "--:--" }
+                let b = Backtime(TimeParts(y: 0, mo: 1, d: 1, wd: 0, h: parts.h, mi: parts.mi, s: parts.s))
+                return String(format: "%02d:%02d", b.minutes, b.seconds)
+            }
+            guard let parts, let hour else { return "--:--:--" }
+            return "\(hour):" + String(format: "%02d:", parts.mi) + (trustSeconds ? String(format: "%02d", parts.s) : "--")
         }
 
         private var background: UIColor { p?.bg ?? UIColor(red: 0.043, green: 0.047, blue: 0.051, alpha: 1) }
@@ -430,12 +466,11 @@ extension ClockPip {
         /// 字の画像がまだ届いていないとき（開いた直後の一瞬など）だけ使う。端末の書体で描く
         func draw(in rect: CGRect) {
             let stopped = unixMs == nil
-            let format = p?.hourFormat ?? "h24"
+            let format = p?.timecode != nil || p?.backtime == true ? "h24" : p?.hourFormat ?? "h24"
             let parts = unixMs.map { Zoned($0, zone) }
             let hp = parts.map { Face.hourParts($0.h, format) }
             // 小窓には同期の状態の文を出さない。秒を信じられないとき（未同期）は秒を「--」にする
-            let trust = trustSeconds
-            let digits = parts.map { "\(hp!.hour):" + String(format: "%02d:", $0.mi) + (trust ? String(format: "%02d", $0.s) : "--") } ?? "--:--:--"
+            let digits = hms(parts, hour: hp?.hour)
             let period = hp?.period ?? ""
             let digitColor = stopped ? (p?.stop ?? .systemRed) : (p?.digit ?? .white)
             let sepColor = stopped ? digitColor : (p?.separator ?? .gray)
@@ -447,9 +482,11 @@ extension ClockPip {
             let weight = Face.fontWeight(p?.weight ?? 600)
             let probe = UIFont.monospacedDigitSystemFont(ofSize: 100, weight: weight)
             let periodProbe = UIFont.systemFont(ofSize: 30, weight: .semibold)
-            let frac = fraction.isEmpty ? "" : "." + fraction
+            // タイムコードのフレームは同じ大きさで、ドロップフレームは「;」で区切る
+            let tc = p?.timecode, point: Character = tc == nil ? "." : tc!.dropFrame ? ";" : ":"
+            let frac = fraction.isEmpty ? "" : String(point) + fraction, fracScale: CGFloat = tc == nil ? 0.5 : 1
             let probeWidth = (digits as NSString).size(withAttributes: [.font: probe]).width
-                + (frac as NSString).size(withAttributes: [.font: probe]).width * 0.5
+                + (frac as NSString).size(withAttributes: [.font: probe]).width * fracScale
                 + (period.isEmpty ? 0 : (period as NSString).size(withAttributes: [.font: periodProbe]).width + 8)
             let size = min(100 * rect.width * 0.88 / max(probeWidth, 1), rect.height * 0.72)
             let font = UIFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
@@ -467,8 +504,8 @@ extension ClockPip {
             }
             for ch in frac {
                 text.append(NSAttributedString(string: String(ch), attributes: [
-                    .font: UIFont.monospacedDigitSystemFont(ofSize: size * 0.5, weight: weight),
-                    .foregroundColor: ch == "." ? sepColor : digitColor,
+                    .font: UIFont.monospacedDigitSystemFont(ofSize: size * fracScale, weight: weight),
+                    .foregroundColor: ch == point ? sepColor : digitColor,
                 ]))
             }
             let ts = text.size()
@@ -478,11 +515,10 @@ extension ClockPip {
         /// デジタルを、画面で選んだ書体の字の画像で描く。並べ方は draw(in:) と同じ
         func draw(in rect: CGRect, glyphs g: Glyphs) {
             let stopped = unixMs == nil
-            let format = p?.hourFormat ?? "h24"
+            let format = p?.timecode != nil || p?.backtime == true ? "h24" : p?.hourFormat ?? "h24"
             let parts = unixMs.map { Zoned($0, zone) }
             let hp = parts.map { Face.hourParts($0.h, format) }
-            let trust = trustSeconds
-            let digits = parts.map { "\(hp!.hour):" + String(format: "%02d:", $0.mi) + (trust ? String(format: "%02d", $0.s) : "--") } ?? "--:--:--"
+            let digits = hms(parts, hour: hp?.hour)
             let periodImage = (hp?.period).flatMap { g.period[$0] }
             background.setFill()
             UIRectFill(rect)
@@ -490,9 +526,10 @@ extension ClockPip {
             let set = stopped ? g.stopped : g.normal
             let images = digits.compactMap { set[$0] }
             let gap: CGFloat = periodImage == nil ? 0 : g.height * 0.08
-            // 秒の下の桁は、数字の半分の大きさで秒の右に置く。前に点を 1 つ
+            // 秒の下の桁は、数字の半分の大きさで秒の右に置く。前に点を 1 つ。タイムコードのフレームは同じ大きさで、前に「:」か「;」
+            let tc = p?.timecode
             let fracImages = fraction.compactMap { set[$0] }
-            let fracScale: CGFloat = 0.5
+            let fracScale: CGFloat = tc == nil ? 0.5 : 1
             let pointWidth: CGFloat = fracImages.isEmpty ? 0 : (set[":"]?.size.width ?? g.height * 0.25)
             let fracWidth = (pointWidth + fracImages.reduce(0) { $0 + $1.size.width }) * fracScale
             let total = images.reduce(0) { $0 + $1.size.width } + (periodImage.map { $0.size.width + gap } ?? 0) + fracWidth
@@ -513,13 +550,18 @@ extension ClockPip {
                 x += w
             }
             guard !fracImages.isEmpty else { return }
+            // タイムコードの区切りは「:」、ドロップフレームは「;」。「;」のない書体（7 セグなど）では、同じ意味で使われる「.」にする
             // 点は書体の「.」に頼らず丸で描く（7 セグの書体などは「.」が見えない）。数字の基準線にのせる
             let baselineY = top + g.baseline * k
             let fk = k * fracScale
             let r = g.height * fk * 0.07
             let pw = pointWidth * fk
             (stopped ? (p?.stop ?? .systemRed) : (p?.separator ?? .gray)).setFill()
-            UIBezierPath(ovalIn: CGRect(x: x + pw / 2 - r, y: baselineY - r * 2, width: r * 2, height: r * 2)).fill()
+            if let tc, let mark = set[tc.dropFrame ? ";" : ":"] {
+                mark.draw(in: CGRect(x: x + (pw - mark.size.width * fk) / 2, y: baselineY - g.baseline * fk, width: mark.size.width * fk, height: g.height * fk))
+            } else {
+                UIBezierPath(ovalIn: CGRect(x: x + pw / 2 - r, y: baselineY - r * 2, width: r * 2, height: r * 2)).fill()
+            }
             x += pw
             for img in fracImages {
                 let w = img.size.width * fk
@@ -718,7 +760,8 @@ extension ClockPip: AVPictureInPictureControllerDelegate {
         Task { @MainActor in
             debugLog("stopped")
             ClockPip.shared.stopTimer()
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            AudioSession.pip = false
+            try? AudioSession.apply()
         }
     }
 

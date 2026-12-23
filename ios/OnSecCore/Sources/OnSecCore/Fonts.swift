@@ -39,8 +39,13 @@ public struct FontDef: Sendable, Identifiable {
 
     public static func find(_ id: String) -> FontDef? { all.first { $0.id == id } }
 
-    /// 一覧に出す名前（Inter は標準）
-    public var displayName: String { id == "Inter" ? L("\(label)（標準）", "\(label) (default)") : label }
+    /// 時計に向く書体（一覧の先頭に「おすすめ」として出す）。離れても数字の形を見分けやすいものを選んである
+    public static let recommended: [FontDef] = [
+        "Archivo", "Inter", "Manrope", "Sora", "Roboto Flex", "Oswald", "Bebas Neue", "IBM Plex Mono", "DSEG7", "M PLUS Rounded 1c",
+    ].compactMap(find)
+
+    /// 一覧に出す名前（Archivo は標準）
+    public var displayName: String { id == "Archivo" ? L("\(label)（標準）", "\(label) (default)") : label }
 
     /// 指定の太さで使う書体ファイル。ブラウザ（CSS）の決まりと同じ選び方をする：
     /// - 範囲に入る書体があればそれ
@@ -72,9 +77,9 @@ extension FontChoice {
             if id == "Inter" { return L("Inter（標準）", "Inter (default)", japanese: j) }
             return FontDef.find(id)?.label ?? id
         case .local(let family):
-            return L("\(family)（この端末）", "\(family) (this device)", japanese: j)
+            return L("\(family)（端末）", "\(family) (this device)", japanese: j)
         case .file(_, _, let label):
-            return L("\(label)（読み込んだ書体）", "\(label) (imported)", japanese: j)
+            return L("\(label)（読み込み）", "\(label) (imported)", japanese: j)
         }
     }
 

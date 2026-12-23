@@ -1,4 +1,5 @@
-# iPhone アプリ（ios/）をシミュレーターで動かして確かめ、App Store 用の画面写真を撮る。
+# iPhone アプリ（ios/）の確認を 1 台の Mac で順に行う。前の段階で失敗したら、時間のかかる撮影には進まない。
+# - 計算のテスト（OnSecCore）→ 実機向けビルド（署名なし）→ シミュレーターで動かして画面写真
 # - 動作確認：画面の中のエラー・セキュリティの決まりの違反・時刻合わせの状態を ios-sim-logs に残す（Debug ビルドの DebugHarness）
 # - 画面写真：iPhone 6.9 インチと iPad 13 インチで撮り、ios-screenshots に残す（ios/screenshots/shots.txt の並び）
 name: ios-sim
@@ -29,16 +30,25 @@ jobs:
           XCODEGEN_VERSION: "2.46.0"
         run: |
           sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
           tmp="$(mktemp -d)"
           curl -fsSL -o "$tmp/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
           unzip -q "$tmp/xcodegen.zip" -d "$tmp"
           "$tmp/xcodegen/bin/xcodegen" generate
+      - name: 画面に関わらない部分のテスト（OnSecCore）
+        run: swift test --package-path OnSecCore
+      - name: 実機向けビルド（Release、署名なし）
+        run: |
+          set -o pipefail
+          xcodebuild build -project OnSec.xcodeproj -scheme OnSec -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO | tee build-release.log | grep -E '(error|warning: |\*\* )' || true
+          grep -q '\*\* BUILD SUCCEEDED \*\*' build-release.log
       - name: シミュレーター向けビルド（Debug）
         run: |
           set -o pipefail
-          xcodebuild build -project OnSec.xcodeproj -scheme OnSec -configuration Debug -sdk iphonesimulator \
+          xcodebuild build-for-testing -project OnSec.xcodeproj -scheme OnSec -configuration Debug -sdk iphonesimulator \
             -derivedDataPath build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= | tee build.log | grep -E '(error|warning: |\*\* )' || true
-          grep -q '\*\* BUILD SUCCEEDED \*\*' build.log
+          grep -q '\*\* TEST BUILD SUCCEEDED \*\*' build.log
           # Apple シリコンのシミュレーターは、署名のないアプリを起動できない。その場で使う署名（-）が付いているかを見る
           codesign -dv build/Build/Products/Debug-iphonesimulator/OnSec.app
       - name: 動かして確かめ、画面写真を撮る
@@ -53,6 +63,7 @@ jobs:
             ios/out/logs
             ios/out/crash
             ios/build.log
+            ios/build-release.log
           if-no-files-found: ignore
       # 途中で止まっても、撮れた分の画面写真は残す
       - uses: actions/upload-artifact@v6

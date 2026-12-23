@@ -65,19 +65,40 @@ public enum Transition: String, CaseIterable, Sendable {
 
     public var label: String {
         switch self {
-        case .instant: L("瞬時", "Instant")
+        case .instant: L("カット", "Instant")
         case .fade: L("クロスフェード", "Crossfade")
         case .slide: L("スライド", "Slide")
         case .roll: L("ロール", "Roll")
-        case .blur: L("ぼかし", "Blur")
+        case .blur: L("ブラー", "Blur")
         }
     }
 }
 
 public enum DisplayMode: String, Sendable { case digital, analog, studio }
 
-/// スタジオ（デジタルのスタジオ時計）の見た目：60点の輪、目盛りのバー、タイムコード風
-public enum StudioFace: String, Sendable, CaseIterable { case ring, bar, timecode }
+/// スタジオ（デジタルのスタジオ時計）の見た目
+public enum StudioFace: String, Sendable, CaseIterable {
+    /// 60 点の輪、目盛りのバー、タイムコード
+    case ring, bar, timecode
+    /// LED の輪と 7 セグ、実時刻とタイムコード、正時までの残り、2 つの地域
+    case led, dual, backtime, zones
+
+    public var label: String {
+        switch self {
+        case .ring: L("リング", "Ring")
+        case .bar: L("バー", "Bar")
+        case .timecode: L("タイムコード", "Timecode")
+        case .led: L("LEDスタジオ", "LED studio")
+        case .dual: L("デュアル（時刻＋TC）", "Dual (clock + TC)")
+        case .backtime: L("正時カウントダウン", "Countdown to the hour")
+        case .zones: L("デュアルゾーン", "Dual zone")
+        }
+    }
+
+    public var showsTimecode: Bool { self == .timecode || self == .dual }
+    /// 秒以下の桁を選べるか
+    public var hasFraction: Bool { self == .ring || self == .bar }
+}
 /// 秒針の動き：1秒ごと（正しい秒の瞬間に1目盛り）／なめらか
 public enum SecondMotion: String, Sendable { case tick, sweep }
 
@@ -107,12 +128,16 @@ public struct Appearance: Equatable, Sendable {
     public var studioFace: StudioFace = .ring
     /// スタジオで秒の下に出す桁：3（ミリ秒）、2（1/100秒）、0（出さない）
     public var msDigits: Int = 3
+    /// スタジオのリングの動き：tick は 1 秒に 1 点ずつ増える（積算）、sweep は 1 秒で 1 周する
+    public var ringMotion: SecondMotion = .tick
+    /// タイムコードのフレームレート
+    public var timecodeRate: TimecodeRate = .df2997
 
     public static let msDigitChoices = [3, 2, 0]
 
     public static let `default` = Appearance(
         digit: "#E8E6E1", separator: "#8A8D90", sub: "#8A8D90", warn: "#E0A82E", stop: "#E5484D",
-        bgColor: "#0B0C0D", background: .color("#0B0C0D"), font: .bundled("Inter"), weight: 600,
+        bgColor: "#0B0C0D", background: .color("#0B0C0D"), font: .bundled("Archivo"), weight: 700,
         effect: .default, transition: .slide, display: .digital, analogFace: "station", secondMotion: .tick, hourFormat: .h24
     )
 
@@ -126,6 +151,11 @@ public struct Appearance: Equatable, Sendable {
     public var backgroundColor: String {
         if case .color(let c) = background { return c }
         return bgColor
+    }
+
+    /// スタジオの文字盤が毎コマ動くか
+    public var studioMoves: Bool {
+        studioFace.showsTimecode || (studioFace.hasFraction && msDigits > 0) || (studioFace == .ring && ringMotion == .sweep)
     }
 
     /// エフェクトの色（指定がなければ数字の色）
@@ -165,6 +195,8 @@ extension Appearance {
         if let w = number(r["weight"]), w >= 100, w <= 900 { out.weight = Int(w.rounded()) }
         if let f = (r["studioFace"] as? String).flatMap(StudioFace.init(rawValue:)) { out.studioFace = f }
         if let n = number(r["msDigits"]).flatMap({ Int(exactly: $0) }), msDigitChoices.contains(n) { out.msDigits = n }
+        if r["ringMotion"] as? String == "sweep" { out.ringMotion = .sweep }
+        if let t = (r["timecodeRate"] as? String).flatMap(TimecodeRate.init(rawValue:)) { out.timecodeRate = t }
         if let bg = r["background"] as? [String: Any] {
             if bg["kind"] as? String == "color", let c = bg["color"] as? String, isHex(c) {
                 out.background = .color(c)
@@ -220,6 +252,7 @@ extension Appearance {
             "background": bg, "font": f, "weight": weight, "effect": fx, "transition": transition.rawValue,
             "display": display.rawValue, "analogFace": analogFace, "secondMotion": secondMotion.rawValue,
             "hourFormat": hourFormat.rawValue, "studioFace": studioFace.rawValue, "msDigits": msDigits,
+            "ringMotion": ringMotion.rawValue, "timecodeRate": timecodeRate.rawValue,
         ]
     }
 
@@ -288,6 +321,8 @@ extension Appearance {
         out.hourFormat = hourFormat
         out.studioFace = studioFace
         out.msDigits = msDigits
+        out.ringMotion = ringMotion
+        out.timecodeRate = timecodeRate
         let fx = t.effect
         out.effect = fx.id == "none" ? effect.with(id: "none") : effect.with(id: fx.id, strength: fx.strength, color: .some(fx.color))
         out.effect.speed = fx.id == "none" ? effect.speed : fx.speed

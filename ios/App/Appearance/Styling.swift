@@ -23,6 +23,8 @@ extension Color {
 /// 画面の枠（設定画面など）の色。見た目の設定に左右されない固定の色（Web の styles.css の --ui-*）
 enum UI {
     static let bg = Color(hex: "#16181A")
+    /// 時計の下に並ぶ操作の地
+    static let key = Color(hex: "#1C1F22")
     static let line = Color(hex: "#2A2D30")
     static let text = Color(hex: "#E8E6E1")
     static let sub = Color(hex: "#9A9DA0")
