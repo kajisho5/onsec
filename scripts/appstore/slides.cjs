@@ -55,10 +55,11 @@ const slides = [
 // iPhone Duo は、外側と内側を合わせて1組（10 枚まで）。この順に並ぶ。on：どちらの画面か
 const pick = (img) => slides.find((s) => s.img === img);
 const duo = [
-  { ...pick('standard'), on: 'outer', img: 'closed-standard', fit: { outer: [1, 0.05] } },
-  { ...pick('dual'), on: 'inner', img: 'open-dual', fit: { inner: [0.9, 0.04] } },
-  { ...pick('stopwatch-lang'), on: 'inner', img: 'open-stopwatch-lang', fit: { inner: [0.76, 0.12] } },
-  { ...pick('chrome-lang'), on: 'inner', img: 'open-chrome-lang', fit: { inner: [0.76, 0.12] } },
+  { ...pick('standard'), on: 'outer', img: 'closed-standard', fit: { outer: [0.94, 0.09] } },
+  { ...pick('dual'), on: 'inner', img: 'open-dual', fit: { inner: [0.86, 0.01] } },
+  { ...pick('stopwatch-lang'), on: 'inner', img: 'open-stopwatch-lang' },
+  { ...pick('chrome-lang'), on: 'inner', img: 'open-chrome-lang', fit: { inner: [0.62, 0.19] },
+    zoom: { inner: { ja: [1846, 36, 920, 54, 2.4, 170, 2853], en: [1368, 36, 1396, 54, 1.75, 174, 2853] } } },
   { on: 'inner', img: 'half-analog-steel', ...DARK, fit: { inner: [0.8, 0.1] }, under: true,
     ja: ['半分開いて、|机に置く。', '左右の画面に、別々の時計'],
     en: ['Half open,|on the desk.', 'A different clock on each side'] },
