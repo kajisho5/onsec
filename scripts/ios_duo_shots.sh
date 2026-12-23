@@ -66,7 +66,7 @@ step "画面の番号: 外側 ${outer}、内側 ${inner}"
 
 # store では ios_store_shots.sh と同じにそろえる：数字の切り替えの動きは止め、時刻は日本時間、時刻サーバーと合ってから撮る
 extra=(); ready='onsec-debug state'; motion=""
-if [ "$mode" = store ]; then extra=(-onsec.timeZone.v1 Asia/Tokyo); ready='"synced":true'; motion=instant; fi
+if [ "$mode" = store ]; then extra=(-onsec.timeZone.v1 Asia/Tokyo -onsecHideNotes YES); ready='"synced":true'; motion=instant; fi
 
 shot() { # 名前 向き 見た目 [足す起動引数...]
   local name="$1" orient="$2" look="$3" json log t=0

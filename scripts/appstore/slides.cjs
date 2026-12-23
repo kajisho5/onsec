@@ -22,6 +22,8 @@ const DEV = {
 const TALL = new Set(['iphone', 'outer']); // 見出しを2行にする縦の画面
 // fit：[縮める割合, 下げる量（画面の高さに対する割合）, 右へ寄せる量（幅に対する割合）]
 // under：画面の下に操作のボタンがあるとき、補足の文を見出しのすぐ下に置く。stack：iPad でも見出しを2行にする
+// zoom：小さくて読めない所を、画面写真から切り出して大きく重ねる。端末ごとに
+//   [切り出す所 x, y, 幅, 高さ（画面写真のピクセル）, 倍率, 置く高さ（ポイント）, 画面写真の幅]
 // img に「-lang」が付くものは、画面の中に文字が出るので日本語と英語で撮り分けてある
 // 並べる順は runway の docs/notes/store-slides.md：1 枚目は何のアプリか、2 枚目はよく使う機能、3 枚目はほかのアプリにない点。
 // 検索結果では 1〜3 枚目が小さく並ぶので、見出しだけで分かるようにし、地の色もそろえる
@@ -36,7 +38,8 @@ const slides = [
   { img: 'stopwatch-lang', ...DARK, under: true, fit: { iphone: [0.76, 0.12], ipad: [0.78, 0.11] },
     ja: ['実時刻も、|記録。', 'ラップの時刻が残るストップウォッチ'],
     en: ['Every lap,|on the clock.', 'Logs the time of day of each lap'] },
-  { img: 'chrome-lang', ...DARK, fit: { iphone: [0.76, 0.12], ipad: [0.78, 0.11] }, under: true,
+  { img: 'chrome-lang', ...DARK, fit: { iphone: [0.68, 0.16], ipad: [0.78, 0.11] }, under: true,
+    zoom: { iphone: [40, 252, 400, 62, 2.4, 270, 1320] },
     ja: ['誤差まで、|数字で分かる。', 'タップで同期の状態を確認'],
     en: ['See the error|in ms.', 'Tap to check the sync'] },
   { img: 'analog-steel', ...DARK, stack: true, fit: { ipad: [0.96, 0, 0.16] },
@@ -68,6 +71,8 @@ const SETS = { iphone: [slides, 'iphone'], ipad: [slides, 'ipad'], duo: [duo, 'd
 function html(s, lang, dev, dir) {
   const d = DEV[dev];
   const [head, sub] = s[lang];
+  const z = (s.zoom || {})[dev];
+  const px = (n) => `${(n * (z ? z[4] : 1)) / d.scale}px`;
   const lines = s.stack || TALL.has(dev) ? 2 : 1;
   const under = s.under && Math.round(d.top + d.h1[lang] * 1.18 * lines + d.p * 0.5);
   const src = url(path.join(caps, dir, s.img.replace('-lang', '-' + lang) + '.png'));
@@ -80,10 +85,11 @@ html,body{width:${d.w}px;height:${d.h}px;overflow:hidden;background:${s.bg};colo
 body{position:relative;font-family:"Inter Variable","Noto Sans JP Variable",sans-serif;font-feature-settings:"palt"}
 img{display:none}
 canvas{position:absolute;inset:0;width:100%;height:100%}
+.z{position:absolute}
 h1,p{position:absolute;left:${d.x}px;white-space:nowrap}
 h1{top:${d.top}px;font-size:${d.h1[lang]}px;font-weight:900;line-height:1.18;letter-spacing:-.02em}
 p{${under ? `top:${under}px` : `bottom:${d.bottom}px`};font-size:${d.p}px;font-weight:600;line-height:1.5}
-</style><body><img src="${src}"><canvas width="${d.w * d.scale}" height="${d.h * d.scale}"></canvas><h1>${head.replace('|', lines === 2 ? '<br>' : lang === 'ja' ? '' : ' ')}</h1><p>${sub}</p></body></html>`;
+</style><body><img src="${src}"><canvas width="${d.w * d.scale}" height="${d.h * d.scale}"></canvas>${z ? `<div class="z" style="left:${d.x}px;top:${z[5]}px;width:${px(z[2])};height:${px(z[3])};background:url(${src}) ${px(-z[0])} ${px(-z[1])} / ${px(z[6])} auto no-repeat"></div>` : ''}<h1>${head.replace('|', lines === 2 ? '<br>' : lang === 'ja' ? '' : ' ')}</h1><p>${sub}</p></body></html>`;
 }
 
 // 画面写真を置き、余った縁を埋める（ページの中で動く）。

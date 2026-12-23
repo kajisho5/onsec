@@ -23,6 +23,9 @@ enum DebugHarness {
     /// 起動引数 `-onsecOpen chrome|<PanelTab の名前>`：操作の行、または設定のその見出しを開いた状態にする（画面写真用）
     static var open: String? { UserDefaults.standard.string(forKey: "onsecOpen") }
 
+    /// 起動引数 `-onsecHideNotes YES`：一時的なお知らせを出さない（App Store の画像用。シミュレーターは背景を描くのが遅く、負荷軽減のお知らせが写り込むため）
+    static var hideNotes: Bool { UserDefaults.standard.bool(forKey: "onsecHideNotes") }
+
     static var floatTest: Bool { UserDefaults.standard.bool(forKey: "onsecFloatTest") }
 
     /// 起動引数 `-onsecStopwatchDemo running|stopped|store`：ストップウォッチを、記録の入った状態で開く（画面写真用。保存はしない）。

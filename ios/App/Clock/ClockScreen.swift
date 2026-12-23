@@ -561,6 +561,9 @@ struct ClockScreen: View {
     }
 
     private func showNote(_ s: String) {
+        #if DEBUG
+        if DebugHarness.hideNotes { return }
+        #endif
         note = s
         Task {
             try? await Task.sleep(for: .seconds(8))

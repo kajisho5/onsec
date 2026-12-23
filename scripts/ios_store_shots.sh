@@ -26,7 +26,7 @@ step "アプリを入れる"; lim 480 xcrun simctl install "$dev" "$app"
 
 # iPad は横向きで撮る（iPad は横で使うのがふつうのため）。端末を回すので、UI テストの仕組みを使う
 if [ "$kind" = ipad ]; then
-  "$root/ios/screenshots/ui_tests.sh" wide "$dev" "$(dirname "$app")/.." "$out/shots" \
+  HIDE_NOTES=YES "$root/ios/screenshots/ui_tests.sh" wide "$dev" "$(dirname "$app")/.." "$out/shots" \
     high-vis:high-vis:: standard:standard:: aurora:aurora:: analog-steel:analog-steel:: neon:neon:: dual:face-dual:: \
     stopwatch-ja:standard:store:ja stopwatch-en:standard:store:en \
     chrome-ja:standard:chrome:ja chrome-en:standard:chrome:en 2>&1 | tee "$out/logs/ipad.log"
@@ -44,7 +44,7 @@ for item in high-vis:high-vis: standard:standard: aurora:aurora: analog-steel:an
   for try in 1 2 3; do
     step "起動 ${name}（${try}回目）"
     if lim 90 xcrun simctl launch --terminate-running-process --stderr="$log" "$dev" "$bundle_id" \
-      -onsec.orientation portrait -onsec.timeZone.v1 Asia/Tokyo -onsecAppearance "$json" ${extra[@]+"${extra[@]}"} >/dev/null; then break; fi
+      -onsec.orientation portrait -onsec.timeZone.v1 Asia/Tokyo -onsecHideNotes YES -onsecAppearance "$json" ${extra[@]+"${extra[@]}"} >/dev/null; then break; fi
     [ "$try" -lt 3 ] || { echo "$name: 起動できませんでした"; exit 1; }
     sleep 15
   done
