@@ -23,7 +23,7 @@ const TALL = new Set(['iphone', 'outer']); // 見出しを2行にする縦の画
 // fit：[縮める割合, 下げる量（画面の高さに対する割合）, 右へ寄せる量（幅に対する割合）]
 // under：画面の下に操作のボタンがあるとき、補足の文を見出しのすぐ下に置く。stack：iPad でも見出しを2行にする
 // zoom：小さくて読めない所を、画面写真から切り出して大きく重ねる。端末ごとに
-//   [切り出す所 x, y, 幅, 高さ（画面写真のピクセル）, 倍率, 置く高さ（ポイント）, 画面写真の幅]
+//   [切り出す所 x, y, 幅, 高さ（画面写真のピクセル）, 倍率, 置く高さ（ポイント）, 画面写真の幅]。言語で行の長さが違うときは { ja, en } で分ける
 // img に「-lang」が付くものは、画面の中に文字が出るので日本語と英語で撮り分けてある
 // 並べる順は runway の docs/notes/store-slides.md：1 枚目は何のアプリか、2 枚目はよく使う機能、3 枚目はほかのアプリにない点。
 // 検索結果では 1〜3 枚目が小さく並ぶので、見出しだけで分かるようにし、地の色もそろえる
@@ -35,11 +35,11 @@ const slides = [
   { img: 'dual', ...DARK, fit: { iphone: [1, -0.06] },
     ja: ['時刻とTCを、|同時に。', 'SMPTE タイムコード<br>ドロップフレーム対応'],
     en: ['Clock and|timecode.', 'SMPTE timecode,<br>drop-frame included'] },
-  { img: 'stopwatch-lang', ...DARK, under: true, fit: { iphone: [0.76, 0.12], ipad: [0.78, 0.11] },
+  { img: 'stopwatch-lang', ...DARK, under: true, stack: true, fit: { iphone: [0.76, 0.12] },
     ja: ['実時刻も、|記録。', 'ラップの時刻が残るストップウォッチ'],
     en: ['Every lap,|on the clock.', 'Logs the time of day of each lap'] },
-  { img: 'chrome-lang', ...DARK, fit: { iphone: [0.68, 0.16], ipad: [0.78, 0.11] }, under: true,
-    zoom: { iphone: [40, 252, 400, 62, 2.4, 270, 1320] },
+  { img: 'chrome-lang', ...DARK, fit: { iphone: [0.68, 0.16], ipad: [0.66, 0.17] }, under: true,
+    zoom: { iphone: [40, 252, 400, 62, 2.4, 270, 1320], ipad: { ja: [2060, 22, 640, 42, 2.8, 244, 2752], en: [1778, 22, 920, 42, 2.4, 244, 2752] } },
     ja: ['誤差まで、|数字で分かる。', 'タップで同期の状態を確認'],
     en: ['See the error|in ms.', 'Tap to check the sync'] },
   { img: 'analog-steel', ...DARK, stack: true, fit: { ipad: [0.96, 0, 0.16] },
@@ -71,7 +71,8 @@ const SETS = { iphone: [slides, 'iphone'], ipad: [slides, 'ipad'], duo: [duo, 'd
 function html(s, lang, dev, dir) {
   const d = DEV[dev];
   const [head, sub] = s[lang];
-  const z = (s.zoom || {})[dev];
+  const zs = (s.zoom || {})[dev];
+  const z = zs && (zs[lang] || zs);
   const px = (n) => `${(n * (z ? z[4] : 1)) / d.scale}px`;
   const lines = s.stack || TALL.has(dev) ? 2 : 1;
   const under = s.under && Math.round(d.top + d.h1[lang] * 1.18 * lines + d.p * 0.5);
