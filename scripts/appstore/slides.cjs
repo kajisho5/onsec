@@ -17,20 +17,23 @@ const DEV = {
 // fit：[縮める割合, 下げる量（画面の高さに対する割合）, 右へ寄せる量（幅に対する割合）]
 // under：画面の下に操作のボタンがあるとき、補足の文を見出しのすぐ下に置く。stack：iPad でも見出しを2行にする
 // img に「-lang」が付くものは、画面の中に文字が出るので日本語と英語で撮り分けてある
+// 並べる順は runway の docs/notes/store-slides.md：1 枚目は何のアプリか、2 枚目はよく使う機能、3 枚目はほかのアプリにない点。
+// 検索結果では 1〜3 枚目が小さく並ぶので、見出しだけで分かるようにし、地の色もそろえる
+const DARK = { bg: '#0B0C0D', fg: '#EDEAE3' };
 const slides = [
-  { img: 'high-vis', bg: '#FFC400', fg: '#14110A', fit: { iphone: [0.84, 0.034] },
-    ja: ['秒まで、|正確。', '時刻サーバーに合わせる<br>現場のための時計'],
-    en: ['Accurate to|the second.', 'A clock for live production,<br>synced to a time server'] },
-  { img: 'standard', bg: '#0B0C0D', fg: '#EDEAE3',
-    ja: ['遠くからでも、|読める。', '画面いっぱいの数字'],
-    en: ['Readable|from afar.', 'Digits that fill the screen'] },
-  { img: 'stopwatch-lang', bg: '#0B0C0D', fg: '#EDEAE3', under: true, fit: { iphone: [0.76, 0.12], ipad: [0.78, 0.11] },
-    ja: ['実時刻も、|記録。', 'ラップの時刻が残るストップウォッチ'],
-    en: ['Every lap,|on the clock.', 'Logs the time of day of each lap'] },
-  { img: 'dual', bg: '#0B0C0D', fg: '#EDEAE3', fit: { iphone: [1, -0.06] },
+  { img: 'standard', ...DARK,
+    ja: ['秒まで正確な、|現場の時計。', '画面いっぱいの数字で、<br>遠くからでも読める'],
+    en: ['Show clock,|to the second.', 'Digits that fill the screen,<br>readable from afar'] },
+  { img: 'dual', ...DARK, fit: { iphone: [1, -0.06] },
     ja: ['時刻とTCを、|同時に。', 'SMPTE タイムコード<br>ドロップフレーム対応'],
     en: ['Clock and|timecode.', 'SMPTE timecode,<br>drop-frame included'] },
-  { img: 'analog-steel', bg: '#0B0C0D', fg: '#EDEAE3', stack: true, fit: { ipad: [0.96, 0, 0.16] },
+  { img: 'stopwatch-lang', ...DARK, under: true, fit: { iphone: [0.76, 0.12], ipad: [0.78, 0.11] },
+    ja: ['実時刻も、|記録。', 'ラップの時刻が残るストップウォッチ'],
+    en: ['Every lap,|on the clock.', 'Logs the time of day of each lap'] },
+  { img: 'chrome-lang', ...DARK, fit: { iphone: [0.76, 0.12], ipad: [0.78, 0.11] }, under: true,
+    ja: ['誤差まで、|数字で分かる。', 'タップで同期の状態を確認'],
+    en: ['See the error|in ms.', 'Tap to check the sync'] },
+  { img: 'analog-steel', ...DARK, stack: true, fit: { ipad: [0.96, 0, 0.16] },
     ja: ['アナログも、|選べる。', '文字盤は15種類'],
     en: ['Go analog,|too.', '15 dials'] },
   { img: 'aurora', bg: '#03100D', fg: '#EFFBF6',

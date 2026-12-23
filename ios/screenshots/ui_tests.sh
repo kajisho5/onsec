@@ -1,7 +1,7 @@
 #!/bin/bash
 # UI テスト（ios/UITests）を、起動済みのシミュレーターで動かす。先に xcodebuild build-for-testing をしておく。
 # 使い方：ui_tests.sh swipe <端末> <Products の場所>
-#         ui_tests.sh wide <端末> <Products の場所> <出力先> <名前:見た目:ストップウォッチ:言葉>...（空でよい所は空にする）
+#         ui_tests.sh wide <端末> <Products の場所> <出力先> <名前:見た目:ストップウォッチの状態か chrome（操作の行を出す）:言葉>...（空でよい所は空にする）
 set -euo pipefail
 mode="$1"; dev="$2"; products="$3"; shift 3
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -21,7 +21,8 @@ for item in sys.argv[2:]:
     name, look, watch, lang = item.split(":")
     a = dict(looks[look], transition="instant")
     args = ["-onsec.timeZone.v1", "Asia/Tokyo", "-onsecAppearance", base64.b64encode(json.dumps(a).encode()).decode()]
-    if watch: args += ["-onsecStopwatchDemo", watch]
+    if watch == "chrome": args += ["-onsecOpen", watch]
+    elif watch: args += ["-onsecStopwatchDemo", watch]
     if lang: args += ["-AppleLanguages", f"({lang})"]
     plan.append({"name": name, "args": args})
 print(json.dumps(plan))
