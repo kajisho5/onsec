@@ -12,7 +12,7 @@ on:
         default: all
 
 concurrency:
-  group: store-shots-${{ github.ref }}
+  group: store-shots-${{ github.ref }}-${{ inputs.kind }}
   cancel-in-progress: true
 
 permissions:

@@ -28,7 +28,7 @@ step "アプリを入れる"; lim 480 xcrun simctl install "$dev" "$app"
 if [ "$kind" = ipad ]; then
   "$root/ios/screenshots/ui_tests.sh" wide "$dev" "$(dirname "$app")/.." "$out/shots" \
     high-vis:high-vis:: standard:standard:: aurora:aurora:: analog-steel:analog-steel:: neon:neon:: dual:face-dual:: \
-    stopwatch-ja:standard:running:ja stopwatch-en:standard:running:en 2>&1 | tee "$out/logs/ipad.log"
+    stopwatch-ja:standard:store:ja stopwatch-en:standard:store:en 2>&1 | tee "$out/logs/ipad.log"
   ls -la "$out/shots"
   exit 0
 fi
@@ -36,7 +36,7 @@ fi
 # 「名前:見た目:言葉」。ストップウォッチは画面に文字が出るので、日本語と英語で撮る
 for item in high-vis:high-vis: standard:standard: aurora:aurora: analog-steel:analog-steel: neon:neon: dual:face-dual: stopwatch-ja:standard:ja stopwatch-en:standard:en; do
   IFS=: read -r name look lang <<<"$item"
-  extra=(); [ -z "$lang" ] || extra=(-onsecStopwatchDemo running -AppleLanguages "($lang)")
+  extra=(); [ -z "$lang" ] || extra=(-onsecStopwatchDemo store -AppleLanguages "($lang)")
   log="$out/logs/$name.log"; t=0
   json="$(python3 -c "import json,sys,base64; a=json.load(open(sys.argv[1]))[sys.argv[2]]; a['transition']='instant'; print(base64.b64encode(json.dumps(a).encode()).decode())" "$root/ios/screenshots/appearances.json" "$look")"
   for try in 1 2 3; do
