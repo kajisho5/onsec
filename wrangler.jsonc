@@ -10,7 +10,8 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    // 無いアドレスには 404.html（英語は en/404.html）を返す
+    "not_found_handling": "404-page",
     "run_worker_first": ["/api/*", "/about*", "/privacy*", "/support*", "/en/*"]
   },
   // 通信の記録（IP アドレスを含む）を残さない。プライバシーポリシー「記録・保存しません」の裏付け
