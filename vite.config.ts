@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { pageMeta } from './web/meta';
 
 export default defineConfig({
   root: 'web',
@@ -8,17 +9,18 @@ export default defineConfig({
     outDir: '../dist',
     emptyOutDir: true,
     target: 'es2022',
-    // 時計（/）のほかに、紹介・プライバシーポリシー・サポートのページ（日本語と英語）
+    // 時計（/）のほかに、紹介・プライバシーポリシー・サポート・「見つかりません」のページ（日本語と英語）
     rollupOptions: {
       input: Object.fromEntries(
-        ['index.html', 'about/index.html', 'privacy/index.html', 'support/index.html', 'en/about/index.html', 'en/privacy/index.html', 'en/support/index.html'].map(
-          (f) => [f.replace(/\/?index\.html$/, '') || 'clock', fileURLToPath(new URL(`web/${f}`, import.meta.url))],
+        ['index.html', 'about/index.html', 'privacy/index.html', 'support/index.html', 'en/about/index.html', 'en/privacy/index.html', 'en/support/index.html', '404.html', 'en/404.html'].map(
+          (f) => [f.replace(/\/?index\.html$|\.html$/, '') || 'clock', fileURLToPath(new URL(`web/${f}`, import.meta.url))],
         ),
       ),
     },
   },
   server: { proxy: { '/api': 'http://localhost:8787' } },
   plugins: [
+    pageMeta(),
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
@@ -38,10 +40,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // 時刻の問い合わせは絶対に保存しない
-        navigateFallbackDenylist: [/^\/api\//],
-        // 書体の使用許可の文（約200KB）は電波のない所で読む必要がないので、端末に先に保存しない
-        globIgnores: ['licenses/**'],
+        // 保存してある時計を出すのは / を開いたときだけ。時刻の問い合わせは絶対に保存せず、無いアドレスは「見つかりません」を出す
+        navigateFallbackAllowlist: [/^\/(\?|$)/],
+        // 書体の使用許可の文（約200KB）・共有用の画像・「見つかりません」は電波のない所で要らないので、端末に先に保存しない
+        globIgnores: ['licenses/**', 'og/**', 'robots.txt', '404.html', 'en/404.html'],
         globPatterns: ['**/*.{js,css,html,svg,png,txt}', 'assets/inter-*.woff2', 'assets/jetbrains-mono-*.woff2', 'assets/DSEG7*.woff2'],
         // 日本語書体は文字の範囲ごとに分かれて数が多いので、使った分だけ保存する
         runtimeCaching: [
